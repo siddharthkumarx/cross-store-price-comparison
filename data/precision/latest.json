@@ -1,9 +1,9 @@
 {
-  "measured_at": "2026-11-28T16:25:37Z",
-  "run_id": "20261128T162537Z",
-  "gtin_pairs": 76,
-  "offers_with_gtin": 996,
-  "offers": 5094,
+  "measured_at": "2026-11-29T16:32:04Z",
+  "run_id": "20261129T163204Z",
+  "gtin_pairs": 81,
+  "offers_with_gtin": 1016,
+  "offers": 5091,
   "tiers": {
     "mpn": {
       "tier": "mpn",
@@ -66,18 +66,18 @@
     },
     "fuzzy": {
       "tier": "fuzzy",
-      "threshold_used": 0.8535,
-      "evaluated": 52,
-      "true_matches": 47,
-      "false_matches": 5,
-      "precision": 0.9038,
+      "threshold_used": null,
+      "evaluated": 0,
+      "true_matches": 0,
+      "false_matches": 0,
+      "precision": null,
       "next_threshold": null,
       "curve": [
         {
           "threshold": 0.5,
           "evaluated": 67,
-          "true": 60,
-          "precision": 0.8955
+          "true": 61,
+          "precision": 0.9104
         },
         {
           "threshold": 0.6,
@@ -124,10 +124,10 @@
       ]
     }
   },
-  "combined_evaluated": 52,
-  "combined_true": 47,
-  "combined_precision": 0.9038,
-  "combined_recall": 0.6184,
+  "combined_evaluated": 0,
+  "combined_true": 0,
+  "combined_precision": null,
+  "combined_recall": 0.0,
   "next_thresholds": {
     "mpn": null,
     "fuzzy": null

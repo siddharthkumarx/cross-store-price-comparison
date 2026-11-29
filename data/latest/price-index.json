@@ -1,31 +1,21 @@
 {
-  "generated_at": "2026-11-28T16:25:37Z",
+  "generated_at": "2026-11-29T16:32:04Z",
   "label": "Demo on public data",
   "retailers": [
     {
       "retailer_id": "ayla-beauty",
-      "products_shared": 37,
+      "products_shared": 17,
       "index": 100.0,
-      "within_band": 36,
+      "within_band": 15,
       "by_brand": [
         {
-          "brand": "Marie Veronique",
-          "products": 14,
-          "index": 100.0
-        },
-        {
           "brand": "Macrene Actives",
-          "products": 8,
+          "products": 7,
           "index": 100.0
         },
         {
           "brand": "VENN",
-          "products": 5,
-          "index": 100.0
-        },
-        {
-          "brand": "Activist",
-          "products": 3,
+          "products": 4,
           "index": 100.0
         },
         {
@@ -34,14 +24,9 @@
           "index": 100.0
         },
         {
-          "brand": "Symbiome",
-          "products": 2,
-          "index": 100.0
-        },
-        {
           "brand": "Le Prunier",
-          "products": 1,
-          "index": 100.0
+          "products": 2,
+          "index": 104.2
         },
         {
           "brand": "MD SolarSciences",
@@ -49,7 +34,17 @@
           "index": 100.0
         }
       ],
-      "above": [],
+      "above": [
+        {
+          "product_key": "00866793000401",
+          "brand": "Le Prunier",
+          "product": "Le Prunier Plum Beauty Oil - 30 ml / 1 oz",
+          "price_usd": "78.00",
+          "market_median_usd": "72.00",
+          "difference_pct": 8.3,
+          "retailers": 2
+        }
+      ],
       "below": [
         {
           "product_key": "00899578002918",
@@ -224,28 +219,13 @@
     },
     {
       "retailer_id": "onda-beauty",
-      "products_shared": 43,
+      "products_shared": 17,
       "index": 100.0,
-      "within_band": 42,
+      "within_band": 15,
       "by_brand": [
         {
-          "brand": "Marie Veronique",
-          "products": 14,
-          "index": 100.0
-        },
-        {
-          "brand": "GOOP BEAUTY",
-          "products": 7,
-          "index": 100.0
-        },
-        {
           "brand": "VENN",
-          "products": 5,
-          "index": 100.0
-        },
-        {
-          "brand": "Activist",
-          "products": 3,
+          "products": 4,
           "index": 100.0
         },
         {
@@ -254,28 +234,23 @@
           "index": 100.0
         },
         {
-          "brand": "AUNU BEAUTY",
-          "products": 2,
-          "index": 100.0
-        },
-        {
           "brand": "DR ALKAITIS",
           "products": 2,
           "index": 104.5
         },
         {
-          "brand": "Symbiome",
+          "brand": "Le Prunier",
+          "products": 2,
+          "index": 96.2
+        },
+        {
+          "brand": "SYMBIOME",
           "products": 2,
           "index": 100.0
         },
         {
-          "brand": "IOTA",
-          "products": 1,
-          "index": 100.0
-        },
-        {
-          "brand": "Le Prunier",
-          "products": 1,
+          "brand": "Stripes",
+          "products": 2,
           "index": 100.0
         },
         {
@@ -285,11 +260,6 @@
         },
         {
           "brand": "SAINT JANE BEAUTY",
-          "products": 1,
-          "index": 100.0
-        },
-        {
-          "brand": "SYMBIOME",
           "products": 1,
           "index": 100.0
         }
@@ -305,7 +275,17 @@
           "retailers": 2
         }
       ],
-      "below": []
+      "below": [
+        {
+          "product_key": "00866793000401",
+          "brand": "Le Prunier",
+          "product": "Le Prunier Plum Beauty Oil - 30 ml / 1 oz",
+          "price_usd": "72.00",
+          "market_median_usd": "78.00",
+          "difference_pct": -7.7,
+          "retailers": 2
+        }
+      ]
     },
     {
       "retailer_id": "petit-vour",
@@ -327,9 +307,9 @@
     },
     {
       "retailer_id": "soko-glam",
-      "products_shared": 24,
+      "products_shared": 23,
       "index": 100.0,
-      "within_band": 15,
+      "within_band": 14,
       "by_brand": [
         {
           "brand": "Purito",
@@ -350,11 +330,6 @@
           "brand": "Etude",
           "products": 1,
           "index": 118.9
-        },
-        {
-          "brand": "IOTA",
-          "products": 1,
-          "index": 100.0
         },
         {
           "brand": "Isntree",
@@ -490,37 +465,27 @@
     },
     {
       "retailer_id": "thirteen-lune",
-      "products_shared": 20,
+      "products_shared": 12,
       "index": 100.0,
-      "within_band": 19,
+      "within_band": 11,
       "by_brand": [
         {
           "brand": "Macrene Actives",
-          "products": 8,
-          "index": 100.0
-        },
-        {
-          "brand": "GOOP BEAUTY",
           "products": 7,
           "index": 100.0
         },
         {
-          "brand": "AUNU BEAUTY",
+          "brand": "SYMBIOME",
+          "products": 2,
+          "index": 100.0
+        },
+        {
+          "brand": "Stripes",
           "products": 2,
           "index": 100.0
         },
         {
           "brand": "SAINT JANE BEAUTY",
-          "products": 1,
-          "index": 100.0
-        },
-        {
-          "brand": "SYMBIOME",
-          "products": 1,
-          "index": 100.0
-        },
-        {
-          "brand": "Symbiome",
           "products": 1,
           "index": 100.0
         }

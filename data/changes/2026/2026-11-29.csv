@@ -1,0 +1,5 @@
+observed_at,product_key,brand,product,event,retailer_id,old_value,new_value,change_pct
+2026-11-29T16:32:04Z,00850012468011,EVOLVh,EVOLVh UltraShine Ultra Hydrating Shampoo - 8.5 oz Full size,out_of_stock,ayla-beauty,yes,no,
+2026-11-29T16:32:04Z,00850012468011,EVOLVh,EVOLVh UltraShine Ultra Hydrating Shampoo - 8.5 oz Full size,new_lowest,ayla-beauty the-choosy-chick,ayla-beauty,ayla-beauty the-choosy-chick,
+2026-11-29T16:32:04Z,00899578002598,Macrene Actives,Macrene Actives High Performance Lip Filler,out_of_stock,thirteen-lune,yes,no,
+2026-11-29T16:32:04Z,00899578002598,Macrene Actives,Macrene Actives High Performance Lip Filler,new_lowest,ayla-beauty,ayla-beauty thirteen-lune,ayla-beauty,
