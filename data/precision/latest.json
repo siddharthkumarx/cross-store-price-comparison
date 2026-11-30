@@ -1,9 +1,9 @@
 {
-  "measured_at": "2026-11-29T16:32:04Z",
-  "run_id": "20261129T163204Z",
-  "gtin_pairs": 81,
-  "offers_with_gtin": 1016,
-  "offers": 5091,
+  "measured_at": "2026-11-30T20:32:18Z",
+  "run_id": "20261130T203218Z",
+  "gtin_pairs": 0,
+  "offers_with_gtin": 0,
+  "offers": 0,
   "tiers": {
     "mpn": {
       "tier": "mpn",
@@ -75,51 +75,51 @@
       "curve": [
         {
           "threshold": 0.5,
-          "evaluated": 67,
-          "true": 61,
-          "precision": 0.9104
+          "evaluated": 0,
+          "true": 0,
+          "precision": null
         },
         {
           "threshold": 0.6,
-          "evaluated": 60,
-          "true": 55,
-          "precision": 0.9167
+          "evaluated": 0,
+          "true": 0,
+          "precision": null
         },
         {
           "threshold": 0.7,
-          "evaluated": 58,
-          "true": 53,
-          "precision": 0.9138
+          "evaluated": 0,
+          "true": 0,
+          "precision": null
         },
         {
           "threshold": 0.8,
-          "evaluated": 53,
-          "true": 48,
-          "precision": 0.9057
+          "evaluated": 0,
+          "true": 0,
+          "precision": null
         },
         {
           "threshold": 0.85,
-          "evaluated": 52,
-          "true": 47,
-          "precision": 0.9038
+          "evaluated": 0,
+          "true": 0,
+          "precision": null
         },
         {
           "threshold": 0.9,
-          "evaluated": 51,
-          "true": 47,
-          "precision": 0.9216
+          "evaluated": 0,
+          "true": 0,
+          "precision": null
         },
         {
           "threshold": 0.95,
-          "evaluated": 49,
-          "true": 46,
-          "precision": 0.9388
+          "evaluated": 0,
+          "true": 0,
+          "precision": null
         },
         {
           "threshold": 1.0,
-          "evaluated": 49,
-          "true": 46,
-          "precision": 0.9388
+          "evaluated": 0,
+          "true": 0,
+          "precision": null
         }
       ]
     }
@@ -127,7 +127,7 @@
   "combined_evaluated": 0,
   "combined_true": 0,
   "combined_precision": null,
-  "combined_recall": 0.0,
+  "combined_recall": null,
   "next_thresholds": {
     "mpn": null,
     "fuzzy": null

@@ -1,15 +1,15 @@
 {
-  "generated_at": "2026-11-29T16:55:25Z",
+  "generated_at": "2026-11-30T20:42:36Z",
   "first_run": "2026-11-21T02:45:59Z",
-  "days_running": 9,
-  "runs_total": 11,
-  "runs_good": 10,
+  "days_running": 10,
+  "runs_total": 12,
+  "runs_good": 11,
   "runs_held": 0,
   "missed_runs": 0,
   "missed_slots": [],
   "schedule": {
     "on_time_window_h": 2,
-    "delivered": 9,
+    "delivered": 10,
     "on_time_since": null,
     "since": {
       "slots": 0,
@@ -19,10 +19,10 @@
       "missed": 0
     },
     "on_time_pct": null,
-    "note": "So far GitHub started the scheduled run 7-11 h late; every day was still delivered (INC-003).",
-    "slots": 9,
+    "note": "So far GitHub started the scheduled run 7-12 h late; every day was still delivered (INC-003).",
+    "slots": 10,
     "on_time": 0,
-    "late": 9,
+    "late": 10,
     "held": 0,
     "missed": 0,
     "pending": 0,
@@ -35,27 +35,28 @@
       "2026-11-26T07:43:00Z",
       "2026-11-27T07:43:00Z",
       "2026-11-28T07:43:00Z",
-      "2026-11-29T07:43:00Z"
+      "2026-11-29T07:43:00Z",
+      "2026-11-30T07:43:00Z"
     ],
     "missed_slots": []
   },
   "last_run": {
-    "run_id": "20261129T163204Z",
-    "started_at": "2026-11-29T16:32:04Z",
+    "run_id": "20261130T203218Z",
+    "started_at": "2026-11-30T20:32:18Z",
     "status": "partial",
-    "duration_s": 1401.4,
-    "retailers_ok": 7,
+    "duration_s": 617.9,
+    "retailers_ok": 0,
     "retailers_total": 11,
     "offers": 17396,
     "hold_reasons": [],
-    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/46284498563"
+    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/46507089034"
   },
-  "products_matched": 81,
+  "products_matched": 0,
   "matching_precision": {
-    "gtin_pairs": 81,
-    "measured_at": "2026-11-29T16:32:04Z",
+    "gtin_pairs": 0,
+    "measured_at": "2026-11-30T20:32:18Z",
     "pairs": 0,
-    "recall": 0.0,
+    "recall": null,
     "thresholds": {
       "fuzzy": null,
       "mpn": null

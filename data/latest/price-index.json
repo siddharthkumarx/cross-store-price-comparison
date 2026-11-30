@@ -1,61 +1,15 @@
 {
-  "generated_at": "2026-11-29T16:32:04Z",
+  "generated_at": "2026-11-30T20:32:18Z",
   "label": "Demo on public data",
   "retailers": [
     {
       "retailer_id": "ayla-beauty",
-      "products_shared": 17,
-      "index": 100.0,
-      "within_band": 15,
-      "by_brand": [
-        {
-          "brand": "Macrene Actives",
-          "products": 7,
-          "index": 100.0
-        },
-        {
-          "brand": "VENN",
-          "products": 4,
-          "index": 100.0
-        },
-        {
-          "brand": "Vintner's Daughter",
-          "products": 3,
-          "index": 100.0
-        },
-        {
-          "brand": "Le Prunier",
-          "products": 2,
-          "index": 104.2
-        },
-        {
-          "brand": "MD SolarSciences",
-          "products": 1,
-          "index": 100.0
-        }
-      ],
-      "above": [
-        {
-          "product_key": "00866793000401",
-          "brand": "Le Prunier",
-          "product": "Le Prunier Plum Beauty Oil - 30 ml / 1 oz",
-          "price_usd": "78.00",
-          "market_median_usd": "72.00",
-          "difference_pct": 8.3,
-          "retailers": 2
-        }
-      ],
-      "below": [
-        {
-          "product_key": "00899578002918",
-          "brand": "Macrene Actives",
-          "product": "Macrene Actives High Performance Eye Cream",
-          "price_usd": "135.00",
-          "market_median_usd": "145.00",
-          "difference_pct": -6.9,
-          "retailers": 2
-        }
-      ]
+      "products_shared": 0,
+      "index": null,
+      "within_band": 0,
+      "by_brand": [],
+      "above": [],
+      "below": []
     },
     {
       "retailer_id": "cos-bar",
@@ -86,206 +40,21 @@
     },
     {
       "retailer_id": "ohlolly",
-      "products_shared": 23,
-      "index": 100.0,
-      "within_band": 14,
-      "by_brand": [
-        {
-          "brand": "Purito",
-          "products": 9,
-          "index": 100.0
-        },
-        {
-          "brand": "haruharu wonder",
-          "products": 7,
-          "index": 100.0
-        },
-        {
-          "brand": "Cosrx",
-          "products": 2,
-          "index": 94.3
-        },
-        {
-          "brand": "Etude",
-          "products": 1,
-          "index": 84.1
-        },
-        {
-          "brand": "Isntree",
-          "products": 1,
-          "index": 100.0
-        },
-        {
-          "brand": "Melixir",
-          "products": 1,
-          "index": 100.0
-        },
-        {
-          "brand": "Olivarrier",
-          "products": 1,
-          "index": 100.0
-        },
-        {
-          "brand": "shaishaishai",
-          "products": 1,
-          "index": 112.5
-        }
-      ],
-      "above": [
-        {
-          "product_key": "08809532221523",
-          "brand": "haruharu wonder",
-          "product": "haruharu wonder Black Rice Bakuchiol Eye Cream",
-          "price_usd": "22.00",
-          "market_median_usd": "17.00",
-          "difference_pct": 29.4,
-          "retailers": 2
-        },
-        {
-          "product_key": "08809532221462",
-          "brand": "haruharu wonder",
-          "product": "haruharu wonder Black Rice Hyaluronic Toner for Sensitive Skin",
-          "price_usd": "22.00",
-          "market_median_usd": "17.00",
-          "difference_pct": 29.4,
-          "retailers": 2
-        },
-        {
-          "product_key": "08809532221349",
-          "brand": "haruharu wonder",
-          "product": "haruharu wonder Black Rice Moisture Cleansing Oil",
-          "price_usd": "25.00",
-          "market_median_usd": "22.00",
-          "difference_pct": 13.6,
-          "retailers": 2
-        },
-        {
-          "product_key": "08809850070117",
-          "brand": "shaishaishai",
-          "product": "shaishaishai Liposome Repair Milky Cream - 50 ml / 1.69 fl oz",
-          "price_usd": "31.50",
-          "market_median_usd": "28.00",
-          "difference_pct": 12.5,
-          "retailers": 2
-        },
-        {
-          "product_key": "08809563101054",
-          "brand": "Purito",
-          "product": "Purito Oat-in Calming Gel Cream",
-          "price_usd": "21.00",
-          "market_median_usd": "19.50",
-          "difference_pct": 7.7,
-          "retailers": 2
-        },
-        {
-          "product_key": "08809563103652",
-          "brand": "Purito",
-          "product": "Purito Mighty Bamboo Panthenol Cleanser",
-          "price_usd": "15.00",
-          "market_median_usd": "14.00",
-          "difference_pct": 7.1,
-          "retailers": 2
-        }
-      ],
-      "below": [
-        {
-          "product_key": "08809820693490",
-          "brand": "Etude",
-          "product": "Etude SoonJung pH 5.5 Relief Toner",
-          "price_usd": "26.99",
-          "market_median_usd": "32.10",
-          "difference_pct": -15.9,
-          "retailers": 2
-        },
-        {
-          "product_key": "08809532222186",
-          "brand": "haruharu wonder",
-          "product": "haruharu wonder Black Rice Night Knight Retinol Serum",
-          "price_usd": "22.00",
-          "market_median_usd": "26.00",
-          "difference_pct": -15.4,
-          "retailers": 2
-        },
-        {
-          "product_key": "08809416470085",
-          "brand": "Cosrx",
-          "product": "Cosrx Centella Water Alcohol-Free Toner",
-          "price_usd": "14.99",
-          "market_median_usd": "17.00",
-          "difference_pct": -11.8,
-          "retailers": 2
-        }
-      ]
+      "products_shared": 0,
+      "index": null,
+      "within_band": 0,
+      "by_brand": [],
+      "above": [],
+      "below": []
     },
     {
       "retailer_id": "onda-beauty",
-      "products_shared": 17,
-      "index": 100.0,
-      "within_band": 15,
-      "by_brand": [
-        {
-          "brand": "VENN",
-          "products": 4,
-          "index": 100.0
-        },
-        {
-          "brand": "Vintner's Daughter",
-          "products": 3,
-          "index": 100.0
-        },
-        {
-          "brand": "DR ALKAITIS",
-          "products": 2,
-          "index": 104.5
-        },
-        {
-          "brand": "Le Prunier",
-          "products": 2,
-          "index": 96.2
-        },
-        {
-          "brand": "SYMBIOME",
-          "products": 2,
-          "index": 100.0
-        },
-        {
-          "brand": "Stripes",
-          "products": 2,
-          "index": 100.0
-        },
-        {
-          "brand": "MD SolarSciences",
-          "products": 1,
-          "index": 100.0
-        },
-        {
-          "brand": "SAINT JANE BEAUTY",
-          "products": 1,
-          "index": 100.0
-        }
-      ],
-      "above": [
-        {
-          "product_key": "00793573052063",
-          "brand": "DR ALKAITIS",
-          "product": "Organic Purifying Facial Cleanser",
-          "price_usd": "72.00",
-          "market_median_usd": "68.00",
-          "difference_pct": 5.9,
-          "retailers": 2
-        }
-      ],
-      "below": [
-        {
-          "product_key": "00866793000401",
-          "brand": "Le Prunier",
-          "product": "Le Prunier Plum Beauty Oil - 30 ml / 1 oz",
-          "price_usd": "72.00",
-          "market_median_usd": "78.00",
-          "difference_pct": -7.7,
-          "retailers": 2
-        }
-      ]
+      "products_shared": 0,
+      "index": null,
+      "within_band": 0,
+      "by_brand": [],
+      "above": [],
+      "below": []
     },
     {
       "retailer_id": "petit-vour",
@@ -307,200 +76,29 @@
     },
     {
       "retailer_id": "soko-glam",
-      "products_shared": 23,
-      "index": 100.0,
-      "within_band": 14,
-      "by_brand": [
-        {
-          "brand": "Purito",
-          "products": 9,
-          "index": 100.0
-        },
-        {
-          "brand": "haruharu wonder",
-          "products": 7,
-          "index": 100.0
-        },
-        {
-          "brand": "Cosrx",
-          "products": 2,
-          "index": 106.5
-        },
-        {
-          "brand": "Etude",
-          "products": 1,
-          "index": 118.9
-        },
-        {
-          "brand": "Isntree",
-          "products": 1,
-          "index": 100.0
-        },
-        {
-          "brand": "Melixir",
-          "products": 1,
-          "index": 100.0
-        },
-        {
-          "brand": "Olivarrier",
-          "products": 1,
-          "index": 100.0
-        },
-        {
-          "brand": "shaishaishai",
-          "products": 1,
-          "index": 88.9
-        }
-      ],
-      "above": [
-        {
-          "product_key": "08809820693490",
-          "brand": "Etude",
-          "product": "Etude SoonJung pH 5.5 Relief Toner",
-          "price_usd": "32.10",
-          "market_median_usd": "26.99",
-          "difference_pct": 18.9,
-          "retailers": 2
-        },
-        {
-          "product_key": "08809532222186",
-          "brand": "haruharu wonder",
-          "product": "haruharu wonder Black Rice Night Knight Retinol Serum",
-          "price_usd": "26.00",
-          "market_median_usd": "22.00",
-          "difference_pct": 18.2,
-          "retailers": 2
-        },
-        {
-          "product_key": "08809416470085",
-          "brand": "Cosrx",
-          "product": "Cosrx Centella Water Alcohol-Free Toner",
-          "price_usd": "17.00",
-          "market_median_usd": "14.99",
-          "difference_pct": 13.4,
-          "retailers": 2
-        }
-      ],
-      "below": [
-        {
-          "product_key": "08809532221523",
-          "brand": "haruharu wonder",
-          "product": "haruharu wonder Black Rice Bakuchiol Eye Cream",
-          "price_usd": "17.00",
-          "market_median_usd": "22.00",
-          "difference_pct": -22.7,
-          "retailers": 2
-        },
-        {
-          "product_key": "08809532221462",
-          "brand": "haruharu wonder",
-          "product": "haruharu wonder Black Rice Hyaluronic Toner for Sensitive Skin",
-          "price_usd": "17.00",
-          "market_median_usd": "22.00",
-          "difference_pct": -22.7,
-          "retailers": 2
-        },
-        {
-          "product_key": "08809532221349",
-          "brand": "haruharu wonder",
-          "product": "haruharu wonder Black Rice Moisture Cleansing Oil",
-          "price_usd": "22.00",
-          "market_median_usd": "25.00",
-          "difference_pct": -12.0,
-          "retailers": 2
-        },
-        {
-          "product_key": "08809850070117",
-          "brand": "shaishaishai",
-          "product": "shaishaishai Liposome Repair Milky Cream - 50 ml / 1.69 fl oz",
-          "price_usd": "28.00",
-          "market_median_usd": "31.50",
-          "difference_pct": -11.1,
-          "retailers": 2
-        },
-        {
-          "product_key": "08809563101054",
-          "brand": "Purito",
-          "product": "Purito Oat-in Calming Gel Cream",
-          "price_usd": "19.50",
-          "market_median_usd": "21.00",
-          "difference_pct": -7.1,
-          "retailers": 2
-        },
-        {
-          "product_key": "08809563103652",
-          "brand": "Purito",
-          "product": "Purito Mighty Bamboo Panthenol Cleanser",
-          "price_usd": "14.00",
-          "market_median_usd": "15.00",
-          "difference_pct": -6.7,
-          "retailers": 2
-        }
-      ]
+      "products_shared": 0,
+      "index": null,
+      "within_band": 0,
+      "by_brand": [],
+      "above": [],
+      "below": []
     },
     {
       "retailer_id": "the-choosy-chick",
-      "products_shared": 2,
-      "index": 95.7,
-      "within_band": 1,
-      "by_brand": [
-        {
-          "brand": "DR ALKAITIS",
-          "products": 2,
-          "index": 95.7
-        }
-      ],
+      "products_shared": 0,
+      "index": null,
+      "within_band": 0,
+      "by_brand": [],
       "above": [],
-      "below": [
-        {
-          "product_key": "00793573052063",
-          "brand": "DR ALKAITIS",
-          "product": "Organic Purifying Facial Cleanser",
-          "price_usd": "68.00",
-          "market_median_usd": "72.00",
-          "difference_pct": -5.6,
-          "retailers": 2
-        }
-      ]
+      "below": []
     },
     {
       "retailer_id": "thirteen-lune",
-      "products_shared": 12,
-      "index": 100.0,
-      "within_band": 11,
-      "by_brand": [
-        {
-          "brand": "Macrene Actives",
-          "products": 7,
-          "index": 100.0
-        },
-        {
-          "brand": "SYMBIOME",
-          "products": 2,
-          "index": 100.0
-        },
-        {
-          "brand": "Stripes",
-          "products": 2,
-          "index": 100.0
-        },
-        {
-          "brand": "SAINT JANE BEAUTY",
-          "products": 1,
-          "index": 100.0
-        }
-      ],
-      "above": [
-        {
-          "product_key": "00899578002918",
-          "brand": "Macrene Actives",
-          "product": "Macrene Actives High Performance Eye Cream",
-          "price_usd": "145.00",
-          "market_median_usd": "135.00",
-          "difference_pct": 7.4,
-          "retailers": 2
-        }
-      ],
+      "products_shared": 0,
+      "index": null,
+      "within_band": 0,
+      "by_brand": [],
+      "above": [],
       "below": []
     }
   ]
