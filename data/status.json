@@ -1,12 +1,14 @@
 {
-  "generated_at": "2026-11-30T20:42:36Z",
+  "generated_at": "2026-12-02T05:17:30Z",
   "first_run": "2026-11-21T02:45:59Z",
-  "days_running": 10,
-  "runs_total": 12,
-  "runs_good": 11,
+  "days_running": 12,
+  "runs_total": 13,
+  "runs_good": 12,
   "runs_held": 0,
-  "missed_runs": 0,
-  "missed_slots": [],
+  "missed_runs": 1,
+  "missed_slots": [
+    "2026-12-01T07:43:00Z"
+  ],
   "schedule": {
     "on_time_window_h": 2,
     "delivered": 10,
@@ -19,12 +21,12 @@
       "missed": 0
     },
     "on_time_pct": null,
-    "note": "So far GitHub started the scheduled run 7-12 h late; every day was still delivered (INC-003).",
-    "slots": 10,
+    "note": "So far GitHub started the scheduled run 7-12 h late; 10 of 11 due runs were still delivered (INC-003).",
+    "slots": 11,
     "on_time": 0,
     "late": 10,
     "held": 0,
-    "missed": 0,
+    "missed": 1,
     "pending": 0,
     "late_slots": [
       "2026-11-21T07:43:00Z",
@@ -38,25 +40,27 @@
       "2026-11-29T07:43:00Z",
       "2026-11-30T07:43:00Z"
     ],
-    "missed_slots": []
+    "missed_slots": [
+      "2026-12-01T07:43:00Z"
+    ]
   },
   "last_run": {
-    "run_id": "20261130T203218Z",
-    "started_at": "2026-11-30T20:32:18Z",
-    "status": "partial",
-    "duration_s": 617.9,
-    "retailers_ok": 0,
+    "run_id": "20261202T050042Z",
+    "started_at": "2026-12-02T05:00:42Z",
+    "status": "ok",
+    "duration_s": 1008.1,
+    "retailers_ok": 11,
     "retailers_total": 11,
-    "offers": 17396,
+    "offers": 17337,
     "hold_reasons": [],
-    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/46507089034"
+    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/46813916457"
   },
-  "products_matched": 0,
+  "products_matched": 581,
   "matching_precision": {
-    "gtin_pairs": 0,
-    "measured_at": "2026-11-30T20:32:18Z",
+    "gtin_pairs": 633,
+    "measured_at": "2026-12-02T05:00:42Z",
     "pairs": 0,
-    "recall": null,
+    "recall": 0.0,
     "thresholds": {
       "fuzzy": null,
       "mpn": null
