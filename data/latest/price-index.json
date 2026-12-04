@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-03T09:28:07Z",
+  "generated_at": "2026-12-04T16:26:12Z",
   "label": "Demo on public data",
   "retailers": [
     {
       "retailer_id": "ayla-beauty",
-      "products_shared": 67,
+      "products_shared": 89,
       "index": 100.0,
-      "within_band": 56,
+      "within_band": 78,
       "by_brand": [
         {
           "brand": "Kosas",
@@ -15,7 +15,12 @@
         },
         {
           "brand": "Macrene Actives",
-          "products": 21,
+          "products": 23,
+          "index": 100.0
+        },
+        {
+          "brand": "Marie Veronique",
+          "products": 14,
           "index": 100.0
         },
         {
@@ -24,13 +29,18 @@
           "index": 100.0
         },
         {
+          "brand": "VENN",
+          "products": 5,
+          "index": 100.0
+        },
+        {
           "brand": "Olio E Osso",
           "products": 4,
           "index": 100.0
         },
         {
-          "brand": "VENN",
-          "products": 4,
+          "brand": "Activist",
+          "products": 3,
           "index": 100.0
         },
         {
@@ -47,6 +57,11 @@
           "brand": "Le Prunier",
           "products": 2,
           "index": 104.2
+        },
+        {
+          "brand": "Symbiome",
+          "products": 2,
+          "index": 100.0
         },
         {
           "brand": "MD SolarSciences",
@@ -160,9 +175,9 @@
     },
     {
       "retailer_id": "cos-bar",
-      "products_shared": 235,
+      "products_shared": 249,
       "index": 100.0,
-      "within_band": 207,
+      "within_band": 221,
       "by_brand": [
         {
           "brand": "WESTMAN ATELIER",
@@ -176,18 +191,23 @@
         },
         {
           "brand": "Macrene Actives",
-          "products": 18,
+          "products": 20,
           "index": 100.0
         },
         {
           "brand": "JENNY PATINKIN",
-          "products": 17,
+          "products": 18,
           "index": 100.0
         },
         {
           "brand": "HOURGLASS",
           "products": 12,
           "index": 105.6
+        },
+        {
+          "brand": "SALT & STONE",
+          "products": 10,
+          "index": 100.0
         },
         {
           "brand": "Augustinus Bader",
@@ -202,6 +222,11 @@
         {
           "brand": "ROZ",
           "products": 6,
+          "index": 100.0
+        },
+        {
+          "brand": "VINTNER'S DAUGHTER",
+          "products": 1,
           "index": 100.0
         },
         {
@@ -469,9 +494,9 @@
     },
     {
       "retailer_id": "credo-beauty",
-      "products_shared": 292,
+      "products_shared": 296,
       "index": 100.0,
-      "within_band": 272,
+      "within_band": 276,
       "by_brand": [
         {
           "brand": "WESTMAN ATELIER",
@@ -480,7 +505,7 @@
         },
         {
           "brand": "RMS Beauty",
-          "products": 42,
+          "products": 43,
           "index": 100.0
         },
         {
@@ -490,7 +515,7 @@
         },
         {
           "brand": "JENNY PATINKIN",
-          "products": 17,
+          "products": 18,
           "index": 100.0
         },
         {
@@ -541,6 +566,11 @@
         {
           "brand": "Olio E Osso",
           "products": 4,
+          "index": 100.0
+        },
+        {
+          "brand": "The Outset",
+          "products": 2,
           "index": 100.0
         }
       ],
@@ -680,7 +710,7 @@
           "price_usd": "23.00",
           "market_median_usd": "34.00",
           "difference_pct": -32.4,
-          "retailers": 2
+          "retailers": 3
         },
         {
           "product_key": "00850026647938",
@@ -689,7 +719,7 @@
           "price_usd": "23.00",
           "market_median_usd": "34.00",
           "difference_pct": -32.4,
-          "retailers": 2
+          "retailers": 3
         },
         {
           "product_key": "00850026647914",
@@ -698,7 +728,7 @@
           "price_usd": "23.00",
           "market_median_usd": "34.00",
           "difference_pct": -32.4,
-          "retailers": 2
+          "retailers": 3
         },
         {
           "product_key": "00196852849116",
@@ -870,13 +900,33 @@
     },
     {
       "retailer_id": "onda-beauty",
-      "products_shared": 20,
+      "products_shared": 63,
       "index": 100.0,
-      "within_band": 19,
+      "within_band": 58,
       "by_brand": [
         {
+          "brand": "Marie Veronique",
+          "products": 14,
+          "index": 100.0
+        },
+        {
+          "brand": "SALT & STONE",
+          "products": 10,
+          "index": 100.0
+        },
+        {
           "brand": "VENN",
-          "products": 4,
+          "products": 5,
+          "index": 100.0
+        },
+        {
+          "brand": "goop beauty",
+          "products": 5,
+          "index": 119.3
+        },
+        {
+          "brand": "Activist",
+          "products": 3,
           "index": 100.0
         },
         {
@@ -885,9 +935,24 @@
           "index": 101.5
         },
         {
+          "brand": "OSEA",
+          "products": 3,
+          "index": 100.0
+        },
+        {
           "brand": "Vintner's Daughter",
           "products": 3,
           "index": 100.0
+        },
+        {
+          "brand": "AUNU BEAUTY",
+          "products": 2,
+          "index": 100.0
+        },
+        {
+          "brand": "GOOP BEAUTY",
+          "products": 2,
+          "index": 112.5
         },
         {
           "brand": "Le Prunier",
@@ -895,12 +960,17 @@
           "index": 96.2
         },
         {
-          "brand": "SYMBIOME",
+          "brand": "Stripes",
           "products": 2,
           "index": 100.0
         },
         {
-          "brand": "Stripes",
+          "brand": "Symbiome",
+          "products": 2,
+          "index": 100.0
+        },
+        {
+          "brand": "The Outset",
           "products": 2,
           "index": 100.0
         },
@@ -915,17 +985,59 @@
           "index": 100.0
         },
         {
-          "brand": "OSEA",
+          "brand": "SAINT JANE BEAUTY",
           "products": 1,
-          "index": 103.7
+          "index": 100.0
         },
         {
-          "brand": "SAINT JANE BEAUTY",
+          "brand": "SYMBIOME",
+          "products": 1,
+          "index": 100.0
+        },
+        {
+          "brand": "VINTNER'S DAUGHTER",
           "products": 1,
           "index": 100.0
         }
       ],
-      "above": [],
+      "above": [
+        {
+          "product_key": "00850026647396",
+          "brand": "GOOP BEAUTY",
+          "product": "GOOPGLOW Microderm Instant Glow Body Polish",
+          "price_usd": "48.00",
+          "market_median_usd": "38.40",
+          "difference_pct": 25.0,
+          "retailers": 2
+        },
+        {
+          "product_key": "00850026647952",
+          "brand": "goop beauty",
+          "product": "Colorblur Glow Balm - Velveteen (soft mauve)",
+          "price_usd": "34.00",
+          "market_median_usd": "28.50",
+          "difference_pct": 19.3,
+          "retailers": 3
+        },
+        {
+          "product_key": "00850026647938",
+          "brand": "goop beauty",
+          "product": "Colorblur Glow Balm - Venus (soft fuscia)",
+          "price_usd": "34.00",
+          "market_median_usd": "28.50",
+          "difference_pct": 19.3,
+          "retailers": 3
+        },
+        {
+          "product_key": "00850026647914",
+          "brand": "goop beauty",
+          "product": "Colorblur Glow Balm - Whiskey (warm terra-cotta)",
+          "price_usd": "34.00",
+          "market_median_usd": "28.50",
+          "difference_pct": 19.3,
+          "retailers": 3
+        }
+      ],
       "below": [
         {
           "product_key": "00866793000401",
@@ -940,18 +1052,34 @@
     },
     {
       "retailer_id": "petit-vour",
-      "products_shared": 0,
-      "index": null,
+      "products_shared": 1,
+      "index": 78.6,
       "within_band": 0,
-      "by_brand": [],
+      "by_brand": [
+        {
+          "brand": "Fitglow Beauty",
+          "products": 1,
+          "index": 78.6
+        }
+      ],
       "above": [],
-      "below": []
+      "below": [
+        {
+          "product_key": "00859976001746",
+          "brand": "Fitglow Beauty",
+          "product": "Plant Protein Brow Gel - Grey - Grey",
+          "price_usd": "22.00",
+          "market_median_usd": "28.00",
+          "difference_pct": -21.4,
+          "retailers": 2
+        }
+      ]
     },
     {
       "retailer_id": "safe-chic",
-      "products_shared": 34,
+      "products_shared": 40,
       "index": 100.0,
-      "within_band": 31,
+      "within_band": 35,
       "by_brand": [
         {
           "brand": "Axiology",
@@ -961,6 +1089,11 @@
         {
           "brand": "Minori",
           "products": 9,
+          "index": 100.0
+        },
+        {
+          "brand": "28 Litsea",
+          "products": 4,
           "index": 100.0
         },
         {
@@ -974,17 +1107,31 @@
           "index": 111.4
         },
         {
+          "brand": "Dr. Alkaitis Organics",
+          "products": 2,
+          "index": 104.3
+        },
+        {
           "brand": "EVOLVh",
           "products": 2,
           "index": 100.0
         },
         {
-          "brand": "Dr. Alkaitis Organics",
+          "brand": "Fitglow Beauty",
           "products": 1,
-          "index": 102.6
+          "index": 127.3
         }
       ],
       "above": [
+        {
+          "product_key": "00859976001746",
+          "brand": "Fitglow Beauty",
+          "product": "Plant Protein Brow Gel - Grey - Grey",
+          "price_usd": "28.00",
+          "market_median_usd": "22.00",
+          "difference_pct": 27.3,
+          "retailers": 2
+        },
         {
           "product_key": "00860002460352",
           "brand": "Madame Gabriela Beauty",
@@ -1010,6 +1157,15 @@
           "price_usd": "39.00",
           "market_median_usd": "35.00",
           "difference_pct": 11.4,
+          "retailers": 2
+        },
+        {
+          "product_key": "00793573052056",
+          "brand": "Dr. Alkaitis Organics",
+          "product": "Organic Eye Cr\u00e8me - Full Size 0.5 fl oz | 15 ml",
+          "price_usd": "72.00",
+          "market_median_usd": "68.00",
+          "difference_pct": 5.9,
           "retailers": 2
         }
       ],
@@ -1136,10 +1292,15 @@
     },
     {
       "retailer_id": "the-choosy-chick",
-      "products_shared": 4,
-      "index": 97.2,
-      "within_band": 3,
+      "products_shared": 9,
+      "index": 100.0,
+      "within_band": 7,
       "by_brand": [
+        {
+          "brand": "28 Litsea",
+          "products": 4,
+          "index": 100.0
+        },
         {
           "brand": "DR ALKAITIS",
           "products": 3,
@@ -1147,12 +1308,21 @@
         },
         {
           "brand": "Dr. Alkaitis Organics",
-          "products": 1,
-          "index": 97.4
+          "products": 2,
+          "index": 95.9
         }
       ],
       "above": [],
       "below": [
+        {
+          "product_key": "00793573052056",
+          "brand": "Dr. Alkaitis Organics",
+          "product": "Organic Eye Cr\u00e8me - Full Size 0.5 fl oz | 15 ml",
+          "price_usd": "68.00",
+          "market_median_usd": "72.00",
+          "difference_pct": -5.6,
+          "retailers": 2
+        },
         {
           "product_key": "00793573052063",
           "brand": "DR ALKAITIS",
@@ -1166,13 +1336,13 @@
     },
     {
       "retailer_id": "thirteen-lune",
-      "products_shared": 98,
+      "products_shared": 105,
       "index": 100.0,
-      "within_band": 69,
+      "within_band": 75,
       "by_brand": [
         {
           "brand": "RMS Beauty",
-          "products": 42,
+          "products": 43,
           "index": 100.0
         },
         {
@@ -1186,14 +1356,14 @@
           "index": 100.0
         },
         {
+          "brand": "goop beauty",
+          "products": 8,
+          "index": 109.6
+        },
+        {
           "brand": "Macrene Actives",
           "products": 7,
           "index": 114.3
-        },
-        {
-          "brand": "goop beauty",
-          "products": 6,
-          "index": 145.3
         },
         {
           "brand": "Ere Perez",
@@ -1216,9 +1386,14 @@
           "index": 89.7
         },
         {
-          "brand": "SYMBIOME",
+          "brand": "AUNU BEAUTY",
           "products": 2,
           "index": 100.0
+        },
+        {
+          "brand": "GOOP BEAUTY",
+          "products": 2,
+          "index": 90.0
         },
         {
           "brand": "Stripes",
@@ -1229,36 +1404,19 @@
           "brand": "SAINT JANE BEAUTY",
           "products": 1,
           "index": 100.0
+        },
+        {
+          "brand": "SYMBIOME",
+          "products": 1,
+          "index": 100.0
+        },
+        {
+          "brand": "Symbiome",
+          "products": 1,
+          "index": 100.0
         }
       ],
       "above": [
-        {
-          "product_key": "00850026647952",
-          "brand": "goop beauty",
-          "product": "Colorblur Glow Balm - Velveteen (soft mauve)",
-          "price_usd": "34.00",
-          "market_median_usd": "23.00",
-          "difference_pct": 47.8,
-          "retailers": 2
-        },
-        {
-          "product_key": "00850026647938",
-          "brand": "goop beauty",
-          "product": "Colorblur Glow Balm - Venus (soft fuscia)",
-          "price_usd": "34.00",
-          "market_median_usd": "23.00",
-          "difference_pct": 47.8,
-          "retailers": 2
-        },
-        {
-          "product_key": "00850026647914",
-          "brand": "goop beauty",
-          "product": "Colorblur Glow Balm - Whiskey (warm terra-cotta)",
-          "price_usd": "34.00",
-          "market_median_usd": "23.00",
-          "difference_pct": 47.8,
-          "retailers": 2
-        },
         {
           "product_key": "00196852849116",
           "brand": "KOBA skincare",
@@ -1314,6 +1472,33 @@
           "retailers": 2
         },
         {
+          "product_key": "00850026647952",
+          "brand": "goop beauty",
+          "product": "Colorblur Glow Balm - Velveteen (soft mauve)",
+          "price_usd": "34.00",
+          "market_median_usd": "28.50",
+          "difference_pct": 19.3,
+          "retailers": 3
+        },
+        {
+          "product_key": "00850026647938",
+          "brand": "goop beauty",
+          "product": "Colorblur Glow Balm - Venus (soft fuscia)",
+          "price_usd": "34.00",
+          "market_median_usd": "28.50",
+          "difference_pct": 19.3,
+          "retailers": 3
+        },
+        {
+          "product_key": "00850026647914",
+          "brand": "goop beauty",
+          "product": "Colorblur Glow Balm - Whiskey (warm terra-cotta)",
+          "price_usd": "34.00",
+          "market_median_usd": "28.50",
+          "difference_pct": 19.3,
+          "retailers": 3
+        },
+        {
           "product_key": "00850046038464",
           "brand": "Macrene Actives",
           "product": "Macrene Actives Chria High Performance Tinted Lip Filler - Berry",
@@ -1367,6 +1552,15 @@
           "price_usd": "15.00",
           "market_median_usd": "20.00",
           "difference_pct": -25.0,
+          "retailers": 2
+        },
+        {
+          "product_key": "00850026647396",
+          "brand": "GOOP BEAUTY",
+          "product": "GOOPGLOW Microderm Instant Glow Body Polish",
+          "price_usd": "38.40",
+          "market_median_usd": "48.00",
+          "difference_pct": -20.0,
           "retailers": 2
         },
         {
