@@ -19,7 +19,7 @@
 
 ## What does a daily cross-store price comparison give you?
 
-One row per product sold by at least two of the stores, with each store's price, stock and link, the lowest price and the gap between the highest and the lowest. Real rows from the run of 2026-12-05 ([run log](https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/47543035616)):
+One row per product sold by at least two of the stores, with each store's price, stock and link, the lowest price and the gap between the highest and the lowest. Real rows from the run of 2026-12-06 ([run log](https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/47674136845)):
 
 | product | lowest price | at | gap | stores in stock | matched by |
 |---|---:|---|---:|---:|---|
@@ -32,27 +32,27 @@ No changes on the compared products.
 
 ## Why can you trust these numbers?
 
-Every run checks its own data and publishes the result. Latest run, 2026-12-05:
+Every run checks its own data and publishes the result. Latest run, 2026-12-06:
 
 | check | result |
 |---|---|
 | Stores read completely | 0/11 |
 | Rows rejected by validation | 0 |
 | Prices proven to be US dollars | none |
-| Prices confirmed by a second source | 2/2 |
+| Prices confirmed by a second source | 0/0 |
 | Product options whose barcode has been read so far | not measured yet |
 | Matching precision (blind, against barcodes) | not measured yet |
 | Matching method | [published, with a manual check](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/docs/precision.md) |
 | Stores that block automated readers | left out, never worked around ([sources](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/docs/sources.md)) |
 
-A product is compared only when the match is certain enough: same barcode, or a part-number or name match whose precision was measured against barcodes on the previous run and reached 98% on at least 100 pairs. Until that bar is reached, only barcode matches are compared (0 barcode pairs in the run of 2026-12-05). Everything below the bar is listed in [`possible_matches.csv`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/latest/possible_matches.csv) and never compared.
+A product is compared only when the match is certain enough: same barcode, or a part-number or name match whose precision was measured against barcodes on the previous run and reached 98% on at least 100 pairs. Until that bar is reached, only barcode matches are compared (0 barcode pairs in the run of 2026-12-06). Everything below the bar is listed in [`possible_matches.csv`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/latest/possible_matches.csv) and never compared.
 
 ## How does cross-store price matching work?
 
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="assets/pipeline-still.svg">
-    <img src="assets/pipeline.svg" width="760" alt="How it works: 1 Read 0 store catalogs (0 product options). 2 Match by barcode, part number and name. 3 Compare lowest price, gap and stock for 0 products. 4 Publish CSV, dashboard and feed, 0 changes on 2026-12-05.">
+    <img src="assets/pipeline.svg" width="760" alt="How it works: 1 Read 0 store catalogs (0 product options). 2 Match by barcode, part number and name. 3 Compare lowest price, gap and stock for 0 products. 4 Publish CSV, dashboard and feed, 0 changes on 2026-12-06.">
   </picture>
 </p>
 
@@ -112,7 +112,7 @@ The same pipeline works for your products and the stores you choose. You get a *
 
 ## Data dictionary
 
-`data/latest/comparison.csv`, one row per compared product. Example values from the run of 2026-12-05.
+`data/latest/comparison.csv`, one row per compared product. Example values from the run of 2026-12-06.
 
 | field | type | meaning | example |
 |---|---|---|---|

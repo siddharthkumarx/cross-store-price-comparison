@@ -5,15 +5,15 @@
     "name": "Cross-store price comparison",
     "repo": "https://github.com/siddharthkumarx/cross-store-price-comparison",
     "dashboard": "https://siddharthkumar.com/cross-store-price-comparison/",
-    "generated_at": "2026-12-05T16:44:13Z"
+    "generated_at": "2026-12-06T16:47:17Z"
   },
   "last_run": {
-    "run_id": "20261205T163711Z",
-    "started_at": "2026-12-05T16:37:11Z",
-    "finished_at": "2026-12-05T16:44:13Z",
+    "run_id": "20261206T163744Z",
+    "started_at": "2026-12-06T16:37:44Z",
+    "finished_at": "2026-12-06T16:47:17Z",
     "status": "partial",
-    "duration_s": 422.1,
-    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/47543035616"
+    "duration_s": 572.7,
+    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/47674136845"
   },
   "checks": [
     {
@@ -38,7 +38,7 @@
       "id": "second_source",
       "label": "Prices confirmed by a second source",
       "ok": true,
-      "value": "2/2"
+      "value": "0/0"
     },
     {
       "id": "gtin_coverage",
@@ -54,11 +54,11 @@
     }
   ],
   "totals": {
-    "runs": 17,
-    "runs_good": 16,
-    "days_running": 15,
+    "runs": 18,
+    "runs_good": 17,
+    "days_running": 16,
     "missed_runs": 1,
-    "runs_delivered": 14,
+    "runs_delivered": 15,
     "retailers": 11,
     "offers": 17308
   },
@@ -181,6 +181,13 @@
       "offers": 17308,
       "products_matched": 0,
       "changes": 0
+    },
+    {
+      "date": "2026-12-06",
+      "status": "partial",
+      "offers": 17308,
+      "products_matched": 0,
+      "changes": 0
     }
   ],
   "comparison": {
@@ -188,11 +195,11 @@
     "retailers": 0,
     "matching_precision": {
       "gtin_pairs": 0,
-      "measured_at": "2026-12-05T16:37:11Z",
+      "measured_at": "2026-12-06T16:37:44Z",
       "pairs": 0,
       "recall": null,
       "thresholds": {
-        "fuzzy": 0.8535,
+        "fuzzy": null,
         "mpn": null
       },
       "value": null
