@@ -8,7 +8,7 @@ Working notes for anyone continuing this build. Read this file, then
 
 A daily cross-store price comparison: the same products sold by several US online
 retailers, matched across stores, compared every day, with the matching precision
-measured in public. Public portfolio repository of Siddharth Kumar, founder of
+measured in public. Public portfolio repository of Siddharth Kumar, Founder of
 SteadyData (steadydata.co). Readers: clients first, engineers second. **Every
 number shown anywhere comes from a committed run** (recon results,
 `data/runs.jsonl`, `data/precision/`, the Parquet history); none is typed by hand.
@@ -83,6 +83,34 @@ records `dispatch.by` "trigger" (on-time accounting).
 - Success is HTTP 204. Test the token with the body
   `{"ref":"main","inputs":{"slot":"check"}}` (runs nothing). A call at any other
   time skips, so an extra or mistimed call is harmless.
+
+### Canvas rule (owner decision, 22 Nov 2026)
+
+Every image's outermost background is `#F3F8F7`: never pure white `#FFFFFF`, never
+dark `#0B1416`, never transparent with dark text. Cards inside stay `#FFFFFF` with
+border `#E2EAE8` and radius 14 px. A screenshot of a white page is shown framed: the
+page as a card (radius 14, border `#E2EAE8`) on about 40 px of `#F3F8F7`.
+
+- `src/crossprice/visuals.py` draws `hero.svg`, `pipeline.svg` and their stills on the
+  canvas with white cards. `scripts/render_media.cjs` frames `dashboard.png` and
+  `dashboard-phone.png` (reduced motion) and draws the social preview's text in a
+  white card on the canvas (`scripts/make_media.sh` renders them all).
+- Exceptions: the dashboard page itself (`#FFFFFF` with `#F3F8F7` bands) and the
+  favicon and app-icon tiles in `src/crossprice/site_assets/icons/`.
+- `node scripts/check_canvas.cjs` (run by `tests/test_canvas_rule.py`) checks every
+  edge pixel of every tracked PNG and the first `<rect>` fill of every SVG, and fails
+  on anything else outside the exceptions.
+
+### Wording rule (owner's permanent rule)
+
+No invented content, and none of these words in public files (README, templates,
+dataset card, visuals, alt text, workflow step names): example(s), sample (only "free
+sample" is allowed), illustrative, synthetic, invented, dummy, placeholder, mock data,
+demo data, fake, lorem; prose says "such as". The data dictionary column is "Real
+value" with the run date. Stores by category only, product names generic.
+`readme.check_rendered` and `readme.template_words` fail `python -m crossprice.readme`
+on a banned word before anything is written; the stores' own text is left out of that
+check (`tests/test_readme.py`).
 
 ## Commands
 
