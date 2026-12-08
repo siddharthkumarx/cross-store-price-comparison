@@ -5,22 +5,22 @@
     "name": "Cross-store price comparison",
     "repo": "https://github.com/siddharthkumarx/cross-store-price-comparison",
     "dashboard": "https://siddharthkumar.com/cross-store-price-comparison/",
-    "generated_at": "2026-12-07T21:18:11Z"
+    "generated_at": "2026-12-08T19:57:36Z"
   },
   "last_run": {
-    "run_id": "20261207T210144Z",
-    "started_at": "2026-12-07T21:01:44Z",
-    "finished_at": "2026-12-07T21:18:11Z",
-    "status": "ok",
-    "duration_s": 986.9,
-    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/47918060256"
+    "run_id": "20261208T194802Z",
+    "started_at": "2026-12-08T19:48:02Z",
+    "finished_at": "2026-12-08T19:57:36Z",
+    "status": "partial",
+    "duration_s": 574.0,
+    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/48146209971"
   },
   "checks": [
     {
       "id": "retailers_read",
       "label": "Stores read completely",
-      "ok": true,
-      "value": "11/11"
+      "ok": false,
+      "value": "0/11"
     },
     {
       "id": "validation_rejects",
@@ -31,20 +31,20 @@
     {
       "id": "currency",
       "label": "Prices proven to be US dollars",
-      "ok": true,
-      "value": "USD"
+      "ok": false,
+      "value": "none"
     },
     {
       "id": "second_source",
       "label": "Prices confirmed by a second source",
       "ok": true,
-      "value": "481/481"
+      "value": "0/0"
     },
     {
       "id": "gtin_coverage",
       "label": "Product options whose barcode has been read so far",
       "ok": true,
-      "value": 0.141
+      "value": null
     },
     {
       "id": "matching_precision",
@@ -54,11 +54,11 @@
     }
   ],
   "totals": {
-    "runs": 19,
-    "runs_good": 18,
-    "days_running": 17,
+    "runs": 20,
+    "runs_good": 19,
+    "days_running": 18,
     "missed_runs": 1,
-    "runs_delivered": 16,
+    "runs_delivered": 17,
     "retailers": 11,
     "offers": 17291
   },
@@ -195,22 +195,29 @@
       "offers": 17291,
       "products_matched": 575,
       "changes": 0
+    },
+    {
+      "date": "2026-12-08",
+      "status": "partial",
+      "offers": 17291,
+      "products_matched": 0,
+      "changes": 0
     }
   ],
   "comparison": {
-    "products_matched": 575,
-    "retailers": 10,
+    "products_matched": 0,
+    "retailers": 0,
     "matching_precision": {
-      "gtin_pairs": 627,
-      "measured_at": "2026-12-07T21:01:44Z",
+      "gtin_pairs": 0,
+      "measured_at": "2026-12-08T19:48:02Z",
       "pairs": 0,
-      "recall": 0.0,
+      "recall": null,
       "thresholds": {
-        "fuzzy": null,
+        "fuzzy": 0.8534,
         "mpn": null
       },
       "value": null
     },
-    "avg_spread_pct": 2.6
+    "avg_spread_pct": null
   }
 }

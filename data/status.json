@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-07T21:18:11Z",
+  "generated_at": "2026-12-08T19:57:36Z",
   "first_run": "2026-11-21T02:45:59Z",
-  "days_running": 17,
-  "runs_total": 19,
-  "runs_good": 18,
+  "days_running": 18,
+  "runs_total": 20,
+  "runs_good": 19,
   "runs_held": 0,
   "missed_runs": 1,
   "missed_slots": [
@@ -11,7 +11,7 @@
   ],
   "schedule": {
     "on_time_window_h": 2,
-    "delivered": 16,
+    "delivered": 17,
     "on_time_since": null,
     "since": {
       "slots": 0,
@@ -21,15 +21,14 @@
       "missed": 0
     },
     "on_time_pct": null,
-    "note": "So far GitHub started the scheduled run 1-13 h late; 16 of 17 due runs were still delivered (INC-003).",
-    "slots": 17,
+    "note": "So far GitHub started the scheduled run 1-13 h late; 17 of 18 due runs were still delivered (INC-003).",
+    "slots": 18,
     "on_time": 2,
-    "late": 14,
+    "late": 15,
     "held": 0,
     "missed": 1,
     "pending": 0,
     "late_slots": [
-      "2026-11-25T07:43:00Z",
       "2026-11-26T07:43:00Z",
       "2026-11-27T07:43:00Z",
       "2026-11-28T07:43:00Z",
@@ -38,31 +37,32 @@
       "2026-12-04T07:43:00Z",
       "2026-12-05T07:43:00Z",
       "2026-12-06T07:43:00Z",
-      "2026-12-07T07:43:00Z"
+      "2026-12-07T07:43:00Z",
+      "2026-12-08T07:43:00Z"
     ],
     "missed_slots": [
       "2026-12-01T07:43:00Z"
     ]
   },
   "last_run": {
-    "run_id": "20261207T210144Z",
-    "started_at": "2026-12-07T21:01:44Z",
-    "status": "ok",
-    "duration_s": 986.9,
-    "retailers_ok": 11,
+    "run_id": "20261208T194802Z",
+    "started_at": "2026-12-08T19:48:02Z",
+    "status": "partial",
+    "duration_s": 574.0,
+    "retailers_ok": 0,
     "retailers_total": 11,
     "offers": 17291,
     "hold_reasons": [],
-    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/47918060256"
+    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/48146209971"
   },
-  "products_matched": 575,
+  "products_matched": 0,
   "matching_precision": {
-    "gtin_pairs": 627,
-    "measured_at": "2026-12-07T21:01:44Z",
+    "gtin_pairs": 0,
+    "measured_at": "2026-12-08T19:48:02Z",
     "pairs": 0,
-    "recall": 0.0,
+    "recall": null,
     "thresholds": {
-      "fuzzy": null,
+      "fuzzy": 0.8534,
       "mpn": null
     },
     "value": null
