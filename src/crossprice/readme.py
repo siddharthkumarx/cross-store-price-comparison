@@ -2,10 +2,16 @@
 
     python -m crossprice.readme [--data data]
 
-Run by the daily workflow after every run, so every number, sample row and
+Run by the daily workflow after every run, so every number, real row and
 "what changed today" line matches the newest committed data. Templates live in
-``templates/``; rendered files never contain template syntax, HTML comments or
-placeholders (tests/test_readme.py).
+``templates/``; rendered files never contain template syntax or HTML comments
+(tests/test_readme.py).
+
+The owner's wording rule: no public text uses a word in ``BANNED`` ("free sample" is
+the one allowed use of "sample"; prose says "such as"). ``check_rendered`` fails the
+render on one, in every branch of the templates and in both rendered files, before
+anything is written; the stores' own text (store, brand and product names, links) is
+theirs and is left out of that check.
 """
 
 from __future__ import annotations
@@ -26,6 +32,13 @@ from crossprice.precision import held_back
 from crossprice.retailers import load_retailers
 
 ROOT = Path(__file__).resolve().parents[2]
+BANNED = re.compile(
+    r"\b(?:exampl\w*|sampl\w*|illustrative|synthetic|invented|dumm(?:y|ies)|"
+    r"placeholders?|mock\s+data|demo\s+data|fakes?|lorem)\b",
+    re.IGNORECASE,
+)
+ALLOWED = re.compile(r"\bfree\s+samples?\b", re.IGNORECASE)
+TEMPLATES = ("README.md.j2", "DATASET_CARD.md.j2")
 EVENT_WORDS = {
     "price_down": ("price drop", "price drops"),
     "price_up": ("price rise", "price rises"),
@@ -163,8 +176,38 @@ def context(data: Path, root: Path = ROOT) -> dict[str, Any]:
         "checks": last_good.get("checks", []),
         "incidents": incidents(root / "docs" / "incidents.md"),
         "fields": COMPARISON_FIELDS,
-        "example": comparison[0] if comparison else {},
+        # The data dictionary's "Real value" column: the first row of the comparison.
+        "real_row": comparison[0] if comparison else {},
+        # The stores' own words shown in the README (check_rendered leaves them out).
+        "store_text": [
+            str(v)
+            for row in [*comparison[:1], *sample_rows(comparison, names), *changes]
+            for v in row.values()
+            if v
+        ]
+        + list(names.values()),
     }
+
+
+def banned_words(text: str) -> list[str]:
+    """Words of the owner's wording rule in ``text``, as written ("free sample" allowed)."""
+    return BANNED.findall(ALLOWED.sub(" ", text))
+
+
+def template_words(source: str) -> list[str]:
+    """Banned words in a template's own text: every branch, Jinja code left out."""
+    return banned_words(re.sub(r"\{\{.*?\}\}|\{%.*?%\}|\{#.*?#\}", " ", source, flags=re.S))
+
+
+def check_rendered(text: str, store_text: list[str] | tuple[str, ...] = ()) -> list[str]:
+    """Problems of a rendered file: template leftovers, and banned words outside the
+    stores' own text (longest first, so a product name goes before its words)."""
+    problems = [f"contains {x!r}" for x in ("{{", "{%", "<!--") if x in text]
+    own = re.sub(r"\]\([^)\s]*\)", "]()", text)  # link targets: store URLs
+    for value in sorted(set(store_text), key=len, reverse=True):
+        if len(value) >= 3:
+            own = own.replace(value, " ")
+    return problems + [f"banned word {w!r}" for w in banned_words(own)]
 
 
 def render(template: Path, ctx: dict[str, Any]) -> str:
@@ -191,11 +234,22 @@ def main(argv: list[str] | None = None) -> int:
     ctx = context(a.data, a.root)
     out = a.out or a.root
     targets = {"README.md.j2": out / "README.md", "DATASET_CARD.md.j2": a.data / "README.md"}
+    texts: dict[Path, str] = {}
+    problems: list[str] = []
     for name, target in targets.items():
         source = a.root / "templates" / name
         if source.exists():
-            target.write_text(render(source, ctx), encoding="utf-8")
-            print(target)
+            problems += [f"{name}: banned word {w!r}" for w in template_words(source.read_text())]
+            texts[target] = render(source, ctx)
+            problems += [
+                f"rendered {name}: {p}" for p in check_rendered(texts[target], ctx["store_text"])
+            ]
+    # Every file is checked before any is written: a banned word fails the run.
+    if problems:
+        raise SystemExit(f"README did not render cleanly: {problems}")
+    for target, text in texts.items():
+        target.write_text(text, encoding="utf-8")
+        print(target)
     return 0
 
 

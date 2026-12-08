@@ -10,7 +10,15 @@ from pathlib import Path
 import pytest
 
 import crossprice.run as run_mod
-from crossprice.readme import context, render
+from crossprice.readme import (
+    TEMPLATES,
+    banned_words,
+    check_rendered,
+    context,
+    render,
+    template_words,
+)
+from crossprice.readme import main as readme_main
 from crossprice.run import run
 from tests.test_pipeline import T0, _cfg, _client_for, workdir  # noqa: F401  (fixture)
 
@@ -62,7 +70,7 @@ def test_readme_client_part_comes_first(rendered: dict[str, str]) -> None:
         "<summary><b>For engineers</b></summary>",
         "## Data use and compliance",
         "## License",
-        "Built and maintained by Siddharth Kumar, founder of SteadyData",
+        "Built and maintained by Siddharth Kumar, Founder of SteadyData",
     ]
     positions = [text.index(s) for s in order]
     assert positions == sorted(positions)
@@ -155,3 +163,59 @@ def test_a_barcode_only_run_whose_test_cleared_the_bar_says_so(tmp_path: Path) -
     assert "held back" not in text
     assert "this run's test reached 98.2% on 224 pairs, so they are used again" in text
     assert "so name matches are used again from the next run" in text
+
+
+# -- the owner's wording rule ---------------------------------------------------------
+@pytest.mark.parametrize(
+    "word",
+    ["Example", "example values", "for example", "The first sample", "sampled",
+     "illustrative", "synthetic", "invented", "dummy", "placeholder", "mock data",
+     "demo data", "fake", "Lorem"],
+)  # fmt: skip
+def test_a_banned_word_fails_the_guard(word: str) -> None:
+    assert any("banned word" in p for p in check_rendered(f"Rows: {word}."))
+
+
+def test_free_sample_and_the_stores_own_words_pass() -> None:
+    assert check_rendered("**[Ask for a free sample](https://steadydata.co/contact/)**") == []
+    row = "| Brand · Sample Size Serum | $9.00 | [Shop](https://x.test/products/sample-kit) |"
+    assert check_rendered(row, ["Sample Size Serum"]) == []
+    assert check_rendered(row + " An example row.", ["Sample Size Serum"])
+
+
+def test_templates_and_renders_pass_the_wording_rule(rendered: dict[str, str]) -> None:
+    for name in TEMPLATES:
+        assert template_words((ROOT / "templates" / name).read_text()) == [], name
+    assert template_words("{% if no %}An example.{% endif %}{{ real_row.x }}") == ["example"]
+    for text in rendered.values():
+        assert banned_words(text) == []
+    readme = rendered["README.md.j2"]
+    assert "| field | type | meaning | Real value (" in readme
+    assert "Real values are from the run of" in readme
+    assert ", Founder of SteadyData" in readme
+    assert "founder of" not in readme
+
+
+def test_a_banned_word_fails_the_render_and_writes_nothing(
+    workdir: Path,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(run_mod, "make_client", _client_for({}))
+    run(_cfg(workdir), now=T0)
+    root = workdir / "root"
+    (root / "config").mkdir(parents=True)
+    shutil.copy(workdir / "retailers.yml", root / "config" / "retailers.yml")
+    shutil.copy(ROOT / "config" / "public.yml", root / "config" / "public.yml")
+    shutil.copytree(ROOT / "docs", root / "docs")
+    shutil.copytree(ROOT / "templates", root / "templates")
+    card = root / "templates" / "DATASET_CARD.md.j2"
+    card.write_text(card.read_text() + "\nExample values follow.\n")
+    with pytest.raises(SystemExit, match=r"DATASET_CARD\.md\.j2: banned word 'Example'"):
+        readme_main(["--data", str(workdir / "data"), "--root", str(root)])
+    assert not (root / "README.md").exists()
+
+
+def test_workflow_step_names_pass_the_wording_rule() -> None:
+    for wf in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
+        names = re.findall(r"^\s*-?\s*name:\s*(.+)$", wf.read_text(), re.M)
+        assert banned_words("\n".join(names)) == [], wf.name

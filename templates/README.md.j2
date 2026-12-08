@@ -106,15 +106,15 @@ The same pipeline works for your products and the stores you choose. You get a *
 
 **Is reading store prices allowed?** Only public product pages and public catalog feeds are read, within each store's robots.txt rules, slowly, and with a name that links back here. No logins, no personal data, no images or descriptions are kept. A store can opt out by email.
 
-**Can I get my own products and competitors?** Yes, see [Want this for your own stores?](#want-this-for-your-own-stores). The first sample is free.
+**Can I get my own products and competitors?** Yes, see [Want this for your own stores?](#want-this-for-your-own-stores). The first delivery is a free sample.
 
 ## Data dictionary
 
-`data/latest/comparison.csv`, one row per compared product. Example values from the run of {{ day }}.
+`data/latest/comparison.csv`, one row per compared product. Real values are from the run of {{ day }}.
 
-| field | type | meaning | example |
+| field | type | meaning | Real value ({{ day }}) |
 |---|---|---|---|
-{% for name, typ, meaning in fields %}| `{{ name }}` | {{ typ }} | {{ meaning | md }} | {% if name in example %}{{ (example[name] or "(empty)") | md }}{% else %}see the per-store columns{% endif %} |
+{% for name, typ, meaning in fields %}| `{{ name }}` | {{ typ }} | {{ meaning | md }} | {% if name in real_row %}{{ (real_row[name] or "(empty)") | md }}{% else %}see the per-store columns{% endif %} |
 {% endfor %}
 
 Other files: [`offers.csv`]({{ blob }}/data/latest/offers.csv) (every product option at every store), [`possible_matches.csv`]({{ blob }}/data/latest/possible_matches.csv), [`price-index.json`]({{ blob }}/data/latest/price-index.json) (the "your price vs competitors" demo), the [change log]({{ repo_url }}/tree/{{ pub.branch }}/data/changes), [`runs.jsonl`]({{ blob }}/data/runs.jsonl) and the [dataset card]({{ blob }}/data/README.md).
@@ -141,4 +141,4 @@ Code: [PolyForm Noncommercial 1.0.0](LICENSE). Data: prices and stock are facts;
 
 ---
 
-Built and maintained by {{ pub.owner }}, founder of {{ pub.company }} · [steadydata.co]({{ pub.company_site }}) · [siddharthkumar.com]({{ pub.site }})
+Built and maintained by {{ pub.owner }}, Founder of {{ pub.company }} · [steadydata.co]({{ pub.company_site }}) · [siddharthkumar.com]({{ pub.site }})

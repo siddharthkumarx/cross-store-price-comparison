@@ -108,13 +108,13 @@ The same pipeline works for your products and the stores you choose. You get a *
 
 **Is reading store prices allowed?** Only public product pages and public catalog feeds are read, within each store's robots.txt rules, slowly, and with a name that links back here. No logins, no personal data, no images or descriptions are kept. A store can opt out by email.
 
-**Can I get my own products and competitors?** Yes, see [Want this for your own stores?](#want-this-for-your-own-stores). The first sample is free.
+**Can I get my own products and competitors?** Yes, see [Want this for your own stores?](#want-this-for-your-own-stores). The first delivery is a free sample.
 
 ## Data dictionary
 
-`data/latest/comparison.csv`, one row per compared product. Example values from the run of 2026-12-08.
+`data/latest/comparison.csv`, one row per compared product. Real values are from the run of 2026-12-08.
 
-| field | type | meaning | example |
+| field | type | meaning | Real value (2026-12-08) |
 |---|---|---|---|
 | `product_key` | text | The product's GTIN-14 barcode, or `M` + a stable id for a non-barcode match | see the per-store columns |
 | `brand` | text | Brand, as the first store lists it | see the per-store columns |
@@ -157,4 +157,4 @@ Code: [PolyForm Noncommercial 1.0.0](LICENSE). Data: prices and stock are facts;
 
 ---
 
-Built and maintained by Siddharth Kumar, founder of SteadyData · [steadydata.co](https://steadydata.co) · [siddharthkumar.com](https://siddharthkumar.com)
+Built and maintained by Siddharth Kumar, Founder of SteadyData · [steadydata.co](https://steadydata.co) · [siddharthkumar.com](https://siddharthkumar.com)
