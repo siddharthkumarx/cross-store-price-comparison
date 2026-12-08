@@ -132,3 +132,47 @@ are in [its incident log](https://github.com/siddharthkumarx/ecommerce-price-mon
   is dropped if it throttles again, as in D-018.
 - **Detection:** `status: partial` with `retailers_not_updated` in the run record,
   `retailers_ok` in `status.json`, and the "last run" badge.
+
+## INC-007 - One store's 429s stopped the whole daily run (2026-12-08)
+
+- **Runs:** 7 of the 11 runs from 28 Nov to 8 Dec were `partial`. 28 and 29 Nov read
+  7 of 11 stores. 30 Nov, 2 Dec 08:00, 5, 6 and 8 Dec read 0 of 11, each ending
+  "run halted: edge throttling persisted (8 429s in a row)"
+  ([Actions run 48146209971](https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/48146209971)
+  is 8 Dec); run-alert issue #1. Evidence: `request_log` of every store in
+  `data/runs.jsonl`.
+- **What happened:** two patterns, both on the same pace as the good runs. (1)
+  Catalogs (28, 29, 30 Nov, 6 and 8 Dec): four large catalogs answered HTTP 429 on
+  `/products.json` page 5, about 100 s into the run, after pages 1 to 4 at one
+  page every 13 to 26 s per store. The other seven stores kept answering 200.
+  Every 429 paused all stores and raised the run-wide interval to 12 s; the four
+  stores' retries held four of the five read slots, so on 30 Nov, 6 and 8 Dec the
+  last eight requests were all theirs and the run halted with 0 stores read. (2)
+  Probes (2 Dec 08:00, 5 Dec): all 11 catalogs were read completely, then five
+  stores in a row answered 429 to their product `.js`; the run halted, and the
+  probe step marked every store failed and dropped its complete catalog. Each
+  0-store run then wrote an empty `latest/comparison.csv`, and the README and
+  dashboard showed 0 products.
+- **Cause:** our code. (1) A 429 was treated as the whole run's signal (F1 INC-004),
+  though here it was one store's own limit (as in INC-006). (2) A halt during the
+  probes failed stores whose catalogs were already complete, and the currency proof
+  came after the probes. (3) A run that read no store still overwrote the latest
+  files.
+- **Fix:** (1) `EdgeGuard(store_scoped=True)` in the daily run: a 429 slows only
+  that store, which backs off and gives up after its retries. The whole run
+  pauses only when 3 different stores answer 429 in a row with no success in
+  between, and halts only when 5 do (the runner refused, as on 2 Dec). (2) Every
+  store's currency proof is read before any probe; a probe stopped by a 429 or a
+  halt ends that store's probes and keeps its catalog (`probes_stopped` in the run
+  record). (3) A run with no store read completely is `held` (`none_read:run`,
+  never accepted as a repeat): the latest files keep the last good run. Same pace:
+  3 s per host, one run-wide interval, one run a day, no proxies. Replayed on
+  the 8 Dec request log, the new rule neither halts nor pauses the run until the
+  last streak of four stores. Tests: `tests/test_polite.py` (8 Dec and 2 Dec logs)
+  and `tests/test_pipeline.py` (test stores refusing a catalog, every probe, or
+  every catalog).
+- **Detection:** `status` and `retailers_not_updated` in the run record, the
+  "last run" badge, and the run-alert issue; a store refused alone shows
+  "retries exhausted: http 429". If the same four stores keep refusing page 5,
+  D-016 and D-018 (re-test after a cool-down, then keep or drop) are the owner's
+  call.

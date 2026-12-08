@@ -148,6 +148,13 @@ class RobotsInfo:
 
 Sleep = Callable[[float], Awaitable[None]]
 
+# Store-scoped 429s (INC-007). A 429 is one store's answer unless this many different
+# stores answer 429 in a row, with no success in between: then the whole run pauses.
+RUN_WIDE_HOSTS = 3
+# This many different stores in a row: the runner's IP is refused, the run halts.
+RUNNER_REFUSED_HOSTS = 5
+RUNNER_REFUSED_HALT = "run halted: the runner was refused"
+
 
 @dataclass
 class EdgeGuard:
@@ -166,6 +173,14 @@ class EdgeGuard:
       new request starts and sessions stop with ``run halted: time budget``;
     * ``max_consecutive_429`` 429s in a row with no success in between mean the
       edge refuses this IP for now: the run halts instead of knocking (F1 INC-005).
+
+    ``store_scoped=True`` (the daily run, INC-007): a 429 is first one store's
+    answer. Only that store waits (its own session backs off and gives up after
+    ``max_attempts``); the run goes on at its normal pace. Only when
+    ``RUN_WIDE_HOSTS`` different stores answer 429 in a row, with no success in
+    between, is the whole run paused and slowed as above; when
+    ``RUNNER_REFUSED_HOSTS`` different stores do, the runner's IP is refused and the
+    run halts. Recon and checks keep the run-wide rules above.
     """
 
     interval_s: float = 2.0
@@ -176,6 +191,7 @@ class EdgeGuard:
     max_interval_s: float = 12.0
     ease_after: int = 10
     max_consecutive_429: int = 8
+    store_scoped: bool = False
     deadline: float | None = None
     sleep: Sleep = asyncio.sleep
     clock: Callable[[], float] = time.monotonic
@@ -189,6 +205,7 @@ class EdgeGuard:
     _next_at: float = 0.0
     _streak: int = 0
     _consecutive_429: int = 0
+    _streak_hosts: set[str] = field(default_factory=set)
     _blocks: list[tuple[float, str]] = field(default_factory=list)
     _lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
@@ -209,16 +226,32 @@ class EdgeGuard:
                 self.clock() + self.current_interval_s + self.rng.uniform(0.0, self.jitter_s)
             )
 
-    def throttled(self, retry_after_s: float) -> None:
-        """A 429 anywhere: pause the whole run and slow the run-wide pace."""
+    def throttled(self, retry_after_s: float, host: str = "") -> bool:
+        """Record a 429. Returns whether the whole run was paused for it.
+
+        Outside ``store_scoped`` mode every 429 pauses the run and slows the
+        run-wide pace. In it, only a 429 streak across ``RUN_WIDE_HOSTS`` stores does
+        (INC-007)."""
         self.throttle_events += 1
         self._streak = 0
         self._consecutive_429 += 1
-        if self._consecutive_429 >= self.max_consecutive_429 and self.halted_reason is None:
+        self._streak_hosts.add(host)
+        if self.store_scoped:
+            hosts = len(self._streak_hosts)
+            if hosts >= RUNNER_REFUSED_HOSTS and self.halted_reason is None:
+                # Several stores in a row refuse: the runner's IP is refused (F1 INC-005).
+                self.halted_reason = f"{RUNNER_REFUSED_HALT} ({hosts} stores in a row answered 429)"
+            if hosts < RUN_WIDE_HOSTS:
+                return False  # one store's own limit: only that store waits (INC-007)
+        elif self._consecutive_429 >= self.max_consecutive_429 and self.halted_reason is None:
             # The edge keeps refusing this IP: stop knocking (F1 INC-005).
             self.halted_reason = (
                 f"run halted: edge throttling persisted ({self._consecutive_429} 429s in a row)"
             )
+        self._pause_run(retry_after_s)
+        return True
+
+    def _pause_run(self, retry_after_s: float) -> None:
         until = self.clock() + retry_after_s
         if until > self._next_at:
             self.cooldown_s += until - max(self._next_at, self.clock())
@@ -229,6 +262,7 @@ class EdgeGuard:
 
     def succeeded(self) -> None:
         self._consecutive_429 = 0
+        self._streak_hosts.clear()
         self._streak += 1
         if self._streak >= self.ease_after and self.current_interval_s > self.interval_s:
             self.current_interval_s = max(
@@ -332,7 +366,7 @@ class StoreSession:
                 backoff = self.config.backoff_base_s * 2 ** (attempt - 1)
                 wait = max(backoff, retry_after or 0.0)
                 if resp.status_code == 429 and self.edge is not None:
-                    self.edge.throttled(wait)
+                    self.edge.throttled(wait, self.host)
             if attempt < self.config.max_attempts:
                 self.retries_made += 1
                 self.retry_causes.append(last_problem)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import io
 import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -12,9 +13,10 @@ import httpx
 import pytest
 import yaml
 
+import crossprice.polite as polite_mod
 import crossprice.run as run_mod
 from crossprice.polite import PoliteConfig
-from crossprice.run import EXIT_OK, RunConfig, run
+from crossprice.run import EXIT_HELD, EXIT_OK, EXIT_PARTIAL, NOTHING_READ, RunConfig, run
 from tests.fakes import ROBOTS_SHOPIFY
 
 T0 = datetime(2026, 11, 20, 7, 43, tzinfo=UTC)
@@ -226,3 +228,99 @@ def test_manual_check_sample_is_drawn_from_the_run(
     assert {p["retailer_a"] for p in pairs} == {"alpha"}
     assert all(p["title_a"] and p["title_b"] and p["verdict"] == "" for p in pairs)
     assert draw(workdir / "data", n=10)[1] == pairs
+
+
+# INC-007: a store that answers 429 is refused alone; a probe phase cut short by 429s
+# keeps the catalogs; a run that read no store keeps the last good files.
+
+
+def _refusing(prices: dict[str, dict[int, str]], refuse: Any) -> Any:
+    """The fake stores of _client_for, answering 429 wherever refuse(request) is true."""
+    handlers = {h: shop(h, prices.get(h, {})) for h in CATALOGS}
+
+    def route(request: httpx.Request) -> httpx.Response:
+        if refuse(request):
+            return httpx.Response(429, headers={"Retry-After": "5"})
+        response: httpx.Response = handlers[request.url.host](request)
+        return response
+
+    return lambda timeout_s=30.0: httpx.AsyncClient(
+        transport=httpx.MockTransport(route), follow_redirects=True
+    )
+
+
+def _last_record(workdir: Path) -> dict[str, Any]:
+    record: dict[str, Any] = json.loads(
+        (workdir / "data" / "runs.jsonl").read_text().splitlines()[-1]
+    )
+    return record
+
+
+def _by_retailer(record: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    return {r["retailer_id"]: r for r in record["retailers"]}
+
+
+def test_a_store_refusing_its_catalog_fails_alone(
+    workdir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(request: httpx.Request) -> bool:
+        return request.url.host == "gamma.example" and request.url.path == "/products.json"
+
+    monkeypatch.setattr(run_mod, "make_client", _refusing({}, refuse))
+    assert run(_cfg(workdir), now=T0) == EXIT_PARTIAL
+    record = _last_record(workdir)
+    stores = _by_retailer(record)
+    assert stores["gamma"]["status"] == "failed"
+    assert stores["gamma"]["reason"] == "retries exhausted: http 429"
+    assert stores["alpha"]["status"] == stores["beta"]["status"] == "ok"
+    # One store's limit is not the run's: no pause, no slower pace, no halt.
+    assert record["edge"]["halted_reason"] is None
+    assert record["edge"]["final_interval_s"] == 3.0
+    assert record["edge"]["cooldown_s"] == 0.0
+
+
+@pytest.mark.parametrize("halt", [False, True])
+def test_refused_probes_keep_complete_catalogs(
+    workdir: Path, monkeypatch: pytest.MonkeyPatch, halt: bool
+) -> None:
+    if halt:  # three refusing stores are enough to halt here (five in the real run)
+        monkeypatch.setattr(polite_mod, "RUNNER_REFUSED_HOSTS", 3)
+
+    def refuse(request: httpx.Request) -> bool:
+        return request.url.path.endswith(".js")
+
+    monkeypatch.setattr(run_mod, "make_client", _refusing({}, refuse))
+    assert run(_cfg(workdir), now=T0) == EXIT_OK
+    record = _last_record(workdir)
+    stores = _by_retailer(record)
+    assert {s["status"] for s in stores.values()} == {"ok"}
+    assert all(s["currencies"] == ["USD"] for s in stores.values())
+    assert all(s["probes_stopped"] for s in stores.values())
+    if halt:
+        assert record["edge"]["halted_reason"].startswith(polite_mod.RUNNER_REFUSED_HALT)
+    else:
+        assert record["edge"]["halted_reason"] is None
+    # Every catalog row is kept; only the barcodes those probes would have read wait.
+    with (workdir / "data" / "latest" / "offers.csv").open() as fh:
+        assert len(list(csv.DictReader(fh))) == 8
+
+
+def test_a_run_that_reads_no_store_is_held_and_keeps_the_last_good_files(
+    workdir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(run_mod, "make_client", _client_for({}))
+    assert run(_cfg(workdir), now=T0) == EXIT_OK
+    latest = workdir / "data" / "latest"
+    kept = {f.name: f.read_bytes() for f in latest.iterdir()}
+    assert len(list(csv.DictReader(io.StringIO(kept["comparison.csv"].decode())))) == 2
+
+    def refuse(request: httpx.Request) -> bool:
+        return request.url.path == "/products.json"
+
+    monkeypatch.setattr(run_mod, "make_client", _refusing({}, refuse))
+    for day in (1, 2):  # a second such run is held too: never accepted as a repeat
+        assert run(_cfg(workdir), now=T0 + timedelta(days=day)) == EXIT_HELD
+        record = _last_record(workdir)
+        assert record["status"] == "held"
+        assert NOTHING_READ in record["guard"]["keys"]
+        assert {f.name: f.read_bytes() for f in latest.iterdir()} == kept

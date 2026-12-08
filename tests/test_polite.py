@@ -9,6 +9,7 @@ import httpx
 import pytest
 
 from crossprice.polite import (
+    RUNNER_REFUSED_HALT,
     EdgeGuard,
     PoliteConfig,
     RobotsDisallowed,
@@ -386,3 +387,92 @@ def test_user_agent_names_the_project() -> None:
     assert USER_AGENT.startswith("cross-store-price-comparison/")
     assert "github.com/siddharthkumarx/cross-store-price-comparison" in USER_AGENT
     assert ROBOTS_AGENT == "cross-store-price-comparison"
+
+
+# INC-007: the hosts of real 429 streaks in the run log (data/runs.jsonl), in order.
+# 8 Dec 2026: four large catalogs refused page 5 on their own, the other seven read.
+DEC_8 = [
+    ("credo-beauty", 429), ("safe-chic", 200), ("cos-bar", 429), ("ohlolly", 200),
+    ("ayla-beauty", 200), ("safe-chic", 200), ("ohlolly", 200), ("thirteen-lune", 200),
+    ("safe-chic", 429), ("dermsilk", 200), ("thirteen-lune", 200), ("credo-beauty", 429),
+    ("dermsilk", 200), ("cos-bar", 429), ("thirteen-lune", 200), ("dermsilk", 200),
+    ("safe-chic", 429), ("thirteen-lune", 200), ("dermsilk", 200), ("credo-beauty", 429),
+    ("thirteen-lune", 200), ("cos-bar", 429), ("dermsilk", 200), ("safe-chic", 429),
+    ("dermsilk", 429), ("credo-beauty", 429), ("cos-bar", 429), ("safe-chic", 429),
+    ("dermsilk", 429), ("dermsilk", 429), ("dermsilk", 429),
+]  # fmt: skip
+# 2 Dec 2026, 08:00 run: five stores in a row refused their product .js.
+DEC_2 = [
+    ("soko-glam", 429), ("ayla-beauty", 429), ("credo-beauty", 429),
+    ("the-choosy-chick", 429), ("petit-vour", 429),
+]  # fmt: skip
+
+
+def _replay(edge: EdgeGuard, log: list[tuple[str, int]]) -> list[bool]:
+    paused = []
+    for host, status in log:
+        if status == 429:
+            paused.append(edge.throttled(60, host))
+        else:
+            edge.succeeded()
+    return paused
+
+
+def test_store_scoped_8_dec_pattern_does_not_halt_the_run() -> None:
+    old = EdgeGuard(interval_s=2.0, clock=lambda: 0.0)
+    _replay(old, DEC_8)
+    assert old.halted_reason == "run halted: edge throttling persisted (8 429s in a row)"
+
+    edge = EdgeGuard(interval_s=2.0, clock=lambda: 0.0, store_scoped=True)
+    paused = _replay(edge, DEC_8)
+    assert edge.halted_reason is None
+    # Up to the final streak, never three stores in a row: the run kept its pace.
+    assert not any(paused[:-8])
+    assert paused[-8:] == [False, False, True, True, True, True, True, True]
+    assert edge.throttle_events == 16
+
+
+def test_store_scoped_five_stores_in_a_row_halt_the_run() -> None:
+    edge = EdgeGuard(interval_s=2.0, clock=lambda: 0.0, store_scoped=True)
+    assert _replay(edge, DEC_2) == [False, False, True, True, True]
+    assert edge.halted_reason == f"{RUNNER_REFUSED_HALT} (5 stores in a row answered 429)"
+
+
+def test_store_scoped_one_store_never_pauses_or_halts_the_run() -> None:
+    edge = EdgeGuard(interval_s=2.0, clock=lambda: 0.0, store_scoped=True)
+    assert not any(_replay(edge, [("dermsilk", 429)] * 20 + [("cos-bar", 429)] * 20))
+    assert edge.halted_reason is None
+    assert edge.current_interval_s == 2.0
+    assert edge.cooldown_s == 0.0
+
+
+def test_store_scoped_a_429_at_one_store_does_not_pause_another() -> None:
+    calls = {"a": 0}
+
+    def a_handler(request: httpx.Request) -> httpx.Response:
+        calls["a"] += 1
+        if calls["a"] == 1:
+            return httpx.Response(429, headers={"Retry-After": "60"})
+        return httpx.Response(200, json={})
+
+    def b_handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={})
+
+    a, fake, _ = session_for(robots_then(a_handler), base_url="https://a.example")
+    b, _, _ = session_for(robots_then(b_handler), base_url="https://b.example")
+    b.clock, b.sleep = fake.clock, fake.sleep
+    edge = EdgeGuard(
+        interval_s=2.0, jitter_s=0.0, sleep=fake.sleep, clock=fake.clock, store_scoped=True
+    )
+    a.edge = b.edge = edge
+    run(a.load_robots())
+    run(b.load_robots())
+    t0 = fake.now
+    run(b.get("/products.json"))  # b is not held up by a's Retry-After ...
+    a.config = PoliteConfig(delay_s=3.0, jitter_s=0.0, max_attempts=1)
+    with pytest.raises(StoreStopped, match="retries exhausted"):
+        run(a.get("/products.json"))
+    run(b.get("/products.json"))
+    assert fake.now - t0 < 60.0  # ... before or after it
+    assert edge.current_interval_s == 2.0
+    assert edge.cooldown_s == 0.0

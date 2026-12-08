@@ -30,7 +30,7 @@ from typing import Any
 import yaml
 
 from crossprice import __version__
-from crossprice.collect import RetailerFetch, fetch_catalog, fetch_probes
+from crossprice.collect import RetailerFetch, fetch_catalog, fetch_currency, fetch_probes
 from crossprice.compare import (
     ComparisonRow,
     avg_spread,
@@ -41,7 +41,7 @@ from crossprice.compare import (
     write_csv,
 )
 from crossprice.gtincache import GTIN_BUDGET, GtinCache, plan_probes
-from crossprice.guard import PrevVersion, accept_repeat, check_batch
+from crossprice.guard import Hold, PrevVersion, accept_repeat, check_batch
 from crossprice.history import (
     connect,
     load_snapshot,
@@ -80,6 +80,7 @@ from crossprice.schedule import dispatch_slot
 
 EXIT_OK, EXIT_CRASHED, EXIT_PARTIAL, EXIT_HELD = 0, 1, 2, 3
 RETAILERS_OK_SHARE = 0.8
+NOTHING_READ = "none_read:run"
 
 
 @dataclass
@@ -219,18 +220,31 @@ async def collect(
         rows, _ = _offers(list(fetched.values()), by_id, cache)
         plan = probe_plan(rows, aliases, thresholds, cache, day, cfg.gtin_budget)
 
+        def proof_handle(r: Retailer) -> str | None:
+            f = fetched[r.id]
+            ids = plan.get(r.id, [])
+            proof = next((p for p in f.products if int(p["id"]) in set(ids[:1])), None)
+            proof = proof or min(f.products, key=lambda p: int(p["id"]), default=None)
+            return str(proof["handle"]) if proof else None
+
+        async def currency(r: Retailer) -> None:
+            # Every currency proof before any GTIN probe (INC-007).
+            if not fetched[r.id].complete:
+                return
+            async with gate:
+                await fetch_currency(sessions[r.id], fetched[r.id], proof_handle(r))
+
         async def probes(r: Retailer) -> None:
             f = fetched[r.id]
             if not f.complete:
                 return
-            ids = plan.get(r.id, [])
-            proof = next((p for p in f.products if int(p["id"]) in set(ids[:1])), None)
-            proof = proof or min(f.products, key=lambda p: int(p["id"]), default=None)
             async with gate:
-                await fetch_probes(sessions[r.id], f, ids, str(proof["handle"]) if proof else None)
+                await fetch_probes(sessions[r.id], f, plan.get(r.id, []))
+            note = f.reason or f.probes_stopped or ""
             print(f"probes  {r.id:<28} {f.status:<8} probes={len(f.probes):<3} "
-                  f"reqs={f.requests:<3} {f.reason or ''}", flush=True)  # fmt: skip
+                  f"reqs={f.requests:<3} {note}", flush=True)  # fmt: skip
 
+        await asyncio.gather(*(currency(r) for r in order))
         await asyncio.gather(*(probes(r) for r in order))
         return [fetched[r.id] for r in retailers]
 
@@ -403,7 +417,12 @@ def process(
     accepted_repeat = guard.held and accept_repeat(
         guard.keys, last["status"] if last else None, (last or {}).get("guard", {}).get("keys", [])
     )
-    held = guard.held and not accepted_repeat
+    # No store read completely: nothing to compare, so nothing is overwritten. The
+    # latest files keep the last good run (INC-007). Never accepted as a repeat.
+    nothing_read = not per_retailer
+    if nothing_read:
+        guard.holds.append(Hold(NOTHING_READ, "no store was read completely in this run"))
+    held = (guard.held and not accepted_repeat) or nothing_read
 
     rows = [r for lst in per_retailer.values() for r in lst]
     offers: list[Offer] = [to_offer(r, aliases) for r in rows]
@@ -562,6 +581,7 @@ def run(cfg: RunConfig, now: datetime | None = None) -> int:
             jitter_s=cfg.edge_jitter_s,
             deadline=time.monotonic() + cfg.budget_s,
             sleep=cfg.sleep,
+            store_scoped=True,
         )
         fetches = asyncio.run(
             collect(retailers, cfg, edge, cache, aliases, thresholds, run_at.date())

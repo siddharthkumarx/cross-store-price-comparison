@@ -27,7 +27,7 @@ GTINs, matching across retailers, and a measured matching precision.
 
 | module | role | origin |
 |---|---|---|
-| `polite.py` | `StoreSession` (robots, per-host pacing at least 3 s, retries, block detection) and `EdgeGuard` (run-wide pace, 429 cool-down, circuit breaker, time budget). Every request to a retailer goes through it. | F1, user agent and 3 s floor changed |
+| `polite.py` | `StoreSession` (robots, per-host pacing at least 3 s, retries, block detection) and `EdgeGuard` (run-wide pace, store-scoped 429s in the daily run, circuit breaker, time budget). Every request to a retailer goes through it. | F1, user agent and 3 s floor changed |
 | `witness.py` | Parsers for `/products.json`, product `.js` and JSON-LD (currency, offers, GTIN fields). | F1 + `jsonld_gtins` |
 | `gtin.py` | Barcode to GTIN-14, check digit, restricted prefixes. | new |
 | `screen.py` | Excluded-category screen (adult, tobacco/vape, alcohol, cannabis/CBD, weapons, medicines). | F1 + medicines |

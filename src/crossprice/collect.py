@@ -37,6 +37,9 @@ from crossprice.witness import (
 )
 
 PAGE_LIMIT = 250
+# Stops that only mean "not now, too many requests" (INC-007): in the probe phase they
+# end the probes, not the retailer.
+RATE_STOPS = ("retries exhausted: http 429", "run halted")
 MAX_PAGES = 16
 # A retailer's .js prices may differ from its catalog for a product that changed
 # between the two requests; more than this share of compared variants is a mismatch.
@@ -74,6 +77,9 @@ class RetailerFetch:
     retry_causes: list[str] = field(default_factory=list)
     request_log: list[tuple[float, str, str]] = field(default_factory=list)
     elapsed_s: float = 0.0
+    proof_handle: str | None = None
+    proof_jsonld_gtins: int = 0
+    probes_stopped: str | None = None
 
     @property
     def complete(self) -> bool:
@@ -103,6 +109,7 @@ class RetailerFetch:
             "retry_causes": self.retry_causes,
             "request_log": [list(e) for e in self.request_log],
             "elapsed_s": self.elapsed_s,
+            "probes_stopped": self.probes_stopped,
         }
 
 
@@ -191,43 +198,79 @@ async def _probe(session: StoreSession, product: dict[str, Any]) -> Probe:
     return probe
 
 
-async def _currency_page(session: StoreSession, handle: str, out: RetailerFetch) -> None:
+async def _currency_page(session: StoreSession, handle: str, out: RetailerFetch) -> int:
+    """Read the proof product's page; returns how many JSON-LD barcodes it shows."""
     resp = await session.get(f"/products/{handle}", expect="html")
     if resp.status_code != 200:
-        return
+        return 0
     html = resp.text
     out.currencies |= jsonld_currencies(html)
     theme = shopify_active_currency(html)
     if theme:
         out.currencies.add(theme)
-    if out.probes:
-        out.probes[-1].jsonld_gtins = len(jsonld_gtins(html))
+    return len(jsonld_gtins(html))
 
 
-async def fetch_probes(
-    session: StoreSession, out: RetailerFetch, product_ids: list[int], proof_handle: str | None
+def _fail(out: RetailerFetch, exc: Exception) -> None:
+    if isinstance(exc, RobotsDisallowed):
+        out.status, out.reason = "failed", f"robots.txt disallows {exc}"
+    else:
+        out.status, out.reason = "failed", exc.reason if isinstance(exc, StoreStopped) else str(exc)
+
+
+async def fetch_currency(
+    session: StoreSession, out: RetailerFetch, proof_handle: str | None
 ) -> None:
-    """Phase 2 for one retailer: GTIN probes, the witness check and the currency proof."""
+    """Phase 2a for one retailer: the USD currency proof, one product page.
+
+    It runs for every retailer before any GTIN probe (INC-007), so a probe phase
+    cut short by 429s cannot leave a completely read catalog without its proof."""
+    if not out.complete:
+        return
+    started = time.monotonic()
+    try:
+        if proof_handle:
+            out.proof_handle = proof_handle
+            out.proof_jsonld_gtins = await _currency_page(session, proof_handle, out)
+    except (StoreStopped, RobotsDisallowed) as exc:
+        _fail(out, exc)
+    if out.status == "ok" and not out.currencies:
+        out.status, out.reason = "failed", "no currency proof on the sampled product page"
+    if out.status == "failed":
+        out.products = []
+    _bookkeeping(session, out, started)
+
+
+async def fetch_probes(session: StoreSession, out: RetailerFetch, product_ids: list[int]) -> None:
+    """Phase 2b for one retailer: GTIN probes and the witness check.
+
+    Probes are extra reads of a catalog already read completely and proven to be in
+    US dollars. When they are refused for rate (a 429 that ran out of retries, or
+    the run halted on 429s), the probes stop and the catalog stays (INC-007); the
+    probes not made are counted in ``probes_stopped``. Any other stop (a block,
+    robots.txt) still fails the retailer."""
     if not out.complete:
         return
     started = time.monotonic()
     by_id = {int(p["id"]): p for p in out.products if p.get("id") and p.get("handle")}
+    todo = [pid for pid in product_ids if pid in by_id]
     try:
-        for pid in product_ids:
-            if pid in by_id:
-                out.probes.append(await _probe(session, by_id[pid]))
-        if proof_handle:
-            await _currency_page(session, proof_handle, out)
+        for pid in todo:
+            out.probes.append(await _probe(session, by_id[pid]))
     except StoreStopped as exc:
-        out.status, out.reason = "failed", exc.reason
+        if exc.reason.startswith(RATE_STOPS):
+            out.probes_stopped = f"{len(todo) - len(out.probes)} probes not made: {exc.reason}"
+        else:
+            _fail(out, exc)
     except RobotsDisallowed as exc:
-        out.status, out.reason = "failed", f"robots.txt disallows {exc}"
+        _fail(out, exc)
+    for p in out.probes:
+        if p.handle == out.proof_handle:
+            p.jsonld_gtins = out.proof_jsonld_gtins
     if out.status == "ok":
         compared = sum(p.compared for p in out.probes)
         diffs = sum(p.price_diffs for p in out.probes)
-        if not out.currencies:
-            out.status, out.reason = "failed", "no currency proof on the sampled product page"
-        elif compared and diffs > max(1, WITNESS_MAX_DIFF_SHARE * compared):
+        if compared and diffs > max(1, WITNESS_MAX_DIFF_SHARE * compared):
             out.status = "mismatch"
             out.reason = f"product .js prices differ from the catalog on {diffs} of {compared}"
     if out.status == "failed":
