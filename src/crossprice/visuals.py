@@ -14,8 +14,11 @@ docs/decisions.md D-018):
 * Phone-readable: in the 1000 px viewBox, headings at least 36 px and every other
   text at least 30 px.
 * Every number and row comes from the run files; the alt text repeats them.
-* SteadyData light system: page #FFFFFF, card border #E2EAE8, headings #0B1416,
-  body #3D4B49, muted #5F716E, lower #0E8A7D, higher #D98E14 with text labels.
+* SteadyData light system: headings #0B1416, body #3D4B49, muted #5F716E, lower
+  #0E8A7D, higher #D98E14 with text labels.
+* Canvas rule (owner decision, 22 Nov 2026): the outermost background is the canvas
+  #F3F8F7 (never pure white, never dark); cards inside are #FFFFFF with border
+  #E2EAE8 and radius 14. ``scripts/check_canvas.cjs`` checks the first <rect>.
 """
 
 from __future__ import annotations
@@ -90,7 +93,7 @@ class Visual:
             f'width="{self.width}" height="{self.height}" role="img" '
             f'aria-labelledby="t d"><title id="t">{html.escape(self.title)}</title>'
             f'<desc id="d">{html.escape(self.desc)}</desc><style>{css}</style>'
-            f'<rect width="100%" height="100%" fill="{PAGE}"/>{self.body}</svg>'
+            f'<rect width="100%" height="100%" fill="{ALT}"/>{self.body}</svg>'
         )
 
 
@@ -191,7 +194,7 @@ def hero_square(facts: dict[str, Any]) -> Visual:
         f'<g class="b1"><text class="h" x="64" y="130" font-size="64">Same product,</text>'
         f'<text class="h" x="64" y="206" font-size="64">different price</text>'
         f'<text class="b" x="64" y="266" font-size="40">{facts["retailers"]} US {_esc(facts["vertical"])} stores, daily</text></g>',
-        f'<g class="b2"><rect x="40" y="310" width="1000" height="{150 + 86 * len(offers)}" rx="18" fill="{PAGE}" stroke="{LINE}" stroke-width="3"/>'
+        f'<g class="b2"><rect x="40" y="310" width="1000" height="{150 + 86 * len(offers)}" rx="14" fill="{PAGE}" stroke="{LINE}" stroke-width="3"/>'
         f'<text class="m" x="80" y="372" font-size="40">{_esc(_fit(row["brand"], 24))}</text>'
         f'<text class="t" x="80" y="422" font-size="42">{_esc(_fit(row["product"], 36))}</text></g>',
     ]
@@ -249,7 +252,7 @@ def pipeline(facts: dict[str, Any]) -> Visual:
         x, y = 32 + col * 484, 116 + row * 280
         cls = f"s{i}"
         parts.append(
-            f'<g class="{cls}"><rect x="{x}" y="{y}" width="452" height="248" rx="14" fill="{ALT if i % 3 == 0 else PAGE}" stroke="{LINE}" stroke-width="2"/>'
+            f'<g class="{cls}"><rect x="{x}" y="{y}" width="452" height="248" rx="14" fill="{PAGE}" stroke="{LINE}" stroke-width="2"/>'
             f'<rect x="{x}" y="{y}" width="10" height="248" rx="4" fill="{ACCENT}"/>'
             f'<text class="h" x="{x + 40}" y="{y + 70}" font-size="40">{_esc(head)}</text>'
             f'<text class="b" x="{x + 40}" y="{y + 134}" font-size="30">{_esc(line1)}</text>'
