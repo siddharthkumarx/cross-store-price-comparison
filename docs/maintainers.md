@@ -112,6 +112,19 @@ value" with the run date. Stores by category only, product names generic.
 on a banned word before anything is written; the stores' own text is left out of that
 check (`tests/test_readme.py`).
 
+### Public names (owner decision, 9 Dec 2026)
+
+Every public surface shows a store by its alias and a product by a generic name,
+never a store's name or host or a brand. The alias (category and letter, such as
+"Beauty store A") sits next to the store in `config/retailers.yml`; a store keeps it
+for life, a new store takes the next free letter and a removed store's alias moves to
+`retired_aliases`, never reused (`python -m crossprice.sources --retailers-yml` keeps
+them). `crossprice.naming.generic_name` makes the product name from the type and the
+size or a plain option. The data files keep store ids and hosts.
+`tests/test_public_names.py` fails on a store name, host or brand of the latest
+offers in the README, dataset card, docs, templates, CITATION, the built dashboard or
+the text and alt text of an SVG.
+
 ## Commands
 
 ```bash
