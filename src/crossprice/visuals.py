@@ -14,6 +14,8 @@ docs/decisions.md D-018):
 * Phone-readable: in the 1000 px viewBox, headings at least 36 px and every other
   text at least 30 px.
 * Every number and row comes from the run files; the alt text repeats them.
+* Stores by alias and products by a generic name (owner decision, 9 Dec 2026): no
+  store's or brand's own name in any text or alt text.
 * SteadyData light system: headings #0B1416, body #3D4B49, muted #5F716E, lower
   #0E8A7D, higher #D98E14 with text labels.
 * Canvas rule (owner decision, 22 Nov 2026): the outermost background is the canvas
@@ -33,9 +35,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import yaml
-
-from crossprice.match import strip_brand
+from crossprice.naming import brands, generic_name
+from crossprice.retailers import load_retailers
 
 ASSETS = Path(__file__).parent / "site_assets" / "fonts"
 PAGE, ALT, LINE = "#FFFFFF", "#F3F8F7", "#E2EAE8"
@@ -44,6 +45,7 @@ ACCENT, LOWER, HIGHER, SOFT = "#0B7468", "#0E8A7D", "#D98E14", "#E3F3F0"
 LOOP_S = 8
 MIN_HEADING_PX = 36
 MIN_TEXT_PX = 30
+MATCHED = {"gtin": "Same barcode", "mpn": "Same part number", "fuzzy": "Same name and options"}
 FONTS = {
     ("PJ", 400): "plus-jakarta-sans-400.woff2",
     ("PJ", 700): "plus-jakarta-sans-700.woff2",
@@ -139,7 +141,7 @@ def hero(facts: dict[str, Any]) -> Visual:
         f'<g class="b1"><text class="h" x="48" y="84" font-size="46">Same product, different price</text>'
         f'<text class="b" x="48" y="134" font-size="30">{facts["retailers"]} US {_esc(facts["vertical"])} stores, checked every day</text></g>',
         f'<g class="b2"><rect x="32" y="168" width="936" height="{120 + 62 * len(offers)}" rx="14" fill="{PAGE}" stroke="{LINE}" stroke-width="2"/>'
-        f'<text class="m" x="64" y="214" font-size="30">{_esc(_fit(row["brand"], 22))}</text>'
+        f'<text class="m" x="64" y="214" font-size="30">{_esc(row["matched"])}</text>'
         f'<text class="t" x="64" y="252" font-size="32">{_esc(_fit(row["product"], 46))}</text></g>',
     ]
     animation = _fade("b1", 0.0, 0.6) + _fade("b2", 0.8, 1.4)
@@ -151,7 +153,7 @@ def hero(facts: dict[str, Any]) -> Visual:
         cls = f"r{i}"
         label = "lowest" if is_low else f"+{(o['cents'] - low) / low * 100:.1f}%"
         parts.append(
-            f'<g class="{cls}"><text class="b" x="64" y="{y + 12}" font-size="30">{_esc(_fit(o["retailer"], 18))}</text>'
+            f'<g class="{cls}"><text class="b" x="64" y="{y + 12}" font-size="30">{_esc(_fit(o["retailer"], 16))}</text>'
             f'<rect class="{cls}bar {"lower" if is_low else "higher"}" x="360" y="{y - 12}" width="{bar_w:.0f}" height="28" rx="4"/>'
             f'<text class="t" x="{360 + bar_w + 16:.0f}" y="{y + 12}" font-size="30">{money(o["cents"])}</text>'
             f'<text class="{"t" if is_low else "m"}" x="936" y="{y + 12}" font-size="30" text-anchor="end">{label}</text></g>'
@@ -174,7 +176,7 @@ def hero(facts: dict[str, Any]) -> Visual:
         height=h,
         title="Same product, different price",
         desc=(
-            f"{row['brand']} {row['product']} at {len(offers)} stores on {facts['run_date']}: "
+            f"{row['product']} at {len(offers)} stores on {facts['run_date']}: "
             f"{rows_text}. {facts['products_matched']:,} products compared across "
             f"{facts['retailers']} US {facts['vertical']} stores in that run."
         ),
@@ -195,7 +197,7 @@ def hero_square(facts: dict[str, Any]) -> Visual:
         f'<text class="h" x="64" y="206" font-size="64">different price</text>'
         f'<text class="b" x="64" y="266" font-size="40">{facts["retailers"]} US {_esc(facts["vertical"])} stores, daily</text></g>',
         f'<g class="b2"><rect x="40" y="310" width="1000" height="{150 + 86 * len(offers)}" rx="14" fill="{PAGE}" stroke="{LINE}" stroke-width="3"/>'
-        f'<text class="m" x="80" y="372" font-size="40">{_esc(_fit(row["brand"], 24))}</text>'
+        f'<text class="m" x="80" y="372" font-size="40">{_esc(row["matched"])}</text>'
         f'<text class="t" x="80" y="422" font-size="42">{_esc(_fit(row["product"], 36))}</text></g>',
     ]
     animation = _fade("b1", 0.0, 0.6) + _fade("b2", 0.8, 1.4)
@@ -206,7 +208,7 @@ def hero_square(facts: dict[str, Any]) -> Visual:
         cls = f"r{i}"
         label = "lowest" if is_low else f"+{(o['cents'] - low) / low * 100:.1f}%"
         parts.append(
-            f'<g class="{cls}"><text class="b" x="80" y="{y + 14}" font-size="40">{_esc(_fit(o["retailer"], 13))}</text>'
+            f'<g class="{cls}"><text class="b" x="80" y="{y + 14}" font-size="40">{_esc(_fit(o["retailer"], 14))}</text>'
             f'<rect class="{cls}bar {"lower" if is_low else "higher"}" x="370" y="{y - 16}" width="{bar_w:.0f}" height="36" rx="5"/>'
             f'<text class="t" x="624" y="{y + 14}" font-size="40">{money(o["cents"])}</text>'
             f'<text class="{"t" if is_low else "m"}" x="1000" y="{y + 14}" font-size="40" text-anchor="end">{label}</text></g>'
@@ -282,16 +284,10 @@ def collect(data: Path, retailers_path: Path) -> dict[str, Any]:
     good = [r for r in runs if r["status"] in ("ok", "partial")]
     last = good[-1]
     comp = last["comparison"]
-    names = {
-        r["id"]: r["name"]
-        for r in yaml.safe_load(retailers_path.read_text(encoding="utf-8"))["retailers"]
-    }
-    vertical = next(
-        iter(
-            r["vertical"]
-            for r in yaml.safe_load(retailers_path.read_text(encoding="utf-8"))["retailers"]
-        )
-    )
+    retailers = load_retailers(retailers_path)
+    names = {r.id: r.alias for r in retailers}
+    vertical = retailers[0].vertical
+    avoid = sorted(brands(data) | {r.name for r in retailers})
     with (data / "latest" / "comparison.csv").open(encoding="utf-8", newline="") as fh:
         rows = list(csv.DictReader(fh))
     best = None
@@ -312,8 +308,8 @@ def collect(data: Path, retailers_path: Path) -> dict[str, Any]:
             best = (
                 key,
                 {
-                    "brand": r["brand"],
-                    "product": strip_brand(r["brand"], r["product"]),
+                    "product": generic_name(r["product"], r["brand"], avoid),
+                    "matched": MATCHED.get(r["match_tier"], ""),
                     "offers": offers,
                 },
             )
@@ -333,7 +329,7 @@ def collect(data: Path, retailers_path: Path) -> dict[str, Any]:
         ),
         "changes": last.get("changes_total", 0),
         "run_date": last["started_at"][:10],
-        "hero_row": best[1] if best else {"brand": "", "product": "", "offers": []},
+        "hero_row": best[1] if best else {"product": "", "matched": "", "offers": []},
     }
 
 

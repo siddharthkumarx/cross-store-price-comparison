@@ -1,13 +1,14 @@
-// Dashboard interactions: search, brand filter, sort and "show more" for the
-// comparison table, and the "your store" picker of the demo. No dependencies.
+// Dashboard interactions: search, product-type filter, sort and "show more" for the
+// comparison table, and the "your store" picker. No dependencies.
 (function () {
   "use strict";
   var el = document.getElementById("data");
   if (!el) return;
   var data = JSON.parse(el.textContent);
-  var rows = data.rows, names = data.names;
+  var rows = data.rows;
+  var tiers = { gtin: "same barcode", mpn: "same part number", fuzzy: "same name" };
   var tbody = document.querySelector("#cmp tbody");
-  var q = document.getElementById("q"), brand = document.getElementById("brand");
+  var q = document.getElementById("q"), type = document.getElementById("type");
   var sort = document.getElementById("sort"), count = document.getElementById("count");
   var more = document.getElementById("more");
   var shown = 40, STEP = 40;
@@ -23,14 +24,14 @@
     return n;
   }
   function filtered() {
-    var term = (q.value || "").trim().toLowerCase(), b = brand.value;
+    var term = (q.value || "").trim().toLowerCase(), t = type.value;
     var out = rows.filter(function (r) {
-      if (b && r.b !== b) return false;
-      return !term || (r.b + " " + r.n).toLowerCase().indexOf(term) !== -1;
+      if (t && r.ty !== t) return false;
+      return !term || r.n.toLowerCase().indexOf(term) !== -1;
     });
     var key = sort.value;
     out.sort(function (x, y) {
-      if (key === "name") return (x.b + x.n).localeCompare(y.b + y.n);
+      if (key === "name") return x.n.localeCompare(y.n);
       if (key === "price") return (x.lo || 0) - (y.lo || 0);
       return (y.sp == null ? -1 : y.sp) - (x.sp == null ? -1 : x.sp);
     });
@@ -43,15 +44,14 @@
     list.slice(0, shown).forEach(function (r) {
       var tr = document.createElement("tr");
       var td = text("td"); td.setAttribute("data-label", "");
-      var prod = text("div", "prod"); prod.appendChild(text("small", null, r.b));
+      var prod = text("div", "prod"); prod.appendChild(text("small", null, tiers[r.t] || ""));
       prod.appendChild(document.createTextNode(r.n)); td.appendChild(prod); tr.appendChild(td);
       var lo = text("td", "num", money(r.lo)); lo.setAttribute("data-label", "Lowest"); tr.appendChild(lo);
       var sp = text("td", "num", pct(r.sp)); sp.setAttribute("data-label", "Gap"); tr.appendChild(sp);
       var cell = text("td"), chips = text("div", "chips");
       r.o.forEach(function (o) {
-        var a = text("a", "chip" + (!o.s ? " out" : (r.lr.indexOf(o.r) !== -1 ? " low" : "")));
-        a.href = o.u; a.rel = "nofollow noopener";
-        a.appendChild(document.createTextNode((names[o.r] || o.r) + " "));
+        var a = text("span", "chip" + (!o.s ? " out" : (r.lr.indexOf(o.r) !== -1 ? " low" : "")));
+        a.appendChild(document.createTextNode(o.r + " "));
         a.appendChild(text("b", null, money(o.p)));
         chips.appendChild(a);
       });
@@ -64,7 +64,7 @@
     }
     if (more) more.hidden = list.length <= shown;
   }
-  [q, brand, sort].forEach(function (n) {
+  [q, type, sort].forEach(function (n) {
     n.addEventListener("input", function () { shown = STEP; render(); });
   });
   if (more) more.addEventListener("click", function () { shown += STEP; render(); });

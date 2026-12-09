@@ -99,7 +99,7 @@ A candidate is dropped when, in any recon run, it showed a challenge or block,
 needed a 429 retry, or its robots.txt disallows a path we use; and in its latest
 recon when it is not a readable Shopify catalog, not a US shop, not proven USD,
 single-brand, a marketplace, or above the excluded-products share (D-007).
-Marketplaces (Amazon, Walmart, eBay, Etsy, Target) and Google are never
+Marketplaces (the large general ones) and Google are never
 candidates (a test checks the candidate file).
 
 ## D-007 - Excluded categories: product-level screen, retailer-level drop (2026-11-20, owner rules)
@@ -214,15 +214,16 @@ Recon evidence (`recon-001` to `recon-004`, offline analysis in `checks/analysis
 
 - **Skincare** has 13 retailers that pass every stage-1 and stage-2 rule and fit the
   daily page budget; 79 to 90 % of sampled variants carry a valid GTIN.
-- In `recon-004` five of them (Cos Bar, Credo Beauty, Integrity Botanicals, Safe &
-  Chic, The Detox Market) answered HTTP 429 on `/products.json` page 3 or 4 until
+- In `recon-004` five of them (Beauty store B, Beauty store C, Beauty store H and
+  the candidates Beauty candidate 8 and Beauty candidate 14 in `docs/sources.md`)
+  answered HTTP 429 on `/products.json` page 3 or 4 until
   the retries ran out. It was the second full read of each catalog within 30
   minutes; `recon-002` had read the same catalogs without a single 429. Under D-006
   as written (any 429 retry in any recon run drops a retailer, a rule taken from
   F1) they would be dropped, leaving 8 retailers whose overlap is at most 15 %.
-- **Overlap** (D-002 rule 2) is not met: with all 13, only Integrity Botanicals
-  (29 % at the strict 0.8 name cut-off, 40 % at 0.5) and The Detox Market (20 % /
-  30 %) reach about 30 %; the third is Ayla Beauty (16 % / 22 %). The retailers span
+- **Overlap** (D-002 rule 2) is not met: with all 13, only Beauty candidate 8
+  (29 % at the strict 0.8 name cut-off, 40 % at 0.5) and Beauty candidate 14 (20 % /
+  30 %) reach about 30 %; the third is Beauty store A (16 % / 22 %). The retailers span
   clean, Korean and luxury beauty, which share few brands (34 of 859 brands are sold
   by 3 or more of them).
 - **Audio/hi-fi** has more overlap among headphone shops (31-46 % for three of them
@@ -252,10 +253,9 @@ cache with the shared-brand products.
 
 ## D-018 - Re-test outcome: 11 skincare retailers (2026-11-21)
 
-`recon-005`, one catalog read each after a 90-minute cool-down (D-016): Cos Bar,
-Credo Beauty and Safe & Chic passed without a 429 and are kept. The Detox Market
-(429 at page 6) and Integrity Botanicals (429 at page 4) throttled again and are
-dropped. The compared list is 11 retailers.
+`recon-005`, one catalog read each after a 90-minute cool-down (D-016): Beauty
+stores B, C and H passed without a 429 and are kept. Beauty candidate 14 (429 at
+page 6) and Beauty candidate 8 (429 at page 4) throttled again and are dropped. The compared list is 11 retailers.
 
 Numbers for the 11, from the committed catalogs and probes of `recon-002` to
 `recon-005` (offline, `python -m crossprice.overlap`):
@@ -263,8 +263,8 @@ Numbers for the 11, from the committed catalogs and probes of `recon-002` to
 - GTINs: 93 % of probed variants carry a valid GTIN; 92 GTIN-verified pairs already
   exist among the probed products.
 - Overlap (D-002 rule 2) is **not met**: the highest shares of a retailer's products
-  also sold by another of the 11 are Onda Beauty 15 % (24 % at a 0.5 name cut-off)
-  and Ayla Beauty 12 % (16 %); the rest are at 1 to 7 %
+  also sold by another of the 11 are Beauty store F 15 % (24 % at a 0.5 name cut-off)
+  and Beauty store A 12 % (16 %); the rest are at 1 to 7 %
   (`checks/analysis/overlap-final.md`). The two retailers with the most overlap in
   `recon-002` are the two that throttled.
 - Name matches checked against GTINs: 52 of 54 the same item at score 0.9 or more,

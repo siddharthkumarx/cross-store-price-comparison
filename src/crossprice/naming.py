@@ -15,9 +15,11 @@ option is shown only when it is short, plain and names none of the ``avoid`` ter
 
 from __future__ import annotations
 
+import csv
 import re
 import unicodedata
 from collections.abc import Iterable
+from pathlib import Path
 
 from crossprice.match import strip_brand
 
@@ -41,7 +43,7 @@ HEADS: dict[str, str] = {
             "shampoo sharpener soak soap sponge spray stain stick sunscreen supplement "
             "tincture tint tonic toner toothpaste tool tote treatment wand wash water wax "
             "whip shade color solution refiner cloth towel hat jacket sweater wallet "
-            "file scraper cleanse"
+            "file scraper cleanse grinder kettle dripper scale"
         )
     },
     **{w: w for w in _list("cuffs drops earrings glasses pads patches salts wipes capsules")},
@@ -241,3 +243,14 @@ def generic_name(product: str, brand: str = "", avoid: Iterable[str] = ()) -> st
             shown = " ".join(w.lower() if _fold(w) in OPTION_WORDS else w for w in part.split())
             return f"{kind}, {shown}"
     return kind
+
+
+def brands(data: Path) -> set[str]:
+    """Every brand in the latest offers and comparison: the names a public text avoids."""
+    out: set[str] = set()
+    for name in ("offers.csv", "comparison.csv"):
+        path = data / "latest" / name
+        if path.exists():
+            with path.open(encoding="utf-8", newline="") as fh:
+                out |= {r["brand"].strip() for r in csv.DictReader(fh) if r.get("brand")}
+    return {b for b in out if b}

@@ -61,9 +61,12 @@ FACTS = {
     "changes": 12,
     "run_date": "2026-12-08",
     "hero_row": {
-        "brand": "Brand",
-        "product": "Product",
-        "offers": [{"retailer": "A", "cents": 1000}, {"retailer": "B", "cents": 1200}],
+        "product": "Serum, 30 ml",
+        "matched": "Same barcode",
+        "offers": [
+            {"retailer": "Beauty store A", "cents": 1000},
+            {"retailer": "Beauty store B", "cents": 1200},
+        ],
     },
 }
 

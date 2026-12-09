@@ -50,8 +50,8 @@ Different barcodes do not always mean different items. In the first daily run
 (2026-11-21) the name matcher paired 184 products that carry a barcode at both
 stores; 8 had different barcodes. Five of the 8 are the same item at the same
 price under two barcodes, because the brand moved to a new GS1 company prefix
-(Augustinus Bader 5060552 and 5060990, EVOLVh 850012 and 860014) or uses two
-barcodes for one product (MDSolarSciences). The other three are, or may
+(one brand from 5060552 to 5060990, another from 850012 to 860014) or uses two
+barcodes for one product (a sunscreen brand). The other three are, or may
 be, different items: a mascara shade against the default listing, an eye cream
 refill against the "Nomad" listing, and one eye cream at two prices under two
 barcodes of the same brand. The blind test counts all 8 as wrong, so the
@@ -82,8 +82,8 @@ stores, 246 of 253 had equal barcodes: **97.2 %**, recall 81.2 %. That is below 
 98 % bar, and no threshold on this run reaches it (the best is 97.8 % at a score of
 0.95 or more), so the next run compares barcode pairs only, until a later run's
 blind test clears the bar again. Three of the 7 pairs counted as wrong are the
-re-barcoded items above (MDSolarSciences, the Augustinus Bader shampoo and Rich
-Cream); the other four are Korean skincare items listed under two different barcodes of
+re-barcoded items above (the sunscreen brand's item, and a shampoo and a rich cream
+of the brand with the new prefix); the other four are Korean skincare items listed under two different barcodes of
 the same brand, which may be a new barcode or a different edition.
 
 **Blind test, run of 2026-11-22 15:41 UTC**
@@ -101,15 +101,15 @@ in the sample were found by the name matcher without a barcode at one store.
 97 are the same item, 1 is a different item and 2 are unclear: **97 of 100 right**
 (97 of 98 if the two unclear pairs are left out).
 
-- Different: Augustinus Bader *The Retinol Serum* 30 ml matched to *The Serum* 30ml,
-  two serums of the brand at the same $380; the second store also lists The Retinol
-  Serum.
-- Unclear: two de Mamiel items (Altitude Bath Soak, Lip Treatment) with no size at
+- Different: a retinol serum, 30 ml, matched to the same brand's plain serum,
+  30 ml, two serums at the same $380; the second store also lists the retinol
+  serum.
+- Unclear: two items of one brand (a bath soak, a lip treatment) with no size at
   either store and prices $5 to $11 apart.
 - Most names differ only in the brand prefix, a descriptive word, an accent or a
   shade description; 9 of the 100 pairs show a price gap.
-- The sample covers 53 product lines; shades of the same line (36 Westman Atelier
-  and 17 Kosas pairs) make up half of it, so it says more about those brands than
+- The sample covers 53 product lines; shades of the same line (36 pairs of one makeup
+  brand and 17 of another) make up half of it, so it says more about those brands than
   about the rest of the catalog.
 - The check was done from the fields both stores publish (name, option, SKU,
   price), as listed in the CSV; product pages and photos were not compared.

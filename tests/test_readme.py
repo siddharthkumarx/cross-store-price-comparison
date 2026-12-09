@@ -89,7 +89,9 @@ def test_license_terms_are_the_current_ones(rendered: dict[str, str]) -> None:
 
 def test_numbers_come_from_the_run(rendered: dict[str, str]) -> None:
     text = rendered["README.md.j2"]
-    assert "Encore ESP Grinder" in text  # a real row of the run
+    assert "Grinder" in text  # a real row of the run, by its generic name
+    assert "Encore" not in text
+    assert "Baratza" not in text
     assert "$159.95" in text
     assert "price drop" in text.lower()
     assert "2026-11-21" in text
@@ -103,9 +105,10 @@ def test_sample_rows_prefer_a_price_gap() -> None:
         {**base, "spread_pct": "0.0", "retailers_in_stock": "3"},
         {**base, "spread_pct": "12.5", "retailers_in_stock": "2"},
     ]
-    picked = sample_rows(rows, {"a": "A"}, n=1)
+    picked = sample_rows(rows, {"a": "Beauty store A"}, n=1)
     assert picked[0]["spread_pct"] == "12.5"
-    assert picked[0]["title"] == "X"
+    assert picked[0]["title"] == "Product"
+    assert picked[0]["lowest_names"] == "Beauty store A"
 
 
 def test_held_back_picks_the_best_measured_point_of_an_unused_tier() -> None:

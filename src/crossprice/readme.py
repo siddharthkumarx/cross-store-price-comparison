@@ -12,6 +12,10 @@ the one allowed use of "sample"; prose says "such as"). ``check_rendered`` fails
 render on one, in every branch of the templates and in both rendered files, before
 anything is written; the stores' own text (store, brand and product names, links) is
 theirs and is left out of that check.
+
+Owner decision (9 Dec 2026): the README shows stores by their alias (category and
+letter, config/retailers.yml) and products by a generic name (crossprice.naming),
+never a store's or a brand's own name; the data files keep the store ids.
 """
 
 from __future__ import annotations
@@ -21,15 +25,16 @@ import csv
 import json
 import re
 from collections import Counter
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
 import yaml
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
-from crossprice.match import strip_brand
+from crossprice.naming import brands, generic_name
 from crossprice.precision import held_back
-from crossprice.retailers import load_retailers
+from crossprice.retailers import aliases, load_retailers
 
 ROOT = Path(__file__).resolve().parents[2]
 BANNED = re.compile(
@@ -114,11 +119,19 @@ def change_summary(rows: list[dict[str, str]]) -> str:
     return ", ".join(parts) if parts else "no changes on the compared products"
 
 
+# Fields whose real value is a brand, a store's own text or a store id: the data
+# dictionary says where to find them instead of showing them.
+IN_FILE_ONLY = ("brand", "product", "lowest_price_retailers")
+
+
 def sample_rows(
-    rows: list[dict[str, str]], names: dict[str, str], n: int = 5
+    rows: list[dict[str, str]],
+    names: dict[str, str],
+    n: int = 5,
+    avoid: Iterable[str] = (),
 ) -> list[dict[str, Any]]:
     """Real rows for the README: products with a price gap first, then most stores in
-    stock, barcode matches, and the widest gaps."""
+    stock, barcode matches, and the widest gaps. ``names`` maps store ids to aliases."""
 
     def key(r: dict[str, str]) -> tuple[bool, int, bool, float]:
         spread = float(r["spread_pct"])
@@ -129,7 +142,11 @@ def sample_rows(
     for r in picked:
         lows = [names.get(x, x) for x in r["lowest_price_retailers"].split()]
         out.append(
-            {**r, "lowest_names": ", ".join(lows), "title": strip_brand(r["brand"], r["product"])}
+            {
+                **r,
+                "lowest_names": ", ".join(lows),
+                "title": generic_name(r["product"], r["brand"], avoid),
+            }
         )
     return out
 
@@ -137,7 +154,8 @@ def sample_rows(
 def context(data: Path, root: Path = ROOT) -> dict[str, Any]:
     public = yaml.safe_load((root / "config" / "public.yml").read_text(encoding="utf-8"))
     retailers = load_retailers(root / "config" / "retailers.yml")
-    names = {r.id: r.name for r in retailers}
+    names = aliases(retailers)
+    avoid = sorted(brands(data) | {r.name for r in retailers})
     runs = [json.loads(x) for x in (data / "runs.jsonl").read_text().splitlines() if x]
     good = [r for r in runs if r["status"] in ("ok", "partial")]
     last, last_good = runs[-1], good[-1]
@@ -169,8 +187,10 @@ def context(data: Path, root: Path = ROOT) -> dict[str, Any]:
         "vertical": vertical,
         "day": day,
         "first_day": first,
-        "rows": sample_rows(comparison, names),
-        "changes": [{**c, "title": strip_brand(c["brand"], c["product"])} for c in changes[:6]],
+        "rows": sample_rows(comparison, names, avoid=avoid),
+        "changes": [
+            {**c, "title": generic_name(c["product"], c["brand"], avoid)} for c in changes[:6]
+        ],
         "change_count": len(changes),
         "change_summary": change_summary(changes),
         "checks": last_good.get("checks", []),
@@ -178,13 +198,16 @@ def context(data: Path, root: Path = ROOT) -> dict[str, Any]:
         "fields": COMPARISON_FIELDS,
         # The data dictionary's "Real value" column: the first row of the comparison.
         "real_row": comparison[0] if comparison else {},
-        # The stores' own words shown in the README (check_rendered leaves them out).
+        "in_file_only": IN_FILE_ONLY,
+        # The stores' own words shown in the README (check_rendered leaves them out):
+        # the real values of the first row and the options in the generic names.
         "store_text": [
             str(v)
-            for row in [*comparison[:1], *sample_rows(comparison, names), *changes]
-            for v in row.values()
-            if v
+            for k, v in (comparison[0] if comparison else {}).items()
+            if v and k not in IN_FILE_ONLY
         ]
+        + [r["title"] for r in sample_rows(comparison, names, avoid=avoid)]
+        + [generic_name(c["product"], c["brand"], avoid) for c in changes[:6]]
         + list(names.values()),
     }
 

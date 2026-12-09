@@ -41,7 +41,7 @@ The development sandbox cannot reach retailers: never request a retailer from it
 - Public data only: no logins, no personal data; robots.txt respected (Protego,
   RFC 9309). No images or descriptions stored or republished.
 - Never bypass CAPTCHAs or anti-bot systems: a retailer that challenges is dropped.
-- No marketplaces (Amazon, Walmart, eBay, Etsy, Target), no Google.
+- No marketplaces (the large general ones), no Google.
 - Excluded: alcohol, tobacco/vape, weapons, adult, CBD, medicines (D-007).
 - One runner per run; at least 3 s between requests per host; one run-wide pace;
   a small fixed request budget per retailer per run; F1's back-off (D-004, D-005).

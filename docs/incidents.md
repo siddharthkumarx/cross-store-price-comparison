@@ -22,8 +22,8 @@ are in [its incident log](https://github.com/siddharthkumarx/ecommerce-price-mon
 
 ## INC-002 - Five retailers throttled a second catalog read (2026-11-20)
 
-- **What happened:** in `recon-004` Cos Bar, Credo Beauty, Integrity Botanicals,
-  Safe & Chic and The Detox Market answered HTTP 429 on `/products.json` page 3 or 4
+- **What happened:** in `recon-004` Beauty stores B, C and H and two candidates
+  that were later dropped (D-018) answered HTTP 429 on `/products.json` page 3 or 4
   until the retries ran out. It was the second full read of each catalog within
   30 minutes; `recon-002` had read the same catalogs without a 429.
 - **Cause:** these stores limit deep catalog pages per client over a window of
@@ -66,8 +66,8 @@ are in [its incident log](https://github.com/siddharthkumarx/ecommerce-price-mon
   alert issue #1.
 - **What happened:** all 11 retailers were read, then the run stopped in the
   history step with `Value with unterminated quote found` on line 3,260 of the
-  previous snapshot (`data/latest/offers.csv`): the Cos Bar title
-  `T3 SINGLEPASS CURL 1.25" SATIN BLUSH`, written as valid CSV with the quote
+  previous snapshot (`data/latest/offers.csv`): a Beauty store B title for a
+  1.25" curling iron, with an inch mark, written as valid CSV with the quote
   doubled. The run was recorded as `crashed`; the snapshot, the GTIN cache and the
   monthly Parquet file were left unchanged, so no data was lost or half-written.
 - **Cause:** DuckDB's `read_csv` sniffs the CSV dialect even when the column
@@ -105,21 +105,21 @@ are in [its incident log](https://github.com/siddharthkumarx/ecommerce-price-mon
 - **Detection:** the `ci` workflow on every push, its findings in the log, and its
   badge in the README.
 
-## INC-006 - Dermsilk throttled a daily read; its absence showed as price changes (2026-11-22)
+## INC-006 - Beauty store D throttled a daily read; its absence showed as price changes (2026-11-22)
 
 - **Run:** `daily` for the 07:43 slot of 2026-11-22, started by GitHub's
   `schedule` event at 15:41 UTC,
   [Actions run 45039677577](https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/45039677577);
   status `partial`, 10 of 11 retailers read.
-- **What happened:** Dermsilk answered pages 1 to 4 of `/products.json` and then
+- **What happened:** Beauty store D answered pages 1 to 4 of `/products.json` and then
   HTTP 429 on page 5, four times over 200 seconds, until the retries ran out.
   Its previous read was 27 hours earlier, so this is not the second-read pattern of
   INC-002. The other 10 retailers were read normally. Then the change log recorded
-  8 `new_lowest` events, and none of them was a price move. In 6, Dermsilk had
+  8 `new_lowest` events, and none of them was a price move. In 6, Beauty store D had
   shared the lowest price and dropped out of the set because it was not read. In
-  the other 2, Onda Beauty dropped out because its listing had been matched by
+  the other 2, Beauty store F dropped out because its listing had been matched by
   name on the previous run, and this run compared barcode matches only.
-- **Cause:** the throttle is Dermsilk's own rate limit; the run's pace (a page
+- **Cause:** the throttle is Beauty store D's own rate limit; the run's pace (a page
   about every 20 seconds) was unchanged. The false changes came from `changes()`
   comparing the whole set of lowest-price retailers, including retailers present
   in only one of the two runs.
@@ -127,7 +127,7 @@ are in [its incident log](https://github.com/siddharthkumarx/ecommerce-price-mon
   runs, like the rule that products new to or gone from the comparison raise no
   event. A regression test removes a tied-lowest retailer and expects no event.
   The 8 events stay in `data/changes/2026/2026-11-22.csv` as that run wrote them.
-  For Dermsilk, D-016 applies: a 429 alone is rate limiting, not a challenge. If
+  For Beauty store D, D-016 applies: a 429 alone is rate limiting, not a challenge. If
   it throttles again on the next runs, it gets one re-test after a cool-down and
   is dropped if it throttles again, as in D-018.
 - **Detection:** `status: partial` with `retailers_not_updated` in the run record,

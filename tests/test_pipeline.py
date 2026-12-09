@@ -200,7 +200,11 @@ def test_dashboard_builds_from_run_files(workdir: Path, monkeypatch: pytest.Monk
     )
     html = index.read_text()
     assert "Where is each product cheapest today?" in html
-    assert "Demo on public data" in html
+    assert "Built from public data" in html
+    # Stores by alias, products by a generic name: no store name, host, link or brand.
+    assert "Coffee store A" in html
+    for word in ("Alpha", "alpha.example", "/products/", "Baratza", "Encore"):
+        assert word not in html
     assert "https://steadydata.co/contact/" in html
     assert '<script src="http' not in html  # no external scripts
     assert (workdir / "site" / "assets" / "fonts" / "plus-jakarta-sans-400.woff2").exists()

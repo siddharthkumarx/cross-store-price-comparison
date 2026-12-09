@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="assets/hero-still.svg">
-    <img src="assets/hero.svg" width="820" alt="Same product, different price: {% for o in rows[:1] %}{{ o.brand }} {{ o.title }} costs {{ o.lowest_price_usd | usd }} at {{ o.lowest_names }} and up to {{ o.highest_price_usd | usd }} elsewhere ({{ o.spread_pct }}% gap) on {{ day }}. {% endfor %}{{ comp.products_matched | n }} products compared across {{ retailers | length }} US {{ pub.vertical_label }} stores in that run.">
+    <img src="assets/hero.svg" width="820" alt="Same product, different price: {% for o in rows[:1] %}{{ o.title }} costs {{ o.lowest_price_usd | usd }} at {{ o.lowest_names }} and up to {{ o.highest_price_usd | usd }} elsewhere ({{ o.spread_pct }}% gap) on {{ day }}. {% endfor %}{{ comp.products_matched | n }} products compared across {{ retailers | length }} US {{ pub.vertical_label }} stores in that run.">
   </picture>
 </p>
 
@@ -23,7 +23,7 @@ One row per product sold by at least two of the stores, with each store's price,
 
 | product | lowest price | at | gap | stores in stock | matched by |
 |---|---:|---|---:|---:|---|
-{% for r in rows %}| {{ r.brand | md }} · {{ r.title | md }} | {{ r.lowest_price_usd | usd }} | {{ r.lowest_names | md }} | {{ r.spread_pct }}% | {{ r.retailers_in_stock }} | {{ "barcode" if r.match_tier == "gtin" else ("part number" if r.match_tier == "mpn" else "name") }} |
+{% for r in rows %}| {{ r.title | md }} | {{ r.lowest_price_usd | usd }} | {{ r.lowest_names | md }} | {{ r.spread_pct }}% | {{ r.retailers_in_stock }} | {{ "barcode" if r.match_tier == "gtin" else ("part number" if r.match_tier == "mpn" else "name") }} |
 {% endfor %}
 
 ### What changed today
@@ -33,7 +33,7 @@ One row per product sold by at least two of the stores, with each store's price,
 
 | product | change | store | before | now |
 |---|---|---|---:|---:|
-{% for c in changes %}| {{ c.brand | md }} · {{ c.title | md }} | {{ c.event.replace("_", " ") }} | {% for rid in c.retailer_id.split() %}{{ names.get(rid, rid) }}{% if not loop.last %}, {% endif %}{% endfor %} | {% if c.event in ("price_up", "price_down") %}{{ c.old_value | usd }}{% elif c.event == "new_lowest" %}{% for rid in c.old_value.split() %}{{ names.get(rid, rid) }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}{{ c.old_value }}{% endif %} | {% if c.event in ("price_up", "price_down") %}{{ c.new_value | usd }} ({{ c.change_pct }}%){% elif c.event == "new_lowest" %}{% for rid in c.new_value.split() %}{{ names.get(rid, rid) }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}{{ c.new_value }}{% endif %} |
+{% for c in changes %}| {{ c.title | md }} | {{ c.event.replace("_", " ") }} | {% for rid in c.retailer_id.split() %}{{ names.get(rid, rid) }}{% if not loop.last %}, {% endif %}{% endfor %} | {% if c.event in ("price_up", "price_down") %}{{ c.old_value | usd }}{% elif c.event == "new_lowest" %}{% for rid in c.old_value.split() %}{{ names.get(rid, rid) }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}{{ c.old_value }}{% endif %} | {% if c.event in ("price_up", "price_down") %}{{ c.new_value | usd }} ({{ c.change_pct }}%){% elif c.event == "new_lowest" %}{% for rid in c.new_value.split() %}{{ names.get(rid, rid) }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}{{ c.new_value }}{% endif %} |
 {% endfor %}
 Every change of the day: [`data/changes/{{ day[:4] }}/{{ day }}.csv`]({{ blob }}/data/changes/{{ day[:4] }}/{{ day }}.csv).
 {% endif %}
@@ -96,7 +96,7 @@ The same pipeline works for your products and the stores you choose. You get a *
 
 **How often is the comparison updated?** Once a day, at 07:43 UTC. The badges above show the last run and how many runs there have been.
 
-**Which stores are compared?** {{ retailers | length }} US online stores: {% for r in retailers %}{{ r.name }}{% if not loop.last %}, {% endif %}{% endfor %}. How they were chosen, and why other stores were left out, is in [`docs/sources.md`]({{ blob }}/docs/sources.md).
+**Which stores are compared?** {{ retailers | length }} US online stores, shown here by category and a letter that each store keeps: {% for r in retailers %}{{ r.alias }}{% if not loop.last %}, {% endif %}{% endfor %}. How they were chosen, and why other stores were left out, is in [`docs/sources.md`]({{ blob }}/docs/sources.md).
 
 **Why are so few products compared?** The {{ retailers | length }} stores sell clean, Korean and luxury beauty, and most of their brands are sold by one of them only. In the recon before launch, the share of a store's products also sold by another of the stores was 15% at best and 1 to 7% for most, below the 30% this project aimed for ([decisions D-002, D-018]({{ blob }}/docs/decisions.md)). The compared set grows as more barcodes are read each day.
 
@@ -114,10 +114,12 @@ The same pipeline works for your products and the stores you choose. You get a *
 
 | field | type | meaning | Real value ({{ day }}) |
 |---|---|---|---|
-{% for name, typ, meaning in fields %}| `{{ name }}` | {{ typ }} | {{ meaning | md }} | {% if name in real_row %}{{ (real_row[name] or "(empty)") | md }}{% else %}see the per-store columns{% endif %} |
+{% for name, typ, meaning in fields %}| `{{ name }}` | {{ typ }} | {{ meaning | md }} | {% if name in in_file_only and name in real_row %}in the file only{% elif name in real_row %}{{ (real_row[name] or "(empty)") | md }}{% else %}see the per-store columns{% endif %} |
 {% endfor %}
 
-Other files: [`offers.csv`]({{ blob }}/data/latest/offers.csv) (every product option at every store), [`possible_matches.csv`]({{ blob }}/data/latest/possible_matches.csv), [`price-index.json`]({{ blob }}/data/latest/price-index.json) (the "your price vs competitors" demo), the [change log]({{ repo_url }}/tree/{{ pub.branch }}/data/changes), [`runs.jsonl`]({{ blob }}/data/runs.jsonl) and the [dataset card]({{ blob }}/data/README.md).
+The data files carry store ids (in `lowest_price_retailers`, the per-store columns and `offers.csv`), while this README and the dashboard show stores by category and letter and products by a generic name.
+
+Other files: [`offers.csv`]({{ blob }}/data/latest/offers.csv) (every product option at every store), [`possible_matches.csv`]({{ blob }}/data/latest/possible_matches.csv), [`price-index.json`]({{ blob }}/data/latest/price-index.json) (the "your price vs competitors" view), the [change log]({{ repo_url }}/tree/{{ pub.branch }}/data/changes), [`runs.jsonl`]({{ blob }}/data/runs.jsonl) and the [dataset card]({{ blob }}/data/README.md).
 
 <details>
 <summary><b>For engineers</b></summary>

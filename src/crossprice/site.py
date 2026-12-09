@@ -4,6 +4,11 @@
 
 No external scripts, fonts or styles: everything is served from the site itself.
 Every number on the page comes from the committed run files.
+
+Owner decision (9 Dec 2026): the page shows each store by its alias (category and
+letter, config/retailers.yml) and each product by a generic name (crossprice.naming):
+no store name, host or link to a store, no brand. The downloadable data files keep
+the store ids.
 """
 
 from __future__ import annotations
@@ -12,6 +17,9 @@ import argparse
 import csv
 import json
 import shutil
+import statistics
+from collections import defaultdict
+from collections.abc import Iterable
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -19,14 +27,14 @@ from typing import Any
 import yaml
 from jinja2 import Environment, select_autoescape
 
-from crossprice.match import strip_brand
+from crossprice.naming import brands, generic_name, product_type
 from crossprice.outputs import parse_iso, read_runs
 from crossprice.precision import held_back
 from crossprice.retailers import Retailer, load_retailers
 
 ASSETS = Path(__file__).parent / "site_assets"
 TABLE_FIRST = 40
-CHART_BRANDS = 12
+CHART_TYPES = 12
 
 
 def _num(value: str) -> float | None:
@@ -36,9 +44,14 @@ def _num(value: str) -> float | None:
         return None
 
 
-def load_comparison(path: Path, retailers: list[Retailer]) -> list[dict[str, Any]]:
+def load_comparison(
+    path: Path, retailers: list[Retailer], avoid: Iterable[str] = ()
+) -> list[dict[str, Any]]:
+    """Rows for the page: a generic name and type, and each store's price by alias."""
     if not path.exists():
         return []
+    avoid = list(avoid)
+    alias = {r.id: r.alias for r in retailers}
     out: list[dict[str, Any]] = []
     with path.open(encoding="utf-8", newline="") as fh:
         for r in csv.DictReader(fh):
@@ -48,43 +61,54 @@ def load_comparison(path: Path, retailers: list[Retailer]) -> list[dict[str, Any
                 if price is None:
                     continue
                 offers.append(
-                    {
-                        "r": ret.id,
-                        "p": price,
-                        "s": r.get(f"{ret.id}_in_stock") == "yes",
-                        "u": r.get(f"{ret.id}_url", ""),
-                    }
+                    {"r": ret.alias, "p": price, "s": r.get(f"{ret.id}_in_stock") == "yes"}
                 )
             out.append(
                 {
-                    "k": r["product_key"],
-                    "b": r["brand"],
-                    "n": strip_brand(r["brand"], r["product"]),
-                    "g": r["gtin"],
+                    "n": generic_name(r["product"], r["brand"], avoid),
+                    "ty": product_type(r["product"], r["brand"]),
                     "t": r["match_tier"],
                     "lo": _num(r["lowest_price_usd"]),
-                    "lr": r["lowest_price_retailers"].split(),
+                    "lr": [alias.get(x, "") for x in r["lowest_price_retailers"].split()],
                     "sp": _num(r["spread_pct"]),
                     "o": offers,
                 }
             )
-    out.sort(key=lambda x: (-(x["sp"] or -1), x["b"].lower(), x["n"].lower()))
+    out.sort(key=lambda x: (-(x["sp"] or -1), x["n"].lower()))
     return out
 
 
-def chart_svg(by_brand: list[dict[str, Any]]) -> str:
-    """Diverging bars (HTML, so text keeps its size on a phone): brand index minus 100.
+def index_by_type(rows: list[dict[str, Any]], alias: str) -> list[dict[str, Any]]:
+    """One store's price index per product type: its in-stock price over the median
+    in-stock price of the other stores, times 100 (the formula of compare.price_index)."""
+    ratios: dict[str, list[float]] = defaultdict(list)
+    for row in rows:
+        stock = {o["r"]: o["p"] for o in row["o"] if o["s"]}
+        others = [p for r, p in stock.items() if r != alias]
+        if alias in stock and others:
+            ratios[row["ty"]].append(stock[alias] / statistics.median(others))
+    return sorted(
+        (
+            {"label": t, "products": len(v), "index": round(statistics.median(v) * 100, 1)}
+            for t, v in ratios.items()
+        ),
+        key=lambda x: (-x["products"], x["label"]),
+    )
+
+
+def chart_svg(by_type: list[dict[str, Any]]) -> str:
+    """Diverging bars (HTML, so text keeps its size on a phone): type index minus 100.
 
     Lower than the market median grows left in the "lower" colour, higher grows
     right in the "higher" colour; every bar carries its value as text.
     """
-    rows = by_brand[:CHART_BRANDS]
+    rows = by_type[:CHART_TYPES]
     if not rows:
         return ""
     span = max(5.0, max(abs(r["index"] - 100) for r in rows))
     parts = [
-        '<div class="dchart" role="table" aria-label="Price index by brand, 100 is the market median">',
-        '<div class="drow dhead" role="row"><span role="columnheader">Brand</span>'
+        '<div class="dchart" role="table" aria-label="Price index by product type, 100 is the market median">',
+        '<div class="drow dhead" role="row"><span role="columnheader">Product type</span>'
         '<span role="columnheader" class="dmid">vs market median</span>'
         '<span role="columnheader" class="dn">Products</span></div>',
     ]
@@ -95,8 +119,8 @@ def chart_svg(by_brand: list[dict[str, Any]]) -> str:
         side = "right" if d > 0 else "left"
         cls = "higher" if d > 0 else "lower"
         parts.append(
-            f'<div class="drow" role="row" title="{_esc(r["brand"])}: index {r["index"]:.1f}">'
-            f'<span role="cell" class="dbrand">{_esc(r["brand"])}</span>'
+            f'<div class="drow" role="row" title="{_esc(r["label"])}: index {r["index"]:.1f}">'
+            f'<span role="cell" class="dbrand">{_esc(r["label"])}</span>'
             f'<span role="cell" class="dplot"><span class="dhalf l">'
             + (f'<i class="{cls}" style="width:{width:.1f}%"></i>' if side == "left" else "")
             + '</span><span class="dhalf r">'
@@ -133,22 +157,32 @@ def context(data: Path, retailers: list[Retailer], public: dict[str, Any]) -> di
     good = [r for r in runs if r.get("status") in ("ok", "partial")]
     last_good = good[-1] if good else {}
     comp = last_good.get("comparison") or {}
-    rows = load_comparison(data / "latest" / "comparison.csv", retailers)
+    avoid = sorted(brands(data) | {r.name for r in retailers})
+    names = {r.id: r.alias for r in retailers}
+    rows = load_comparison(data / "latest" / "comparison.csv", retailers, avoid)
     index_path = data / "latest" / "price-index.json"
     index = json.loads(index_path.read_text()) if index_path.exists() else {"retailers": []}
-    demos = [d for d in index["retailers"] if d.get("products_shared")]
+    demos = [
+        d for d in index["retailers"] if d.get("products_shared") and d["retailer_id"] in names
+    ]
     demos.sort(key=lambda d: -d["products_shared"])
     for d in demos:
-        d["svg"] = chart_svg(d["by_brand"])
+        d["alias"] = names[d["retailer_id"]]
+        d["svg"] = chart_svg(index_by_type(rows, d["alias"]))
+        for item in (*d["above"], *d["below"]):
+            item["name"] = generic_name(item["product"], item["brand"], avoid)
     prec_path = data / "precision" / "latest.json"
     precision = json.loads(prec_path.read_text()) if prec_path.exists() else None
     run_at = parse_iso(last_good["started_at"]) if last_good else None
-    names = {r.id: r.name for r in retailers}
     reports = {r["retailer_id"]: r for r in last.get("retailers", [])}
     compared_by = {
-        r.id: sum(1 for row in rows if any(o["r"] == r.id for o in row["o"])) for r in retailers
+        r.id: sum(1 for row in rows if any(o["r"] == r.alias for o in row["o"])) for r in retailers
     }
-    brands = sorted({row["b"] for row in rows}, key=str.lower)
+    types = sorted({row["ty"] for row in rows}, key=str.lower)
+    changes = [
+        {**c, "name": generic_name(c["product"], c["brand"], avoid)}
+        for c in today_changes(data, run_at)
+    ]
     return {
         "public": public,
         "status": status,
@@ -157,20 +191,21 @@ def context(data: Path, retailers: list[Retailer], public: dict[str, Any]) -> di
         "comp": comp,
         "rows": rows,
         "first_rows": rows[:TABLE_FIRST],
-        "brands": brands,
+        "types": types,
         "names": names,
+        "tiers": {"gtin": "same barcode", "mpn": "same part number", "fuzzy": "same name"},
         "retailers": retailers,
         "reports": reports,
         "compared_by": compared_by,
         "demos": demos,
         "precision": precision,
         "held": held_back(precision),
-        "changes": today_changes(data, run_at),
+        "changes": changes,
         "run_at": run_at,
         "vertical": retailers[0].vertical.replace("-", " ") if retailers else "",
-        "data_json": json.dumps(
-            {"rows": rows, "names": names}, separators=(",", ":"), ensure_ascii=False
-        ).replace("</", "<\\/"),
+        "data_json": json.dumps({"rows": rows}, separators=(",", ":"), ensure_ascii=False).replace(
+            "</", "<\\/"
+        ),
     }
 
 
@@ -272,21 +307,21 @@ TEMPLATE = r"""<!doctype html>
       </div>
     </div>
     <div class="controls" role="search">
-      <label>Search<input type="search" id="q" placeholder="Product or brand" autocomplete="off"></label>
-      <label>Brand<select id="brand"><option value="">All brands</option>{% for b in brands %}<option>{{ b }}</option>{% endfor %}</select></label>
-      <label>Sort<select id="sort"><option value="gap">Largest price gap</option><option value="name">Brand and name</option><option value="price">Lowest price</option></select></label>
+      <label>Search<input type="search" id="q" placeholder="Product type or size" autocomplete="off"></label>
+      <label>Type<select id="type"><option value="">All types</option>{% for t in types %}<option>{{ t }}</option>{% endfor %}</select></label>
+      <label>Sort<select id="sort"><option value="gap">Largest price gap</option><option value="name">Product type</option><option value="price">Lowest price</option></select></label>
       <span class="count" id="count" aria-live="polite">{{ rows|length }} products</span>
     </div>
     <div class="card tablecard"><div class="scroll">
       <table class="stack" id="cmp">
-        <thead><tr><th scope="col">Product</th><th scope="col" class="num">Lowest price</th><th scope="col" class="num">Price gap</th><th scope="col">Price at each retailer</th></tr></thead>
+        <thead><tr><th scope="col">Product</th><th scope="col" class="num">Lowest price</th><th scope="col" class="num">Price gap</th><th scope="col">Price at each store</th></tr></thead>
         <tbody>
         {% for r in first_rows %}
           <tr>
-            <td data-label=""><div class="prod"><small>{{ r.b }}</small>{{ r.n }}</div></td>
+            <td data-label=""><div class="prod"><small>{{ tiers[r.t] }}</small>{{ r.n }}</div></td>
             <td class="num" data-label="Lowest">{{ r.lo | money }}</td>
             <td class="num" data-label="Gap">{{ r.sp | pct }}</td>
-            <td><div class="chips">{% for o in r.o %}<a class="chip{% if not o.s %} out{% elif o.r in r.lr %} low{% endif %}" href="{{ o.u }}" rel="nofollow noopener">{{ names[o.r] }} <b>{{ o.p | money }}</b></a>{% endfor %}</div></td>
+            <td><div class="chips">{% for o in r.o %}<span class="chip{% if not o.s %} out{% elif o.r in r.lr %} low{% endif %}">{{ o.r }} <b>{{ o.p | money }}</b></span>{% endfor %}</div></td>
           </tr>
         {% else %}
           <tr><td colspan="4" class="empty">The first run has not compared any products yet.</td></tr>
@@ -303,14 +338,14 @@ TEMPLATE = r"""<!doctype html>
   <div class="wrap">
     <div class="section-head">
       <div>
-        <span class="tag">Demo on public data</span>
+        <span class="tag">Built from public data</span>
         <h2 id="h-demo" style="margin-top:8px">Your price vs competitors</h2>
-        <p>Pick any retailer as "your store". Its price index is its price divided by the median price of the other retailers for the same product, times 100, over products that both it and at least one other retailer have in stock.</p>
+        <p>Pick any store as "your store". Its price index is its price divided by the median price of the other stores for the same product, times 100, over products that both it and at least one other store have in stock.</p>
       </div>
-      {% if demos %}<label class="controls">Your store<select id="you">{% for d in demos %}<option value="{{ d.retailer_id }}">{{ names[d.retailer_id] }}</option>{% endfor %}</select></label>{% endif %}
+      {% if demos %}<label class="controls">Your store<select id="you">{% for d in demos %}<option value="{{ loop.index0 }}">{{ d.alias }}</option>{% endfor %}</select></label>{% endif %}
     </div>
     {% for d in demos %}
-    <div class="demo" data-retailer="{{ d.retailer_id }}"{% if not loop.first %} hidden{% endif %}>
+    <div class="demo" data-retailer="{{ loop.index0 }}"{% if not loop.first %} hidden{% endif %}>
       <div class="kpis" style="margin-top:0;margin-bottom:16px">
         <div class="card kpi"><div class="label">Price index</div><div class="value">{{ "%.1f"|format(d.index) }}</div><div class="note">100 = market median</div></div>
         <div class="card kpi"><div class="label">Products shared</div><div class="value">{{ d.products_shared }}</div><div class="note">in stock here and elsewhere</div></div>
@@ -319,36 +354,36 @@ TEMPLATE = r"""<!doctype html>
       </div>
       <div class="demo-grid">
         <div class="card">
-          <h3>Price index by brand</h3>
+          <h3>Price index by product type</h3>
           <div class="legend"><span><i style="background:var(--lower)"></i>lower than the market median</span><span><i style="background:var(--higher)"></i>higher than the market median</span></div>
           {{ d.svg | safe }}
         </div>
         <div class="card">
           <h3>More than 5% above the market median</h3>
-          <ul class="list">{% for i in d.above[:8] %}<li><span><span class="prod">{{ i.product }}</span><br><span class="muted">{{ i.brand }} · ${{ i.price_usd }} vs median ${{ i.market_median_usd }}</span></span><span class="diff up">+{{ "%.1f"|format(i.difference_pct) }}%</span></li>{% else %}<li class="muted">None</li>{% endfor %}</ul>
+          <ul class="list">{% for i in d.above[:8] %}<li><span><span class="prod">{{ i.name }}</span><br><span class="muted">${{ i.price_usd }} vs median ${{ i.market_median_usd }}</span></span><span class="diff up">+{{ "%.1f"|format(i.difference_pct) }}%</span></li>{% else %}<li class="muted">None</li>{% endfor %}</ul>
           <h3 style="margin-top:18px">More than 5% below the market median</h3>
-          <ul class="list">{% for i in d.below[:8] %}<li><span><span class="prod">{{ i.product }}</span><br><span class="muted">{{ i.brand }} · ${{ i.price_usd }} vs median ${{ i.market_median_usd }}</span></span><span class="diff down">−{{ "%.1f"|format(-i.difference_pct) }}%</span></li>{% else %}<li class="muted">None</li>{% endfor %}</ul>
+          <ul class="list">{% for i in d.below[:8] %}<li><span><span class="prod">{{ i.name }}</span><br><span class="muted">${{ i.price_usd }} vs median ${{ i.market_median_usd }}</span></span><span class="diff down">−{{ "%.1f"|format(-i.difference_pct) }}%</span></li>{% else %}<li class="muted">None</li>{% endfor %}</ul>
         </div>
       </div>
     </div>
     {% else %}
-    <div class="card empty">The demo appears once products are compared.</div>
+    <div class="card empty">This view appears once products are compared.</div>
     {% endfor %}
   </div>
 </section>
 
 <section class="band alt" aria-labelledby="h-changes">
   <div class="wrap">
-    <div class="section-head"><div><h2 id="h-changes">What changed today</h2><p>Price moves, a new lowest-price retailer, and products going out of or back in stock, on the compared products since the previous run.</p></div></div>
+    <div class="section-head"><div><h2 id="h-changes">What changed today</h2><p>Price moves, a new lowest-price store, and products going out of or back in stock, on the compared products since the previous run.</p></div></div>
     <div class="card tablecard"><div class="scroll">
       <table class="stack">
-        <thead><tr><th scope="col">Product</th><th scope="col">Change</th><th scope="col">Retailer</th><th scope="col" class="num">Before</th><th scope="col" class="num">Now</th></tr></thead>
+        <thead><tr><th scope="col">Product</th><th scope="col">Change</th><th scope="col">Store</th><th scope="col" class="num">Before</th><th scope="col" class="num">Now</th></tr></thead>
         <tbody>
         {% for c in changes[:30] %}
           <tr>
-            <td data-label=""><div class="prod"><small>{{ c.brand }}</small>{{ c.product }}</div></td>
+            <td data-label=""><div class="prod">{{ c.name }}</div></td>
             <td data-label="Change">{% if c.event == 'price_down' %}<span class="diff down">price down {{ c.change_pct }}%</span>{% elif c.event == 'price_up' %}<span class="diff up">price up +{{ c.change_pct }}%</span>{% elif c.event == 'new_lowest' %}new lowest price{% elif c.event == 'out_of_stock' %}out of stock{% else %}back in stock{% endif %}</td>
-            <td data-label="Retailer">{% for rid in c.retailer_id.split() %}{{ names.get(rid, rid) }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+            <td data-label="Store">{% for rid in c.retailer_id.split() %}{{ names.get(rid, rid) }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
             <td class="num" data-label="Before">{% if c.event in ('price_up', 'price_down') %}${{ c.old_value }}{% elif c.event == 'new_lowest' %}{% for rid in c.old_value.split() %}{{ names.get(rid, rid) }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}{{ c.old_value }}{% endif %}</td>
             <td class="num" data-label="Now">{% if c.event in ('price_up', 'price_down') %}${{ c.new_value }}{% elif c.event == 'new_lowest' %}–{% else %}{{ c.new_value }}{% endif %}</td>
           </tr>
@@ -382,14 +417,14 @@ TEMPLATE = r"""<!doctype html>
 
 <section class="band alt" aria-labelledby="h-retailers">
   <div class="wrap">
-    <div class="section-head"><div><h2 id="h-retailers">Which retailers are compared?</h2><p>US online stores, read once a day from their public catalogs, politely and within their robots.txt rules.</p></div></div>
+    <div class="section-head"><div><h2 id="h-retailers">Which stores are compared?</h2><p>US online stores, shown by category and a letter that each store keeps, read once a day from their public catalogs, politely and within their robots.txt rules.</p></div></div>
     <div class="card tablecard"><div class="scroll">
       <table class="stack">
-        <thead><tr><th scope="col">Retailer</th><th scope="col">Last run</th><th scope="col" class="num">Product options read</th><th scope="col" class="num">Products compared</th></tr></thead>
+        <thead><tr><th scope="col">Store</th><th scope="col">Last run</th><th scope="col" class="num">Product options read</th><th scope="col" class="num">Products compared</th></tr></thead>
         <tbody>
         {% for r in retailers %}{% set rep = reports.get(r.id, {}) %}
           <tr>
-            <td data-label=""><div class="prod">{{ r.name }}<small class="mono">{{ r.host }}</small></div></td>
+            <td data-label=""><div class="prod">{{ r.alias }}</div></td>
             <td data-label="Last run">{% if rep.status == 'ok' %}read completely{% elif rep %}not updated{% else %}–{% endif %}</td>
             <td class="num" data-label="Options read">{{ "{:,}".format(rep.variants or 0) }}</td>
             <td class="num" data-label="Compared">{{ compared_by[r.id] }}</td>
@@ -405,7 +440,7 @@ TEMPLATE = r"""<!doctype html>
   <div class="wrap">
     <div class="section-head"><div><h2 id="h-data">Download the data</h2></div></div>
     <div class="downloads">
-      <a class="card" href="data/comparison.csv"><b>comparison.csv</b>Today's comparison: one row per product, each retailer's price, stock and link.</a>
+      <a class="card" href="data/comparison.csv"><b>comparison.csv</b>Today's comparison: one row per product, each store's price, stock and link, by store id.</a>
       <a class="card" href="https://github.com/{{ public.repo }}/releases/latest"><b>Monthly history (Parquet)</b>Every price and stock version of every offer, per month.</a>
       <a class="card" href="data/feed.json"><b>feed.json</b>Run status, data checks and the comparison totals.</a>
       <a class="card" href="https://github.com/{{ public.repo }}"><b>Source code</b>The whole pipeline, its tests and every run's evidence.</a>
