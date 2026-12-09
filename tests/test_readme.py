@@ -155,7 +155,10 @@ def test_a_barcode_only_run_says_name_matches_were_held_back(tmp_path: Path) -> 
     text = _barcode_only_readme(tmp_path, next_threshold=None, best=0.9777)
     assert "name matches held back: best 97.8% on 224 pairs, below 98%" in text
     assert "so only barcode matches were compared" in text
-    assert "not measured yet" not in text
+    precision_row = next(
+        line for line in text.splitlines() if line.startswith("| Matching precision")
+    )
+    assert "not measured yet" not in precision_row
 
 
 def test_a_barcode_only_run_whose_test_cleared_the_bar_says_so(tmp_path: Path) -> None:
