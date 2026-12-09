@@ -29,6 +29,8 @@ The same skincare and beauty products at 11 US online stores, matched by barcode
 | `runs.jsonl` | 21 | one line per run, with every data check |
 | release `data-YYYY-MM` | | `offer_history_YYYY-MM.parquet`: every version of every offer in the month |
 
+The files carry store ids and hosts (column names, `lowest_price_retailers`, `retailer_id`, product links), while the README and the dashboard show stores by category and letter and products by a generic name.
+
 ## Collection
 
 - Public `/products.json` catalogs and product `.js` files of Shopify storefronts, read once a day from one GitHub Actions runner, within robots.txt, at least 3 s between requests per store, with a user agent that links to the repository.
