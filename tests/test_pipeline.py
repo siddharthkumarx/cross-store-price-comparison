@@ -104,10 +104,11 @@ def workdir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
             {
                 "id": h.split(".")[0],
                 "name": h.split(".")[0].title(),
+                "alias": f"Coffee store {chr(65 + i)}",
                 "vertical": "coffee",
                 "host": h,
             }
-            for h in CATALOGS
+            for i, h in enumerate(CATALOGS)
         ]
     }
     (tmp_path / "retailers.yml").write_text(yaml.safe_dump(cfg))
