@@ -253,7 +253,7 @@ TEMPLATE = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cross-store price comparison: {{ vertical }} at {{ comp.retailers or retailers|length }} US retailers</title>
+<title>Cross-store price comparison: {{ vertical }} at {{ retailers|length }} US retailers</title>
 <meta name="description" content="The same {{ vertical }} products at {{ retailers|length }} US online retailers, matched by barcode and compared every day: lowest price, price gaps and stock. Public data, updated daily.">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" href="assets/favicon.ico" sizes="32x32">

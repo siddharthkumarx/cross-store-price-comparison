@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="assets/hero-still.svg">
-    <img src="assets/hero.svg" width="820" alt="Same product, different price: Macrene Actives Chria High Performance Tinted Lip Filler - Berry costs $48.75 at Cos Bar and up to $65.00 elsewhere (33.3% gap) on 2026-12-09. 571 products compared across 11 US skincare and beauty stores in that run.">
+    <img src="assets/hero.svg" width="820" alt="Same product, different price: Tinted lip filler, berry costs $48.75 at Beauty store B and up to $65.00 elsewhere (33.3% gap) on 2026-12-09. 571 products compared across 11 US skincare and beauty stores in that run.">
   </picture>
 </p>
 
@@ -23,11 +23,11 @@ One row per product sold by at least two of the stores, with each store's price,
 
 | product | lowest price | at | gap | stores in stock | matched by |
 |---|---:|---|---:|---:|---|
-| Macrene Actives · Chria High Performance Tinted Lip Filler - Berry | $48.75 | Cos Bar | 33.3% | 3 | barcode |
-| Macrene Actives · Chria High Performance Tinted Lip Filler - Nude | $48.75 | Cos Bar | 33.3% | 3 | barcode |
-| Macrene Actives · Chria High Performance Tinted Lip Filler - Pink | $48.75 | Cos Bar | 33.3% | 3 | barcode |
-| Macrene Actives · Chria High Performance Tinted Lip Filler - Red | $48.75 | Cos Bar | 33.3% | 3 | barcode |
-| OSEA · Undaria Algae Body Butter - 6.7 oz | $54.00 | Cos Bar, Credo Beauty | 3.7% | 3 | barcode |
+| Tinted lip filler, berry | $48.75 | Beauty store B | 33.3% | 3 | barcode |
+| Tinted lip filler, nude | $48.75 | Beauty store B | 33.3% | 3 | barcode |
+| Tinted lip filler, pink | $48.75 | Beauty store B | 33.3% | 3 | barcode |
+| Tinted lip filler, red | $48.75 | Beauty store B | 33.3% | 3 | barcode |
+| Body butter, 6.7 oz | $54.00 | Beauty store B, Beauty store C | 3.7% | 3 | barcode |
 
 
 ### What changed today
@@ -123,15 +123,15 @@ The same pipeline works for your products and the stores you choose. You get a *
 | field | type | meaning | Real value (2026-12-09) |
 |---|---|---|---|
 | `product_key` | text | The product's GTIN-14 barcode, or `M` + a stable id for a non-barcode match | 05060552900222 |
-| `brand` | text | Brand, as the first store lists it | Augustinus Bader |
-| `product` | text | Product name and option (shade, size), as the first store lists it | Augustinus Bader The Cream - 1.0 oz |
+| `brand` | text | Brand, as the first store lists it | in the file only |
+| `product` | text | Product name and option (shade, size), as the first store lists it | in the file only |
 | `gtin` | 14 digits or empty | GTIN-14 barcode when the match is barcode-verified | 05060552900222 |
 | `match_tier` | text | `gtin` (barcode), `mpn` (brand + part number) or `fuzzy` (brand + name) | gtin |
 | `match_confidence` | 0 to 1 | Score of the weakest link in the match; 1.00 for barcode | 1.00 |
 | `retailers` | integer | Stores that sell the product | 3 |
 | `retailers_in_stock` | integer | Stores that have it in stock | 3 |
 | `lowest_price_usd` | USD | Lowest in-stock price (lowest of all when none is in stock) | 195.00 |
-| `lowest_price_retailers` | text | Store id(s) at the lowest price | ayla-beauty cos-bar dermsilk |
+| `lowest_price_retailers` | text | Store id(s) at the lowest price | in the file only |
 | `highest_price_usd` | USD | Highest in-stock price | 195.00 |
 | `spread_pct` | percent or empty | (highest - lowest) / lowest x 100, in-stock prices, 2+ stores | 0.0 |
 | `<store>_price_usd` | USD or empty | That store's price (one column per store) | see the per-store columns |
