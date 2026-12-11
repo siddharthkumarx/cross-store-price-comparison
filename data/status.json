@@ -1,13 +1,14 @@
 {
-  "generated_at": "2026-12-09T23:03:33Z",
+  "generated_at": "2026-12-11T01:03:28Z",
   "first_run": "2026-11-21T02:45:59Z",
-  "days_running": 19,
-  "runs_total": 21,
-  "runs_good": 20,
+  "days_running": 21,
+  "runs_total": 22,
+  "runs_good": 21,
   "runs_held": 0,
-  "missed_runs": 1,
+  "missed_runs": 2,
   "missed_slots": [
-    "2026-12-01T07:43:00Z"
+    "2026-12-01T07:43:00Z",
+    "2026-12-10T07:43:00Z"
   ],
   "schedule": {
     "on_time_window_h": 2,
@@ -21,12 +22,12 @@
       "missed": 0
     },
     "on_time_pct": null,
-    "note": "So far GitHub started the scheduled run 1-15 h late; 18 of 19 due runs were still delivered (INC-003).",
-    "slots": 19,
+    "note": "So far GitHub started the scheduled run 1-15 h late; 18 of 20 due runs were still delivered (INC-003).",
+    "slots": 20,
     "on_time": 2,
     "late": 16,
     "held": 0,
-    "missed": 1,
+    "missed": 2,
     "pending": 0,
     "late_slots": [
       "2026-11-27T07:43:00Z",
@@ -41,30 +42,31 @@
       "2026-12-09T07:43:00Z"
     ],
     "missed_slots": [
-      "2026-12-01T07:43:00Z"
+      "2026-12-01T07:43:00Z",
+      "2026-12-10T07:43:00Z"
     ]
   },
   "last_run": {
-    "run_id": "20261209T224654Z",
-    "started_at": "2026-12-09T22:46:54Z",
-    "status": "ok",
-    "duration_s": 998.5,
-    "retailers_ok": 11,
+    "run_id": "20261211T004332Z",
+    "started_at": "2026-12-11T00:43:32Z",
+    "status": "partial",
+    "duration_s": 1195.6,
+    "retailers_ok": 7,
     "retailers_total": 11,
-    "offers": 17267,
+    "offers": 17272,
     "hold_reasons": [],
-    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/48423754486"
+    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/48684000408"
   },
-  "products_matched": 571,
+  "products_matched": 120,
   "matching_precision": {
-    "gtin_pairs": 623,
-    "measured_at": "2026-12-09T22:46:54Z",
-    "pairs": 0,
-    "recall": 0.0,
+    "gtin_pairs": 79,
+    "measured_at": "2026-12-11T00:43:32Z",
+    "pairs": 52,
+    "recall": 0.5949,
     "thresholds": {
-      "fuzzy": null,
+      "fuzzy": 0.8534,
       "mpn": null
     },
-    "value": null
+    "value": 0.9038
   }
 }
