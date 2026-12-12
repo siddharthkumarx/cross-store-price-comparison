@@ -1,9 +1,99 @@
 score,tier,reason,brand,retailer_a,product_a,sku_a,price_a_usd,retailer_b,product_b,sku_b,price_b_usd
 1.000,fuzzy,mutual best,MD SolarSciences,ayla-beauty,MDSolarSciences Quick Dry Body Spray SPF 40,1403-01,27.00,onda-beauty,Quick Dry Body Spray SPF 40,163001,27.00
+1.000,fuzzy,mutual best,MD SolarSciences,ayla-beauty,MDSolarSciences Mineral Tinted Creme SPF 30,1401-01,36.00,onda-beauty,Mineral Tinted Creme SPF 30,,35.00
+1.000,fuzzy,mutual best,Vintner's Daughter,ayla-beauty,Vintner's Daughter Active Botanical Serum,3300-01,215.00,onda-beauty,Active Botanical Serum,VINTNERS101,215.00
+1.000,fuzzy,mutual best,Marie Veronique,ayla-beauty,Marie Veronique Protective Day Oil,5503-01,95.00,onda-beauty,Protective Day Oil,FG-10029,95.00
+1.000,fuzzy,mutual best,Marie Veronique,ayla-beauty,Marie Veronique Gentle Retinol Night Serum,5506-01,120.00,onda-beauty,Gentle Retinol Night Serum,FG-10018,115.00
+1.000,fuzzy,mutual best,Marie Veronique,ayla-beauty,Marie Veronique Gentle Gel Cleanser,5515-01,55.00,onda-beauty,Gentle Gel Cleanser,,55.00
+1.000,fuzzy,mutual best,Marie Veronique,ayla-beauty,Marie Veronique Replenishing Oil Cleanser,5516-01,65.00,onda-beauty,Replenishing Oil Cleanser,FG-10036,65.00
+1.000,fuzzy,mutual best,Marie Veronique,ayla-beauty,Marie Veronique Soothing B3 Serum,5519-01,120.00,onda-beauty,Soothing B3 Serum,FG-10038,120.00
+1.000,fuzzy,mutual best,Marie Veronique,ayla-beauty,Marie Veronique Intensive Repair Serum,5518-01,120.00,onda-beauty,Intensive Repair Serum,FG-10019,120.00
+1.000,fuzzy,mutual best,Marie Veronique,ayla-beauty,Marie Veronique Barrier Restore Serum,5517-01,120.00,onda-beauty,Barrier Restore Serum,FG-10006,120.00
+1.000,fuzzy,mutual best,Marie Veronique,ayla-beauty,Marie Veronique Barrier Lipid Complex,5523-01,95.00,onda-beauty,Barrier Lipid Complex,FG-10005,95.00
+1.000,fuzzy,mutual best,Lily Lolo,ayla-beauty,Lily Lolo Big Lash Mascara,8501-01,22.00,the-choosy-chick,Big Lash Mascara,,26.00
+1.000,fuzzy,mutual best,Vintner's Daughter,ayla-beauty,Vintner's Daughter Active Treatment Essence,3301-01,230.00,onda-beauty,Active Treatment Essence,10450,230.00
+1.000,fuzzy,mutual best,Marie Veronique,ayla-beauty,Marie Veronique C-Therapy Serum,5524-01,120.00,onda-beauty,C-Therapy Serum,FG-10007,120.00
+1.000,fuzzy,mutual best,de Mamiel,ayla-beauty,de Mamiel Altitude Oil,8909-01,58.00,onda-beauty,Altitude Oil,10523,52.00
+1.000,fuzzy,mutual best,de Mamiel,ayla-beauty,de Mamiel Restorative Cleansing Balm,8900-01,112.00,onda-beauty,Restorative Cleansing Balm,10499,112.00
+1.000,fuzzy,mutual best,Marie Veronique,ayla-beauty,Marie Veronique Probiotic + Exfoliation Mask,6525-01,85.00,onda-beauty,Probiotic + Exfoliation Mask,FG-10028,85.00
+1.000,fuzzy,mutual best,de Mamiel,ayla-beauty,de Mamiel Multi-Active Hydramist,8912-01,109.00,onda-beauty,Multi-Active Hydramist,DMMAH,99.00
+1.000,fuzzy,mutual best,Bare Hands,ayla-beauty,Bare Hands The Natural Pedicure,8376-01,39.00,onda-beauty,The Natural Pedicure,,42.00
+1.000,fuzzy,mutual best,de Mamiel,ayla-beauty,de Mamiel Altitude Bath Soak,8915-01,96.00,onda-beauty,Altitude Bath Soak,,85.00
+1.000,fuzzy,mutual best,de Mamiel,ayla-beauty,de Mamiel Gravity Fix,8919-01,285.00,onda-beauty,Gravity Fix,,265.00
+1.000,fuzzy,mutual best,Marie Veronique,ayla-beauty,Marie Veronique Multi-Retinol Night Emulsion,5525-01,135.00,onda-beauty,Multi-Retinol Night Emulsion,FG-10045,135.00
+1.000,fuzzy,mutual best,Vintner's Daughter,ayla-beauty,Vintner's Daughter Active Renewal Cleanser,3302-01,105.00,onda-beauty,Active Renewal Cleanser,ARC-ST-115ML,105.00
+1.000,fuzzy,mutual best,Augustinus Bader,ayla-beauty,Augustinus Bader The Eyebrow and Lash Enhancing Serum,9011-01,160.00,onda-beauty,The Eyebrow & Lash Enhancing Serum,EB-1001-008,155.00
+1.000,fuzzy,mutual best,Activist,ayla-beauty,Activist Manuka Honey Lip Balm,8303-01,35.00,onda-beauty,Mānuka Honey Lip Balm,AAMSLB,35.00
+1.000,fuzzy,mutual best,Activist,ayla-beauty,Activist Manuka Honey Botanical Soap,8304-01,30.00,onda-beauty,Manuka Honey Botanical Soap,,30.00
+1.000,fuzzy,mutual best,Macrene Actives,ayla-beauty,Macrene Actives Chria High Performance Tinted Lip Filler - Nude,2119-01,65.00,thirteen-lune,Macrene actives Chria high performance tinted lip filler — Nude,MACACT-LIPFLN-51130,65.00
+1.000,fuzzy,mutual best,Macrene Actives,ayla-beauty,Macrene Actives Chria High Performance Tinted Lip Filler - Berry,2119-02,65.00,thirteen-lune,Macrene actives Chria high performance tinted lip filler — Berry,MACACT-LIPFLB-51131,65.00
+1.000,fuzzy,mutual best,Macrene Actives,ayla-beauty,Macrene Actives Chria High Performance Tinted Lip Filler - Red,2119-03,65.00,thirteen-lune,Macrene actives Chria high performance tinted lip filler — Red,MACACT-LIPFLR-51132,65.00
+1.000,fuzzy,mutual best,Macrene Actives,ayla-beauty,Macrene Actives Chria High Performance Tinted Lip Filler - Pink,2119-04,65.00,thirteen-lune,Macrene actives Chria high performance tinted lip filler — Pink,MACACT-LIPFLP-51133,65.00
+1.000,fuzzy,mutual best,Macrene Actives,ayla-beauty,Macrene Actives Chria High Performance Tinted Lip Filler - Clear,2119-05,65.00,thirteen-lune,Macrene actives Chria high performance tinted lip filler — Clear,MACACT-LIPFLC-51134,65.00
+1.000,fuzzy,mutual best,de Mamiel,ayla-beauty,de Mamiel Overnight Exfoliating Oil,8929-01,135.00,onda-beauty,Overnight Exfoliating Oil,,135.00
+1.000,fuzzy,mutual best,Macrene Actives,ayla-beauty,Macrene Actives High Performance Eye Mask - Single Sachet,2120-02,20.00,thirteen-lune,Macrene actives high performance eye mask single sachet,MACACT-EYEMSK-51129,20.00
+1.000,fuzzy,mutual best,Marie Veronique,ayla-beauty,Marie Veronique Spot Intensive,5532-01,44.00,onda-beauty,Spot Intensive,,44.00
+1.000,fuzzy,mutual best,Marie Veronique,ayla-beauty,Marie Veronique All Day Age-Delay Emulsion,5535-01,125.00,onda-beauty,All Day Age-Delay Emulsion,,125.00
+1.000,fuzzy,mutual best,Symbiome,ayla-beauty,Symbiome The Renewal Daily Cleanser,10400-01,60.00,thirteen-lune,The Renewal Daily Cleanser,SYMB-RWCL-51170,60.00
+1.000,fuzzy,mutual best,Symbiome,ayla-beauty,Symbiome The One Restorative Cream,10401-01,125.00,thirteen-lune,The One Restorative Cream,SYMB-OFCR-51172,125.00
+1.000,fuzzy,mutual best,VENN,ayla-beauty,VENN Age-Recharge Compound K Eye Concentrate,10453-01,210.00,onda-beauty,Age-Recharge Compound K Eye Concentrate,858871007938,210.00
+1.000,fuzzy,mutual best,VENN,ayla-beauty,VENN Concentrated Revitalizing Lifting Mask,10454-01,90.00,onda-beauty,Concentrated Revitalizing Lifting Mask,858871007051,90.00
+1.000,fuzzy,mutual best,VENN,ayla-beauty,VENN Vitamin B Activated All-In-One Concentrate,10455-01,210.00,onda-beauty,Vitamin B Activated All-In-One Concentrate,858871007099,210.00
+1.000,fuzzy,mutual best,VENN,ayla-beauty,VENN Advanced Multi-Perfecting Red Oil Serum,10456-01,140.00,onda-beauty,Advanced Multi-Perfecting Red Oil Serum,858871007105,140.00
+1.000,fuzzy,mutual best,VENN,ayla-beauty,VENN Synbiotic Defense Mist,10457-01,90.00,onda-beauty,Synbiotic Defense Mist,858871007471,90.00
+1.000,fuzzy,mutual best,Symbiome,ayla-beauty,Symbiome The Luminary Replenishing Eye Cream,10405-01,100.00,thirteen-lune,The Luminary Replenishing Eye Cream,SYMB-LMEC-51173,100.00
+1.000,fuzzy,mutual best,Cosrx,ohlolly,Cosrx Centella Water Alcohol-Free Toner,TRCX1X00-C3,14.99,soko-glam,Centella Water Alcohol-Free Toner,CRX120085,17.00
+1.000,fuzzy,mutual best,Olivarrier,ohlolly,Olivarrier Dual Moist Toning Lotion,TROV1X01-C3,22.00,soko-glam,Dual Moist Toning Lotion,OLI122185,22.00
+1.000,fuzzy,mutual best,Sioris,ohlolly,Sioris Deep In A Barrier Cream,MCSO1X01-D3,34.00,soko-glam,Deep In A Barrier Cream,SIO127106,34.00
+1.000,fuzzy,mutual best,Olivarrier,ohlolly,Olivarrier Wash All Barrier Relief Cleanser,CFOV1X01-B1,28.00,soko-glam,Wash All Barrier Relief Cleanser,OLI101614,28.00
+1.000,fuzzy,mutual best,Isntree,ohlolly,Isntree Green Tea Fresh Toner,TRIS1X02-C3,20.00,soko-glam,Green Tea Fresh Toner,ISN110421,20.00
+1.000,fuzzy,mutual best,haruharu wonder,ohlolly,haruharu wonder Black Rice Moisture Cleansing Oil,CQHW1X01-B2,25.00,soko-glam,Black Rice Moisture Cleansing Oil,HAR101349,22.00
+1.000,fuzzy,mutual best,haruharu wonder,ohlolly,haruharu wonder Black Rice Moisture 5.5 Soft Cleansing Gel,CFHW1X01-B1,18.00,soko-glam,Black Rice Moisture 5.5 Soft Cleansing Gel,HAR101356,16.00
+1.000,fuzzy,mutual best,haruharu wonder,ohlolly,haruharu wonder Black Rice Hyaluronic Toner for Sensitive Skin,TRHW1S02-C3,22.00,soko-glam,Black Rice Hyaluronic Toner For Sensitive Skin,HAR121462,17.00
+1.000,fuzzy,mutual best,haruharu wonder,ohlolly,haruharu wonder Black Rice Bakuchiol Eye Cream,ECHW1X01-C5,22.00,soko-glam,Black Rice Bakuchiol Eye Cream,HAR221523,17.00
+1.000,fuzzy,mutual best,Mediheal,ohlolly,Mediheal Collagen Essential Mask - 10 Pack,SMMH3S15-C1,22.00,soko-glam,Collagen Essential Mask - 10 Pack,MED137032,20.00
+1.000,fuzzy,mutual best,Mediheal,ohlolly,Mediheal Madecassoside Blemish Pad,TPMH1X02-B4,26.40,soko-glam,Madecassoside Blemish Pad,MED138688,24.00
+1.000,fuzzy,mutual best,Mediheal,ohlolly,Mediheal Collagen Ampoule Pad,TPMH1X01-B4,26.40,soko-glam,Collagen Ampoule Pad,MED128701,24.00
+1.000,fuzzy,mutual best,Mediheal,ohlolly,Mediheal Collagen Essential Mask - 4 Pack,SMMH3S25-C1,8.80,soko-glam,Collagen Essential Mask - 4 Pack,MED137490,8.00
+1.000,fuzzy,mutual best,haruharu wonder,ohlolly,haruharu wonder Black Rice 10 Hyaluronic Cream | Unscented,MCHW1X02-D3,22.00,soko-glam,Black Rice 10 Hyaluronic Cream (Unscented),HAR221721,19.00
 1.000,fuzzy,mutual best,VT Cosmetics,ohlolly,VT Cosmetics Reedle Shot 100,SRVT1X01-D2,32.00,soko-glam,VT Reedle Shot 100,VTR111857,26.00
+1.000,fuzzy,mutual best,haruharu wonder,ohlolly,haruharu wonder Black Rice Night Knight Retinol Serum,SRHW2X03-D2,22.00,soko-glam,Black Rice Night Knight Retinol Serum,HAR112186,26.00
 1.000,fuzzy,mutual best,shaishaishai,ohlolly,shaishaishai Caffeine Shot Collagen Eye Cream,ECSH1X02,28.50,soko-glam,Caffeine Shot Collagen Eye Cream,SHA220063,26.00
+1.000,fuzzy,mutual best,Purito,ohlolly,Purito Wonder Releaf Centella Serum Unscented,SRPS1X01,23.00,soko-glam,Wonder Releaf Centella Serum Unscented,PUR110316,23.00
+1.000,fuzzy,mutual best,Purito,ohlolly,Purito Wonder Releaf Centella Toner Unscented,TRPS1X01,19.80,soko-glam,Wonder Releaf Centella Toner Unscented,PUR210347,24.00
+1.000,fuzzy,mutual best,Purito,ohlolly,Purito Wonder Releaf Centella Eye Cream Unscented,ECPS1X01,16.00,soko-glam,Wonder Releaf Centella Eye Cream Unscented,PUR221023,16.00
+1.000,fuzzy,mutual best,Purito,ohlolly,Purito Mighty Bamboo Panthenol Cream,MCPS1X02,23.00,soko-glam,Mighty Bamboo Panthenol Cream,PUR123430,23.00
+1.000,fuzzy,mutual best,Purito,ohlolly,Purito Oat-in Calming Gel Cream,MGPS1X01,21.00,soko-glam,Oat-in Calming Gel Cream,PUR211054,19.50
+1.000,fuzzy,mutual best,Melixir,ohlolly,Melixir Mandarin Vitamin C5 Dark Spot Serum,SRME1X01,32.00,soko-glam,Mandarin Vitamin C5 Dark Spot Serum,MEL111244,25.00
+1.000,fuzzy,mutual best,haruharu wonder,ohlolly,haruharu wonder Black Rice 5 Ceramide Barrier Moisturizing Cream,MCHW1X03,24.00,soko-glam,Black Rice 5 Ceramide Barrier Moisturizing Cream,HAR122247,24.00
+1.000,fuzzy,mutual best,Purito,ohlolly,Purito Oat-in Gentle Exfoliating Face Cleanser,CFPS1X01,22.00,soko-glam,Oat-in Gentle Exfoliating Face Cleanser,PUR103904,22.00
+1.000,fuzzy,mutual best,Purito,ohlolly,Purito Mighty Bamboo Panthenol Cleanser,CFPS1X02,15.00,soko-glam,Mighty Bamboo Panthenol Cleanser,PUR103652,14.00
+1.000,fuzzy,mutual best,Purito,ohlolly,Purito Azelaic Acid 10 Kojic Tea Tree Serum,SRPS2X01,25.00,soko-glam,Azelaic Acid 10 Kojic Tea Tree Serum,PUR113980,25.00
+1.000,fuzzy,mutual best,Purito,ohlolly,Purito TXA 6 Niacinamide 10 Retinal Serum,SRPS2X02,25.00,soko-glam,TXA 6 Niacinamide 10 Retinal Serum,PUR113973,25.00
+1.000,fuzzy,mutual best,Olivarrier,ohlolly,Olivarrier Comfort Barrier Cream (50ml),MCOV1X04-D3,24.00,soko-glam,Comfort Barrier Cream - 50ml,OLI122727,24.00
+1.000,fuzzy,mutual best,Purito,ohlolly,Purito Oat PDRN Gentle Refining Toner,TRPS1X02,23.00,soko-glam,Oat PDRN Gentle Refining Toner,PUR213959,23.00
+1.000,fuzzy,mutual best,Melixir,ohlolly,Melixir Mandarin Morning Face Cleanser,CFME1X01,32.00,soko-glam,Melixir Mandarin Morning Face Cleanser,MEL101237,25.00
+1.000,fuzzy,mutual best,GOOP BEAUTY,onda-beauty,GOOPGLOW Microderm Instant Glow Body Polish,GMIGBP,48.00,thirteen-lune,GoopGlow Microderm Instant Glow Body Polish,GOOBEA-21884-GBP,38.40
+1.000,fuzzy,mutual best,GOOP BEAUTY,onda-beauty,Colorblur Glow Balm - Afterglow,,34.00,thirteen-lune,Colorblur Glow Balm - Afterglow,GOOBEA-50793-GBA,34.00
+1.000,fuzzy,mutual best,GOOP BEAUTY,onda-beauty,Colorblur Glow Balm - Slipper,,34.00,thirteen-lune,Colorblur Glow Balm - Slipper,GOOBEA-50792-GBS,34.00
+1.000,fuzzy,mutual best,GOOP BEAUTY,onda-beauty,Colorblur Glow Balm - Velveteen,,34.00,thirteen-lune,Colorblur Glow Balm - Velveteen,GOOBEA-50795-GBE,34.00
+1.000,fuzzy,mutual best,GOOP BEAUTY,onda-beauty,Colorblur Glow Balm - Venus,,34.00,thirteen-lune,Colorblur Glow Balm - Venus,GOOBEA-50794-GBV,34.00
+1.000,fuzzy,mutual best,GOOP BEAUTY,onda-beauty,Colorblur Glow Balm - Whiskey,,34.00,thirteen-lune,Colorblur Glow Balm - Whiskey,GOOBEA-50791-GBW,34.00
+1.000,fuzzy,mutual best,IOTA,onda-beauty,Supervitamin Body Wash+ - Soothing (Fragrance Free),PCBW010001,23.00,soko-glam,Supervitamin Body Wash+ Soothing,IOT601847,23.00
+1.000,fuzzy,mutual best,IOTA,onda-beauty,Supermochi Body Exfoliator+,PCBE010101,39.00,soko-glam,Supermochi Body Exfoliator+,IOT601931,39.00
+1.000,fuzzy,mutual best,AUNU BEAUTY,onda-beauty,Mānuka Cleanser,AUNUMC,58.00,thirteen-lune,Manuka Cleanser,AUNU-20100-CLE,58.00
+1.000,fuzzy,mutual best,AUNU BEAUTY,onda-beauty,Mānuka Salve,AUNUMS,68.00,thirteen-lune,Manuka Salve,,68.00
+1.000,fuzzy,mutual best,AUNU BEAUTY,onda-beauty,Mānuka Cream,AUNUMCR,88.00,thirteen-lune,Manuka Cream,AUNU-20101-MAN,88.00
+1.000,fuzzy,mutual best,AUNU BEAUTY,onda-beauty,Mānuka Essence,AUNUME,110.00,thirteen-lune,Manuka Essence,AUNU-20102-ESS,110.00
+1.000,fuzzy,mutual best,IOTA,onda-beauty,Supervitamin Body Wash+ - Clarifying (Eucalyptus Leaf + Lemon Rind),PCBW030101,23.00,soko-glam,Supervitamin Body Wash+ Clarifying,IOT601830,23.00
+1.000,fuzzy,mutual best,AUNU BEAUTY,onda-beauty,Mānuka Moisturizer,AMM06,86.00,thirteen-lune,Manuka Moisturizer,,86.00
+0.943,fuzzy,mutual best,haruharu wonder,ohlolly,haruharu wonder Black Rice Probiotics Barrier 2% NAD+ Serum Mist,RRHW1X01,24.00,soko-glam,Black Rice Probiotics 2% NAD+ Serum Mist,HAR112520,22.00
+0.916,fuzzy,mutual best,GOOP BEAUTY,onda-beauty,Lift + Depuff Eye Masks,,125.00,thirteen-lune,GoopGenes Lift + Depuff Eye Masks,GOOBEA-21886-EYE,125.00
 0.902,fuzzy,mutual best,Sioris,ohlolly,Sioris Cleanse Me Softly Milk Cleanser Signature,CQSO1X02,29.00,soko-glam,Cleanse Me Softly Milk Cleanser,SIO107083,28.00
 0.897,fuzzy,mutual best,shaishaishai,ohlolly,shaishaishai Banana PDRN Conceal Eye Cream - Cream,PESH1O01,28.50,soko-glam,Banana Conceal Eye Cream,SHA223085,26.00
+0.896,fuzzy,mutual best,Activist,ayla-beauty,Activist Manuka Honey 850+ MGO,8300-01,95.00,onda-beauty,850+MGO Raw Mānuka Honey,AMH800,95.00
+0.896,fuzzy,mutual best,Activist,ayla-beauty,Activist Manuka Honey 300+ MGO,8301-01,50.00,onda-beauty,300+MGO Raw Mānuka Honey,A300MH,50.00
+0.891,fuzzy,mutual best,Marie Veronique,ayla-beauty,Marie Veronique Supernutrient Firming Facial,5522-01,135.00,onda-beauty,Supernutrient Firming Facial Mask,,135.00
 0.880,fuzzy,not mutual,Purito,ohlolly,Purito Wonder Releaf Centella Cream Unscented,MCPS1X01,21.00,soko-glam,Wonder Releaf Centella Eye Cream Unscented,PUR221023,16.00
 0.839,fuzzy,not mutual,VT Cosmetics,ohlolly,VT Cosmetics Reedle Shot 100,SRVT1X01-D2,32.00,soko-glam,PDRN Reedle Shot 100,VTR116853,32.00
 0.818,fuzzy,mutual best,de Mamiel,ayla-beauty,de Mamiel Lip Rx Treatment,8920-01,60.00,onda-beauty,De Mamiel Lip Treatment,,55.00

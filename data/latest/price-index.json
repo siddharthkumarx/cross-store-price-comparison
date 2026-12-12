@@ -1,18 +1,13 @@
 {
-  "generated_at": "2026-12-11T00:43:32Z",
+  "generated_at": "2026-12-12T00:51:05Z",
   "label": "Demo on public data",
   "retailers": [
     {
       "retailer_id": "ayla-beauty",
-      "products_shared": 40,
+      "products_shared": 19,
       "index": 100.0,
-      "within_band": 37,
+      "within_band": 17,
       "by_brand": [
-        {
-          "brand": "Marie Veronique",
-          "products": 14,
-          "index": 100.0
-        },
         {
           "brand": "Macrene Actives",
           "products": 7,
@@ -21,16 +16,6 @@
         {
           "brand": "VENN",
           "products": 5,
-          "index": 100.0
-        },
-        {
-          "brand": "Activist",
-          "products": 4,
-          "index": 100.0
-        },
-        {
-          "brand": "Symbiome",
-          "products": 3,
           "index": 100.0
         },
         {
@@ -49,9 +34,9 @@
           "index": 100.0
         },
         {
-          "brand": "de Mamiel",
+          "brand": "Symbiome",
           "products": 1,
-          "index": 107.5
+          "index": 100.0
         }
       ],
       "above": [
@@ -62,15 +47,6 @@
           "price_usd": "78.00",
           "market_median_usd": "72.00",
           "difference_pct": 8.3,
-          "retailers": 2
-        },
-        {
-          "product_key": "05060355010418",
-          "brand": "de Mamiel",
-          "product": "de Mamiel Gravity Fix",
-          "price_usd": "285.00",
-          "market_median_usd": "265.00",
-          "difference_pct": 7.5,
           "retailers": 2
         }
       ],
@@ -252,28 +228,13 @@
     },
     {
       "retailer_id": "onda-beauty",
-      "products_shared": 41,
+      "products_shared": 13,
       "index": 100.0,
-      "within_band": 39,
+      "within_band": 12,
       "by_brand": [
-        {
-          "brand": "Marie Veronique",
-          "products": 14,
-          "index": 100.0
-        },
-        {
-          "brand": "GOOP BEAUTY",
-          "products": 6,
-          "index": 100.0
-        },
         {
           "brand": "VENN",
           "products": 5,
-          "index": 100.0
-        },
-        {
-          "brand": "Activist",
-          "products": 4,
           "index": 100.0
         },
         {
@@ -282,17 +243,12 @@
           "index": 100.0
         },
         {
-          "brand": "AUNU BEAUTY",
-          "products": 2,
-          "index": 100.0
-        },
-        {
           "brand": "Le Prunier",
           "products": 2,
           "index": 96.2
         },
         {
-          "brand": "Symbiome",
+          "brand": "SYMBIOME",
           "products": 2,
           "index": 100.0
         },
@@ -300,16 +256,6 @@
           "brand": "MD SolarSciences",
           "products": 1,
           "index": 100.0
-        },
-        {
-          "brand": "SYMBIOME",
-          "products": 1,
-          "index": 100.0
-        },
-        {
-          "brand": "de Mamiel",
-          "products": 1,
-          "index": 93.0
         }
       ],
       "above": [],
@@ -321,15 +267,6 @@
           "price_usd": "72.00",
           "market_median_usd": "78.00",
           "difference_pct": -7.7,
-          "retailers": 2
-        },
-        {
-          "product_key": "05060355010418",
-          "brand": "de Mamiel",
-          "product": "de Mamiel Gravity Fix",
-          "price_usd": "265.00",
-          "market_median_usd": "285.00",
-          "difference_pct": -7.0,
           "retailers": 2
         }
       ]
@@ -500,9 +437,9 @@
     },
     {
       "retailer_id": "thirteen-lune",
-      "products_shared": 18,
+      "products_shared": 10,
       "index": 100.0,
-      "within_band": 17,
+      "within_band": 9,
       "by_brand": [
         {
           "brand": "Macrene Actives",
@@ -510,22 +447,12 @@
           "index": 100.0
         },
         {
-          "brand": "GOOP BEAUTY",
-          "products": 6,
-          "index": 100.0
-        },
-        {
-          "brand": "AUNU BEAUTY",
+          "brand": "SYMBIOME",
           "products": 2,
           "index": 100.0
         },
         {
           "brand": "Symbiome",
-          "products": 2,
-          "index": 100.0
-        },
-        {
-          "brand": "SYMBIOME",
           "products": 1,
           "index": 100.0
         }
