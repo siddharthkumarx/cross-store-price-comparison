@@ -8,7 +8,7 @@ Settings that live on GitHub, not in files. Paste them once.
 
 > Daily cross-store price comparison: the same skincare and beauty products at 11 US online stores, matched by barcode (GTIN), with lowest price, price gap and stock as CSV, a dashboard and a public matching-precision number. Python, DuckDB, GitHub Actions. By SteadyData.
 
-**Website:** https://siddharthkumar.com/cross-store-price-comparison/
+**Website:** https://compare.steadydata.co/
 
 **Topics** (16):
 
@@ -41,11 +41,11 @@ Settings, General, Social preview: upload `assets/social-preview.png` (1280 x 64
 
 1. Settings, Pages, Build and deployment, Source: **GitHub Actions**.
 2. Settings, Secrets and variables, Actions, Variables: add `PAGES_ENABLED` = `true`.
-3. The next `daily` run (or Actions, daily, Run workflow) deploys `site/`. Because
-   the user site `siddharthkumarx.github.io` serves the custom domain
-   `siddharthkumar.com`, this project site is served at
-   https://siddharthkumar.com/cross-store-price-comparison/ with no domain setting
-   in this repository.
+3. The next `daily` run (or Actions, daily, Run workflow) deploys `site/`.
+4. Settings, Pages, Custom domain: `compare.steadydata.co` (DNS: CNAME `compare` to
+   `siddharthkumarx.github.io` at the steadydata.co DNS host; the domain is verified on
+   the account), then Enforce HTTPS. The dashboard is https://compare.steadydata.co/;
+   the old project address forwards there (13 Dec 2026).
 
 ## Actions
 

@@ -15,7 +15,7 @@
 [![matched products](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/siddharthkumarx/cross-store-price-comparison/main/data/badges/matched-products.json)](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/latest/comparison.csv)
 [![CI](https://github.com/siddharthkumarx/cross-store-price-comparison/actions/workflows/ci.yml/badge.svg)](https://github.com/siddharthkumarx/cross-store-price-comparison/actions/workflows/ci.yml)
 
-**[Open the dashboard](https://siddharthkumar.com/cross-store-price-comparison/)** · **[Download today's comparison (CSV)](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/latest/comparison.csv)** · [Monthly history (Parquet)](https://github.com/siddharthkumarx/cross-store-price-comparison/releases/latest) · [Run feed (JSON)](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/public/feed.json)
+**[Open the dashboard](https://compare.steadydata.co/)** · **[Download today's comparison (CSV)](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/latest/comparison.csv)** · [Monthly history (Parquet)](https://github.com/siddharthkumarx/cross-store-price-comparison/releases/latest) · [Run feed (JSON)](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/public/feed.json)
 
 ## What does a daily cross-store price comparison give you?
 
@@ -173,4 +173,4 @@ Code: [PolyForm Noncommercial 1.0.0](LICENSE). Data: prices and stock are facts;
 
 ---
 
-Built and maintained by Siddharth Kumar, Founder of SteadyData · [steadydata.co](https://steadydata.co) · [siddharthkumar.com](https://siddharthkumar.com)
+Built and maintained by Siddharth Kumar, Founder of SteadyData · [steadydata.co](https://steadydata.co)
