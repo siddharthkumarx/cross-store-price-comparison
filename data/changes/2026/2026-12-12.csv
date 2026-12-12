@@ -1,0 +1,3 @@
+observed_at,product_key,brand,product,event,retailer_id,old_value,new_value,change_pct
+2026-12-12T07:45:53Z,08809615057032,Mediheal,Mediheal Collagen Essential Mask - 10 Pack,out_of_stock,ohlolly,yes,no,
+2026-12-12T07:45:53Z,08809615057032,Mediheal,Mediheal Collagen Essential Mask - 10 Pack,new_lowest,soko-glam,ohlolly,soko-glam,

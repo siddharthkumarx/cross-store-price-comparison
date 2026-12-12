@@ -19,7 +19,7 @@
 
 ## What does a daily cross-store price comparison give you?
 
-One row per product sold by at least two of the stores, with each store's price, stock and link, the lowest price and the gap between the highest and the lowest. Real rows from the run of 2026-12-12 ([run log](https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/48908704710)):
+One row per product sold by at least two of the stores, with each store's price, stock and link, the lowest price and the gap between the highest and the lowest. Real rows from the run of 2026-12-12 ([run log](https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/48948628535)):
 
 | product | lowest price | at | gap | stores in stock | matched by |
 |---|---:|---|---:|---:|---|
@@ -32,7 +32,15 @@ One row per product sold by at least two of the stores, with each store's price,
 
 ### What changed today
 
-No changes on the compared products.
+1 new lowest-price store, 1 sold out at a store on the compared products since the previous run.
+
+
+| product | change | store | before | now |
+|---|---|---|---:|---:|
+| Mask, pack of 10 | out of stock | Beauty store E | yes | no |
+| Mask, pack of 10 | new lowest | Beauty store I | Beauty store E | Beauty store I |
+
+Every change of the day: [`data/changes/2026/2026-12-12.csv`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/changes/2026/2026-12-12.csv).
 
 
 ## Why can you trust these numbers?
@@ -44,7 +52,7 @@ Every run checks its own data and publishes the result. Latest run, 2026-12-12:
 | Stores read completely | 7/11 |
 | Rows rejected by validation | 0 |
 | Prices proven to be US dollars | USD |
-| Prices confirmed by a second source | 182/182 |
+| Prices confirmed by a second source | 187/187 |
 | Product options whose barcode has been read so far | 21.2% |
 | Matching precision (blind, against barcodes) | not measured yet |
 | Matching method | [published, with a manual check](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/docs/precision.md) |
@@ -57,7 +65,7 @@ A product is compared only when the match is certain enough: same barcode, or a 
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="assets/pipeline-still.svg">
-    <img src="assets/pipeline.svg" width="760" alt="How it works: 1 Read 7 store catalogs (5,057 product options). 2 Match by barcode, part number and name. 3 Compare lowest price, gap and stock for 80 products. 4 Publish CSV, dashboard and feed, 0 changes on 2026-12-12.">
+    <img src="assets/pipeline.svg" width="760" alt="How it works: 1 Read 7 store catalogs (5,057 product options). 2 Match by barcode, part number and name. 3 Compare lowest price, gap and stock for 80 products. 4 Publish CSV, dashboard and feed, 2 changes on 2026-12-12.">
   </picture>
 </p>
 

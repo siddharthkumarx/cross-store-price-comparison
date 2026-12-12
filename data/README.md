@@ -24,9 +24,9 @@ The same skincare and beauty products at 11 US online stores, matched by barcode
 | `latest/comparison.csv` | 80 | one row per product sold by 2+ stores |
 | `latest/offers.csv` | 17,255 | every product option at every store (open SCD2 versions) |
 | `latest/possible_matches.csv` | 152 | candidate pairs below the confidence bar, never compared |
-| `changes/YYYY/YYYY-MM-DD.csv` | 0 on 2026-12-12 | price moves, new lowest store, stock changes |
+| `changes/YYYY/YYYY-MM-DD.csv` | 2 on 2026-12-12 | price moves, new lowest store, stock changes |
 | `precision/` | one per run | blind matching precision against GTINs |
-| `runs.jsonl` | 23 | one line per run, with every data check |
+| `runs.jsonl` | 24 | one line per run, with every data check |
 | release `data-YYYY-MM` | | `offer_history_YYYY-MM.parquet`: every version of every offer in the month |
 
 The files carry store ids and hosts (column names, `lowest_price_retailers`, `retailer_id`, product links), while the README and the dashboard show stores by category and letter and products by a generic name.
@@ -42,7 +42,7 @@ The files carry store ids and hosts (column names, `lowest_price_retailers`, `re
 - Stores read completely: 7/11
 - Rows rejected by validation: 0
 - Prices proven to be US dollars: USD
-- Prices confirmed by a second source: 182/182
+- Prices confirmed by a second source: 187/187
 - Product options whose barcode has been read so far: 21.2%
 - Matching precision (blind, against barcodes): not measured yet
 

@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-12T01:10:57Z",
+  "generated_at": "2026-12-12T08:05:52Z",
   "first_run": "2026-11-21T02:45:59Z",
   "days_running": 22,
-  "runs_total": 23,
-  "runs_good": 22,
+  "runs_total": 24,
+  "runs_good": 23,
   "runs_held": 0,
   "missed_runs": 3,
   "missed_slots": [
@@ -13,7 +13,7 @@
   ],
   "schedule": {
     "on_time_window_h": 2,
-    "delivered": 18,
+    "delivered": 19,
     "on_time_since": null,
     "since": {
       "slots": 0,
@@ -23,9 +23,9 @@
       "missed": 0
     },
     "on_time_pct": null,
-    "note": "So far GitHub started the scheduled run 1-15 h late; 18 of 21 due runs were still delivered (INC-003).",
-    "slots": 21,
-    "on_time": 2,
+    "note": "So far GitHub started the scheduled run 1-15 h late; 19 of 22 due runs were still delivered (INC-003).",
+    "slots": 22,
+    "on_time": 3,
     "late": 16,
     "held": 0,
     "missed": 3,
@@ -49,20 +49,20 @@
     ]
   },
   "last_run": {
-    "run_id": "20261212T005105Z",
-    "started_at": "2026-12-12T00:51:05Z",
+    "run_id": "20261212T074553Z",
+    "started_at": "2026-12-12T07:45:53Z",
     "status": "partial",
-    "duration_s": 1191.5,
+    "duration_s": 1199.0,
     "retailers_ok": 7,
     "retailers_total": 11,
     "offers": 17255,
     "hold_reasons": [],
-    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/48908704710"
+    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/48948628535"
   },
   "products_matched": 80,
   "matching_precision": {
     "gtin_pairs": 80,
-    "measured_at": "2026-12-12T00:51:05Z",
+    "measured_at": "2026-12-12T07:45:53Z",
     "pairs": 0,
     "recall": 0.0,
     "thresholds": {
