@@ -5,15 +5,15 @@
     "name": "Cross-store price comparison",
     "repo": "https://github.com/siddharthkumarx/cross-store-price-comparison",
     "dashboard": "https://compare.steadydata.co/",
-    "generated_at": "2026-12-15T04:10:41Z"
+    "generated_at": "2026-12-15T12:09:37Z"
   },
   "last_run": {
-    "run_id": "20261215T040441Z",
-    "started_at": "2026-12-15T04:04:41Z",
-    "finished_at": "2026-12-15T04:10:41Z",
+    "run_id": "20261215T120524Z",
+    "started_at": "2026-12-15T12:05:24Z",
+    "finished_at": "2026-12-15T12:09:37Z",
     "status": "held",
-    "duration_s": 360.7,
-    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/49460066593"
+    "duration_s": 253.2,
+    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/49535837376"
   },
   "checks": [
     {
@@ -54,7 +54,7 @@
     }
   ],
   "totals": {
-    "runs": 26,
+    "runs": 27,
     "runs_good": 24,
     "days_running": 25,
     "missed_runs": 4,
@@ -236,6 +236,13 @@
       "status": "ok",
       "offers": 17331,
       "products_matched": 575,
+      "changes": 0
+    },
+    {
+      "date": "2026-12-15",
+      "status": "held",
+      "offers": 17331,
+      "products_matched": 0,
       "changes": 0
     },
     {
