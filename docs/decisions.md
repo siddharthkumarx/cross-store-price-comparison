@@ -310,3 +310,33 @@ dataset card state the overlap shortfall.
   (`tests/test_repo_hygiene.py`) fails if the earlier terms appear in any tracked
   text file other than `LICENSE-HISTORY.md`, and the README, dataset card and
   dashboard tests check that the current terms are rendered.
+
+## D-021 - The daily run does not retry a 429; a store that refuses two runs in a row rests 7 days (2026-12-16, owner rule)
+
+- **Rule (owner):** a 429 means slow down, never retry harder. A store that keeps
+  refusing is rested the F1 way (F1 D-080): 7 days, shown as resting, with the share of
+  stores read counted on the stores that are not resting.
+- **No retry:** in the daily run, a store's first 429 stops that store for the run
+  (`throttled: http 429, not retried this run`). It frees its read slot for a store not
+  yet asked. The 429 still counts for INC-007's pause (3 stores in a row) and halt (5
+  stores in a row). In the probe phase it ends that store's probes and keeps its
+  catalog, as INC-007 does. Recon and checks keep F1's back-off (D-004).
+- **Rest:** a store that answered 429 in 2 runs in a row rests 7 days from the second.
+  Only runs that asked it something count. Runs inside its rest are not counted, and
+  the count starts again after a rest. A resting store gets no request at all. The run
+  record lists it under `retailers_resting` with the end of its rest, and the dashboard
+  shows it as "resting until …". `retailers_total` and `retailers_ok` count the stores
+  asked, so a run reads "7 of 7, 4 resting", not "7 of 11". The rest is computed only
+  from `data/runs.jsonl` (`crossprice.rest`), so every run and test gets the same answer
+  from the same records. The 7 days, the resting label and the share on non-resting
+  stores follow F1 D-080. The trigger of two runs in a row is set here from the records
+  of INC-008.
+- **Why:** INC-008. Across every daily run so far, no store that answered 429 was read
+  completely in that run (60 store-runs, 219 answers of 429). Retries only added
+  requests to stores that had asked us to slow down. They held the read slots and
+  produced the five-store streak that halted the 15 Dec runs with 0 of 11 read.
+- **Unchanged:** the per-store pace (4 s + 0-3 s, never below 3 s), the run-wide interval,
+  one run a day, the pause and halt thresholds, no proxies. Resting is not dropping:
+  keeping or dropping a store that keeps refusing stays the owner's call under D-016
+  and D-018. Supersedes, for the daily run only, D-004's retries on 429 and INC-007's
+  "backs off and gives up after its retries".

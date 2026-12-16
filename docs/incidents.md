@@ -176,3 +176,68 @@ are in [its incident log](https://github.com/siddharthkumarx/ecommerce-price-mon
   "retries exhausted: http 429". If the same four stores keep refusing page 5,
   D-016 and D-018 (re-test after a cool-down, then keep or drop) are the owner's
   call.
+
+## INC-008 - Retries of throttled stores halted two runs: 0 of 11 read (2026-12-15)
+
+- **Runs:** `daily` at 04:04 UTC on 15 Dec (the 14 Dec slot, GitHub's `schedule` event,
+  [Actions run 49460066593](https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/49460066593))
+  and at 12:05 UTC (the 15 Dec slot, dispatched by the watchdog,
+  [Actions run 49535837376](https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/49535837376)).
+  Both `held`, 0 of 11, hold `none_read:run`, each ending "run halted: the runner was
+  refused (5 stores in a row answered 429)". The latest files kept the 13 Dec run, as
+  INC-007 intended. Evidence: `request_log` of every store in `data/runs.jsonl` and
+  the job logs of both runs. The job logs show no crash and no dependency or runner
+  error (`uv sync --locked`, pipeline exit code 3).
+- **What happened (12:05 run):** Beauty stores A, I and C answered HTTP 429 to catalog
+  page 2, about 19 s after page 1. Beauty stores H and B answered 429 to page 4. Beauty
+  stores J and G were read completely (job log: 463 and 47 products). Each refused
+  store then waited 60 to 110 s and asked again. Those five retrying stores held all
+  five read slots, so from 81 s to 162 s only their retries were sent: H, B, A, I, C,
+  all 429. That is five stores in a row, so the INC-007 rule halted the run as "runner
+  refused". The halt then failed the two complete catalogs, which could no longer get
+  their currency proof. It also failed Beauty stores D, E, F and K, which had not been
+  asked anything. Four more requests went out after the halt, from stores already
+  waiting out their back-off. The 04:04 run went the same way: it halted at 310 s,
+  failed four complete catalogs (Beauty stores I, E, J and G: 493, 473, 463 and 47
+  products) and sent four requests after the halt.
+- **Not a refused runner:** in both runs other stores answered 200 between the 429s
+  (Beauty store J at 45 s in the 12:05 run). At 04:04, Beauty stores A and C answered
+  200 again at 217 and 228 s. The two runs ran on different runners (regions
+  `southcentralus` and `westus`). The pace was the 13 Dec run's, which read 11 of 11:
+  one request to a store about every 19 to 22 s.
+- **The pattern behind it:** Beauty stores B, C, D and H answered 429
+  in 11 or 12 of the 27 runs since 21 Nov, and in every run of 11 and 12 Dec. Across
+  `data/runs.jsonl`, 60 store-runs got a 429 (219 answers of 429). Not one of those
+  stores was read completely in that run: a retry after a 429 never saved a read.
+- **Cause:** our code. (1) The daily run still retried a 429 up to three times (F1's
+  back-off, kept by INC-007). The retries asked harder exactly where a store had said
+  "slow down". They held the read slots, so the other stores were not asked, and the
+  retries lined up into the five-store streak that the INC-007 halt takes for a refused
+  runner. (2) A halt that came while a store waited out its back-off did not stop that
+  store's next request. The trigger was more stores limiting early catalog pages: five
+  on 15 Dec, three of them on page 2.
+- **Fix (D-021):** in the daily run a 429 is not retried. The store stops for the run
+  with "throttled: http 429, not retried this run" and frees its read slot; its 429
+  still counts for the pause and halt rules. A store that answered 429 in two runs in
+  a row rests 7 days: it gets no request, the run record lists it under
+  `retailers_resting`, and the dashboard shows "resting until …". The share read is
+  counted on the stores that are not resting. Every request now checks for a halt or
+  the time budget after its wait, not only before it. When the last run did not
+  publish, the dashboard now dates the prices it shows ("Prices from …", "Where was
+  each product cheapest on 13 Dec 2026?") and no longer calls them today's. Unchanged:
+  the per-store and run-wide pace, one run a day, the pause and halt thresholds, no
+  proxies. From the committed records, the next run rests Beauty store A until 22 Dec
+  12:05 UTC, and Beauty stores B, C, D and H until 19 Dec 00:51 UTC.
+  It asks the other six; any one of them read completely publishes the run.
+- **Tests:** `tests/test_throttle.py` runs 11 fake stores in the 15 Dec shape. The run is
+  `partial`, not held, the six other stores are read and published, and each refusing
+  store gets exactly one 429. Two runs of the 11-12 Dec shape rest the four stores for
+  7 days: no request, 7 of 7 counted, "resting until" on the dashboard, asked again
+  after the rest. A held run after a good one dates the prices on the dashboard. The
+  rest windows are pinned to the committed request logs of 11 to 15 Dec
+  (`tests/fixtures/runs-2026-12-11-to-15.jsonl`). `tests/test_polite.py` replays the
+  12:05 answers: with retries they halt, without them they do not. It also checks that
+  no request is sent after a halt that came during a store's wait.
+- **Detection:** the `throttled: http 429` reason and `retries` in the run record,
+  `retailers_resting` in the run record and `status.json`, the "resting" count on the
+  dashboard and in the run-alert issue.

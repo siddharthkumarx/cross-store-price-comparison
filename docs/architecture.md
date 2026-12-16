@@ -27,7 +27,7 @@ GTINs, matching across retailers, and a measured matching precision.
 
 | module | role | origin |
 |---|---|---|
-| `polite.py` | `StoreSession` (robots, per-host pacing at least 3 s, retries, block detection) and `EdgeGuard` (run-wide pace, store-scoped 429s in the daily run, circuit breaker, time budget). Every request to a retailer goes through it. | F1, user agent and 3 s floor changed |
+| `polite.py` | `StoreSession` (robots, per-host pacing at least 3 s, retries, block detection) and `EdgeGuard` (run-wide pace, store-scoped 429s in the daily run, no retry on a 429 in the daily run (D-021), circuit breaker, time budget). Every request to a retailer goes through it. | F1, user agent and 3 s floor changed |
 | `witness.py` | Parsers for `/products.json`, product `.js` and JSON-LD (currency, offers, GTIN fields). | F1 + `jsonld_gtins` |
 | `gtin.py` | Barcode to GTIN-14, check digit, restricted prefixes. | new |
 | `screen.py` | Excluded-category screen (adult, tobacco/vape, alcohol, cannabis/CBD, weapons, medicines). | F1 + medicines |
@@ -48,6 +48,7 @@ GTINs, matching across retailers, and a measured matching precision.
 | `site.py` | Static dashboard in `site/`. | F1 pattern, new design |
 | `readme.py`, `visuals.py` | README and SVGs rendered from the latest run. | F1 pattern |
 | `run.py` | The daily entry point and exit codes. | F1 pattern |
+| `rest.py` | Resting stores: a store that answered 429 in two runs in a row gets no request for 7 days, computed from `runs.jsonl` (D-021). | F1 D-080 rule |
 
 ## Retailers and request budget
 
