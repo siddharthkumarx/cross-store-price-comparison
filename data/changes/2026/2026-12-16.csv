@@ -1,0 +1,3 @@
+observed_at,product_key,brand,product,event,retailer_id,old_value,new_value,change_pct
+2026-12-16T18:24:32Z,00793573052094,DR ALKAITIS,Organic Nourishing Treatment Oil,out_of_stock,the-choosy-chick,yes,no,
+2026-12-16T18:24:32Z,00793573052094,DR ALKAITIS,Organic Nourishing Treatment Oil,new_lowest,onda-beauty the-choosy-chick,the-choosy-chick,onda-beauty the-choosy-chick,

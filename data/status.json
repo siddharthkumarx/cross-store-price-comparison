@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-15T12:09:37Z",
+  "generated_at": "2026-12-16T18:32:10Z",
   "first_run": "2026-11-21T02:45:59Z",
-  "days_running": 25,
-  "runs_total": 27,
-  "runs_good": 24,
+  "days_running": 26,
+  "runs_total": 28,
+  "runs_good": 25,
   "runs_held": 2,
   "missed_runs": 4,
   "missed_slots": [
@@ -14,7 +14,7 @@
   ],
   "schedule": {
     "on_time_window_h": 2,
-    "delivered": 20,
+    "delivered": 21,
     "on_time_since": null,
     "since": {
       "slots": 0,
@@ -24,15 +24,14 @@
       "missed": 0
     },
     "on_time_pct": null,
-    "note": "So far GitHub started the scheduled run 1-15 h late; 20 of 25 due runs were still delivered (INC-003).",
-    "slots": 25,
+    "note": "So far GitHub started the scheduled run 1-15 h late; 21 of 26 due runs were still delivered (INC-003).",
+    "slots": 26,
     "on_time": 3,
-    "late": 17,
+    "late": 18,
     "held": 1,
     "missed": 4,
     "pending": 0,
     "late_slots": [
-      "2026-11-28T07:43:00Z",
       "2026-11-29T07:43:00Z",
       "2026-11-30T07:43:00Z",
       "2026-12-04T07:43:00Z",
@@ -41,7 +40,8 @@
       "2026-12-07T07:43:00Z",
       "2026-12-08T07:43:00Z",
       "2026-12-09T07:43:00Z",
-      "2026-12-13T07:43:00Z"
+      "2026-12-13T07:43:00Z",
+      "2026-12-16T07:43:00Z"
     ],
     "missed_slots": [
       "2026-12-01T07:43:00Z",
@@ -51,28 +51,53 @@
     ]
   },
   "last_run": {
-    "run_id": "20261215T120524Z",
-    "started_at": "2026-12-15T12:05:24Z",
-    "status": "held",
-    "duration_s": 253.2,
-    "retailers_ok": 0,
-    "retailers_total": 11,
-    "offers": 17331,
-    "hold_reasons": [
-      "no store was read completely in this run"
+    "run_id": "20261216T182432Z",
+    "started_at": "2026-12-16T18:24:32Z",
+    "status": "partial",
+    "duration_s": 457.8,
+    "retailers_ok": 5,
+    "retailers_total": 6,
+    "retailers_resting": [
+      {
+        "reason": "answered 429 in 2 runs in a row",
+        "retailer_id": "ayla-beauty",
+        "until": "2026-12-22T12:05:24Z"
+      },
+      {
+        "reason": "answered 429 in 2 runs in a row",
+        "retailer_id": "cos-bar",
+        "until": "2026-12-19T00:51:05Z"
+      },
+      {
+        "reason": "answered 429 in 2 runs in a row",
+        "retailer_id": "credo-beauty",
+        "until": "2026-12-19T00:51:05Z"
+      },
+      {
+        "reason": "answered 429 in 2 runs in a row",
+        "retailer_id": "dermsilk",
+        "until": "2026-12-19T00:51:05Z"
+      },
+      {
+        "reason": "answered 429 in 2 runs in a row",
+        "retailer_id": "safe-chic",
+        "until": "2026-12-19T00:51:05Z"
+      }
     ],
-    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/49535837376"
+    "offers": 17334,
+    "hold_reasons": [],
+    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/49871312978"
   },
-  "products_matched": 575,
+  "products_matched": 49,
   "matching_precision": {
-    "gtin_pairs": 627,
-    "measured_at": "2026-12-13T23:10:19Z",
-    "pairs": 0,
-    "recall": 0.0,
+    "gtin_pairs": 46,
+    "measured_at": "2026-12-16T18:24:32Z",
+    "pairs": 34,
+    "recall": 0.6522,
     "thresholds": {
-      "fuzzy": null,
+      "fuzzy": 0.8534,
       "mpn": null
     },
-    "value": null
+    "value": 0.8824
   }
 }
