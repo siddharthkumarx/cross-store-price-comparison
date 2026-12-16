@@ -46,6 +46,8 @@ def render(code: int | None, record: dict[str, Any] | None, run_url: str | None)
             lines.append(f"- hold `{hold['key']}`: {hold['message']}")
         for s in record.get("retailers_not_updated") or []:
             lines.append(f"- not updated `{s['retailer_id']}` ({s['status']}): {s['reason']}")
+        for s in record.get("retailers_resting") or []:
+            lines.append(f"- resting `{s['retailer_id']}` until {s['until']}: {s['reason']}")
     lines += ["", "The last good data stays live until a run succeeds."]
     return "\n".join(lines) + "\n"
 

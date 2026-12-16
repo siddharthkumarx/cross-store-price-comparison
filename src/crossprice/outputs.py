@@ -94,6 +94,7 @@ def build_status(
                 "duration_s": last.get("duration_s"),
                 "retailers_ok": last.get("retailers_ok"),
                 "retailers_total": last.get("retailers_total"),
+                "retailers_resting": last.get("retailers_resting") or [],
                 "offers": last.get("offers_live"),
                 "hold_reasons": [h["message"] for h in last.get("guard", {}).get("holds", [])],
                 "run_url": last.get("run_url"),

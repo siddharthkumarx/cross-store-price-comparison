@@ -476,3 +476,85 @@ def test_store_scoped_a_429_at_one_store_does_not_pause_another() -> None:
     assert fake.now - t0 < 60.0  # ... before or after it
     assert edge.current_interval_s == 2.0
     assert edge.cooldown_s == 0.0
+
+
+# INC-008: 15 Dec 2026, 12:05 run (data/runs.jsonl): the answers in the order they came.
+# Three stores refused catalog page 2 and two page 4; each was retried, and their
+# retries held all five read slots, so five refused stores came in a row with no other
+# store asked in between. The run halted although no store had refused us outright.
+DEC_15 = [
+    ("ayla-beauty", 200), ("soko-glam", 200), ("the-choosy-chick", 200),
+    ("credo-beauty", 200), ("petit-vour", 200), ("ayla-beauty", 200),
+    ("soko-glam", 200), ("the-choosy-chick", 200), ("credo-beauty", 200),
+    ("petit-vour", 200), ("ayla-beauty", 429), ("soko-glam", 429),
+    ("the-choosy-chick", 200), ("safe-chic", 200), ("credo-beauty", 429),
+    ("cos-bar", 200), ("safe-chic", 200), ("cos-bar", 200),
+    ("safe-chic", 200), ("cos-bar", 200), ("safe-chic", 200),
+    ("cos-bar", 200), ("safe-chic", 429), ("cos-bar", 429),
+    ("ayla-beauty", 429), ("soko-glam", 429), ("credo-beauty", 429),
+]  # fmt: skip
+
+
+def test_15_dec_retries_made_five_refused_stores_in_a_row() -> None:
+    edge = EdgeGuard(interval_s=2.0, clock=lambda: 0.0, store_scoped=True)
+    _replay(edge, DEC_15)
+    assert edge.halted_reason == f"{RUNNER_REFUSED_HALT} (5 stores in a row answered 429)"
+    # The last three refusals are retries of stores that had already refused.
+    first_429 = [h for i, (h, s) in enumerate(DEC_15) if s == 429 and (h, 429) not in DEC_15[:i]]
+    assert len(first_429) == 5
+    assert DEC_15[-3:] == [(h, 429) for h in first_429[:3]]
+
+
+def test_15_dec_without_retries_does_not_halt() -> None:
+    # What the daily run sends now: a store that answered 429 is not asked again.
+    no_retries = [(h, s) for i, (h, s) in enumerate(DEC_15) if (h, 429) not in DEC_15[:i]]
+    assert len(no_retries) == len(DEC_15) - 3
+    edge = EdgeGuard(interval_s=2.0, clock=lambda: 0.0, store_scoped=True, retry_429=False)
+    assert not any(_replay(edge, no_retries))
+    assert edge.halted_reason is None
+
+
+def test_a_429_is_not_retried_when_retry_429_is_off() -> None:
+    seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.url.path)
+        return httpx.Response(429, headers={"Retry-After": "5"})
+
+    session, fake, _ = session_for(robots_then(handler))
+    session.edge = EdgeGuard(
+        interval_s=0.0, jitter_s=0.0, sleep=fake.sleep, clock=fake.clock,
+        store_scoped=True, retry_429=False,
+    )  # fmt: skip
+    run(session.load_robots())
+    with pytest.raises(StoreStopped, match="not retried"):
+        run(session.get("/products.json"))
+    with pytest.raises(StoreStopped, match="not retried"):
+        run(session.get("/products.json", {"page": 2}))  # the store stays stopped
+    assert seen == ["/products.json"]
+    assert session.retries_made == 0
+    assert session.edge.throttle_events == 1
+
+
+def test_no_request_after_a_halt_that_came_during_the_wait() -> None:
+    # 15 Dec: four requests went out after the halt, from stores already waiting.
+    seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.url.path)
+        return httpx.Response(429, headers={"Retry-After": "60"})
+
+    session, fake, _ = session_for(robots_then(handler))
+    edge = EdgeGuard(interval_s=0.0, jitter_s=0.0, clock=fake.clock, store_scoped=True)
+
+    async def sleep_then_halt(seconds: float) -> None:
+        await fake.sleep(seconds)
+        if seconds >= 60:  # another store's 429 halts the run while this one waits
+            edge.halted_reason = f"{RUNNER_REFUSED_HALT} (5 stores in a row answered 429)"
+
+    session.sleep = edge.sleep = sleep_then_halt
+    session.edge = edge
+    run(session.load_robots())
+    with pytest.raises(StoreStopped, match="run halted"):
+        run(session.get("/products.json"))
+    assert seen == ["/products.json"]  # the retry after the 60 s wait is never sent

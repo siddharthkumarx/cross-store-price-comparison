@@ -276,7 +276,10 @@ def test_a_store_refusing_its_catalog_fails_alone(
     record = _last_record(workdir)
     stores = _by_retailer(record)
     assert stores["gamma"]["status"] == "failed"
-    assert stores["gamma"]["reason"] == "retries exhausted: http 429"
+    # A 429 means slow down: gamma is not asked again in this run (INC-008, D-021).
+    assert stores["gamma"]["reason"] == polite_mod.THROTTLED_STOP
+    assert stores["gamma"]["retries"] == 0
+    assert [k for _, k, _ in stores["gamma"]["request_log"]] == ["robots.txt", "products.json"]
     assert stores["alpha"]["status"] == stores["beta"]["status"] == "ok"
     # One store's limit is not the run's: no pause, no slower pace, no halt.
     assert record["edge"]["halted_reason"] is None

@@ -175,6 +175,11 @@ def context(data: Path, retailers: list[Retailer], public: dict[str, Any]) -> di
     precision = json.loads(prec_path.read_text()) if prec_path.exists() else None
     run_at = parse_iso(last_good["started_at"]) if last_good else None
     reports = {r["retailer_id"]: r for r in last.get("retailers", [])}
+    resting = {r["retailer_id"]: parse_iso(r["until"]) for r in last.get("retailers_resting") or []}
+    # The last run did not publish (held or crashed): the prices shown are the last good
+    # run's, so they are dated, never called today's (INC-008).
+    stale = bool(last) and bool(last_good) and last is not last_good
+    when = f"on {run_at.day} {run_at:%b %Y}" if stale and run_at else "today"
     compared_by = {
         r.id: sum(1 for row in rows if any(o["r"] == r.alias for o in row["o"])) for r in retailers
     }
@@ -196,6 +201,9 @@ def context(data: Path, retailers: list[Retailer], public: dict[str, Any]) -> di
         "tiers": {"gtin": "same barcode", "mpn": "same part number", "fuzzy": "same name"},
         "retailers": retailers,
         "reports": reports,
+        "resting": resting,
+        "stale": stale,
+        "when": when,
         "compared_by": compared_by,
         "demos": demos,
         "precision": precision,
@@ -281,7 +289,8 @@ TEMPLATE = r"""<!doctype html>
       {% if last %}
       <span class="pill{% if last.status != 'ok' %} look{% endif %}">Last run {{ last.status }}</span>
       <span>{{ last.started_at[:16].replace('T', ' ') }} UTC</span>
-      <span>{{ last.retailers_ok }} of {{ last.retailers_total }} retailers read</span>
+      <span>{{ last.retailers_ok }} of {{ last.retailers_total }} retailers read{% if resting %} · {{ resting|length }} resting{% endif %}</span>
+      {% if stale %}<span class="pill look">Prices from {{ last_good.started_at[:16].replace('T', ' ') }} UTC</span>{% endif %}
       {% if last.run_url %}<a href="{{ last.run_url }}">run log</a>{% endif %}
       <span>{{ status.days_running }} day{{ "s" if status.days_running != 1 }} running · {{ status.runs_total }} run{{ "s" if status.runs_total != 1 }}</span>
       {% else %}
@@ -293,7 +302,7 @@ TEMPLATE = r"""<!doctype html>
       <div class="card kpi"><div class="label">Retailers</div><div class="value">{{ retailers|length }}</div><div class="note">US online stores, prices in USD</div></div>
       <div class="card kpi"><div class="label">Matching precision</div><div class="value">{% if comp.matching_precision and comp.matching_precision.value is not none %}{{ comp.matching_precision.value | share }}{% else %}–{% endif %}</div><div class="note">{% if comp.matching_precision and comp.matching_precision.pairs %}{{ comp.matching_precision.pairs }} pairs checked against barcodes{% elif held and held.cleared %}barcode matches only in this run; name matches return next run ({{ held.precision | share }} on {{ held.evaluated }} pairs){% elif held %}name matches held back: best {{ held.precision | share }} on {{ held.evaluated }} pairs, below 98%{% else %}barcode matches only until measured{% endif %}</div></div>
       <div class="card kpi"><div class="label">Average price gap</div><div class="value">{{ comp.avg_spread_pct | pct }}</div><div class="note">highest vs lowest in-stock price</div></div>
-      <div class="card kpi"><div class="label">Changes today</div><div class="value">{{ changes|length }}</div><div class="note">price moves, new lowest, stock</div></div>
+      <div class="card kpi"><div class="label">Changes {{ when }}</div><div class="value">{{ changes|length }}</div><div class="note">price moves, new lowest, stock</div></div>
     </div>
   </div>
 </section>
@@ -302,7 +311,8 @@ TEMPLATE = r"""<!doctype html>
   <div class="wrap">
     <div class="section-head">
       <div>
-        <h2 id="h-lowest">Where is each product cheapest today?</h2>
+        <h2 id="h-lowest">{% if stale %}Where was each product cheapest {{ when }}?{% else %}Where is each product cheapest today?{% endif %}</h2>
+        {% if stale %}<p><b>The last run ({{ last.started_at[:16].replace('T', ' ') }} UTC) was {{ last.status }}, so nothing new was published. These are the prices of the last good run, {{ last_good.started_at[:16].replace('T', ' ') }} UTC, not today's.</b></p>{% endif %}
         <p>Every product sold by at least two of the retailers, with each store's price. The lowest in-stock price is marked; the gap is the highest in-stock price over the lowest.</p>
       </div>
     </div>
@@ -374,7 +384,7 @@ TEMPLATE = r"""<!doctype html>
 
 <section class="band alt" aria-labelledby="h-changes">
   <div class="wrap">
-    <div class="section-head"><div><h2 id="h-changes">What changed today</h2><p>Price moves, a new lowest-price store, and products going out of or back in stock, on the compared products since the previous run.</p></div></div>
+    <div class="section-head"><div><h2 id="h-changes">What changed {{ when }}</h2><p>Price moves, a new lowest-price store, and products going out of or back in stock, on the compared products since the previous run.</p></div></div>
     <div class="card tablecard"><div class="scroll">
       <table class="stack">
         <thead><tr><th scope="col">Product</th><th scope="col">Change</th><th scope="col">Store</th><th scope="col" class="num">Before</th><th scope="col" class="num">Now</th></tr></thead>
@@ -388,7 +398,7 @@ TEMPLATE = r"""<!doctype html>
             <td class="num" data-label="Now">{% if c.event in ('price_up', 'price_down') %}${{ c.new_value }}{% elif c.event == 'new_lowest' %}–{% else %}{{ c.new_value }}{% endif %}</td>
           </tr>
         {% else %}
-          <tr><td colspan="5" class="empty">No changes on the compared products today.</td></tr>
+          <tr><td colspan="5" class="empty">No changes on the compared products {{ when }}.</td></tr>
         {% endfor %}
         </tbody>
       </table>
@@ -425,7 +435,7 @@ TEMPLATE = r"""<!doctype html>
         {% for r in retailers %}{% set rep = reports.get(r.id, {}) %}
           <tr>
             <td data-label=""><div class="prod">{{ r.alias }}</div></td>
-            <td data-label="Last run">{% if rep.status == 'ok' %}read completely{% elif rep %}not updated{% else %}–{% endif %}</td>
+            <td data-label="Last run">{% if r.id in resting %}resting until {{ resting[r.id].day }} {{ resting[r.id].strftime('%b') }}{% elif rep.status == 'ok' %}read completely{% elif rep %}not updated{% else %}–{% endif %}</td>
             <td class="num" data-label="Options read">{{ "{:,}".format(rep.variants or 0) }}</td>
             <td class="num" data-label="Compared">{{ compared_by[r.id] }}</td>
           </tr>
@@ -440,7 +450,7 @@ TEMPLATE = r"""<!doctype html>
   <div class="wrap">
     <div class="section-head"><div><h2 id="h-data">Download the data</h2></div></div>
     <div class="downloads">
-      <a class="card" href="data/comparison.csv"><b>comparison.csv</b>Today's comparison: one row per product, each store's price, stock and link, by store id.</a>
+      <a class="card" href="data/comparison.csv"><b>comparison.csv</b>{% if stale %}The last good run's comparison ({{ last_good.started_at[:10] }}){% else %}Today's comparison{% endif %}: one row per product, each store's price, stock and link, by store id.</a>
       <a class="card" href="https://github.com/{{ public.repo }}/releases/latest"><b>Monthly history (Parquet)</b>Every price and stock version of every offer, per month.</a>
       <a class="card" href="data/feed.json"><b>feed.json</b>Run status, data checks and the comparison totals.</a>
       <a class="card" href="https://github.com/{{ public.repo }}"><b>Source code</b>The whole pipeline, its tests and every run's evidence.</a>

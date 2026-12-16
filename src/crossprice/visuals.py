@@ -319,7 +319,8 @@ def collect(data: Path, retailers_path: Path) -> dict[str, Any]:
     )
     return {
         "vertical": vertical.replace("-", " "),
-        "retailers": last["retailers_total"],
+        # Every store in the comparison: the ones asked plus the resting ones (D-021).
+        "retailers": last["retailers_total"] + len(last.get("retailers_resting") or []),
         "retailers_ok": last["retailers_ok"],
         "offers": last["offers_observed"],
         "products_matched": comp["products_matched"],

@@ -25,7 +25,7 @@ import httpx
 
 from crossprice.gtin import normalize_gtin
 from crossprice.normalize import slim_product
-from crossprice.polite import RobotsDisallowed, StoreSession, StoreStopped
+from crossprice.polite import THROTTLED_STOP, RobotsDisallowed, StoreSession, StoreStopped
 from crossprice.retailers import Retailer
 from crossprice.screen import STORE_DROP_SHARE, is_excluded, screen_content
 from crossprice.witness import (
@@ -37,9 +37,9 @@ from crossprice.witness import (
 )
 
 PAGE_LIMIT = 250
-# Stops that only mean "not now, too many requests" (INC-007): in the probe phase they
-# end the probes, not the retailer.
-RATE_STOPS = ("retries exhausted: http 429", "run halted")
+# Stops that only mean "not now, too many requests" (INC-007, INC-008): in the probe
+# phase they end the probes, not the retailer.
+RATE_STOPS = ("retries exhausted: http 429", THROTTLED_STOP, "run halted")
 MAX_PAGES = 16
 # A retailer's .js prices may differ from its catalog for a product that changed
 # between the two requests; more than this share of compared variants is a mismatch.
@@ -245,7 +245,7 @@ async def fetch_probes(session: StoreSession, out: RetailerFetch, product_ids: l
     """Phase 2b for one retailer: GTIN probes and the witness check.
 
     Probes are extra reads of a catalog already read completely and proven to be in
-    US dollars. When they are refused for rate (a 429 that ran out of retries, or
+    US dollars. When they are refused for rate (a 429, retried or not, or
     the run halted on 429s), the probes stop and the catalog stays (INC-007); the
     probes not made are counted in ``probes_stopped``. Any other stop (a block,
     robots.txt) still fails the retailer."""

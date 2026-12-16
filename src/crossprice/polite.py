@@ -154,6 +154,8 @@ RUN_WIDE_HOSTS = 3
 # This many different stores in a row: the runner's IP is refused, the run halts.
 RUNNER_REFUSED_HOSTS = 5
 RUNNER_REFUSED_HALT = "run halted: the runner was refused"
+# The daily run does not retry a 429 (INC-008, D-021): the store stops for this run.
+THROTTLED_STOP = "throttled: http 429, not retried this run"
 
 
 @dataclass
@@ -181,6 +183,10 @@ class EdgeGuard:
     between, is the whole run paused and slowed as above; when
     ``RUNNER_REFUSED_HOSTS`` different stores do, the runner's IP is refused and the
     run halts. Recon and checks keep the run-wide rules above.
+
+    ``retry_429=False`` (the daily run, INC-008, D-021): a 429 means slow down, so the
+    store is not asked again in this run. It stops at once with ``THROTTLED_STOP``
+    and frees its read slot; the 429 still counts for the pause and halt rules.
     """
 
     interval_s: float = 2.0
@@ -192,6 +198,7 @@ class EdgeGuard:
     ease_after: int = 10
     max_consecutive_429: int = 8
     store_scoped: bool = False
+    retry_429: bool = True
     deadline: float | None = None
     sleep: Sleep = asyncio.sleep
     clock: Callable[[], float] = time.monotonic
@@ -340,6 +347,11 @@ class StoreSession:
             await self._wait_turn()
             if self.edge is not None:
                 await self.edge.wait_turn()
+                # A halt or the deadline may have come while this store waited: never
+                # send a request after it (INC-008).
+                self.edge.check_deadline()
+                if self.edge.halted_reason:
+                    raise self._stop(self.edge.halted_reason)
             self.requests_made += 1
             t = round(self.clock() - (self.edge.t0 if self.edge is not None else 0.0), 1)
             try:
@@ -367,6 +379,8 @@ class StoreSession:
                 wait = max(backoff, retry_after or 0.0)
                 if resp.status_code == 429 and self.edge is not None:
                     self.edge.throttled(wait, self.host)
+                    if not self.edge.retry_429:
+                        raise self._stop(THROTTLED_STOP)
             if attempt < self.config.max_attempts:
                 self.retries_made += 1
                 self.retry_causes.append(last_problem)

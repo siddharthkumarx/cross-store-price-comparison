@@ -75,6 +75,7 @@ from crossprice.outputs import (
 )
 from crossprice.polite import EdgeGuard, PoliteConfig, StoreSession, make_client
 from crossprice.precision import Evaluation, evaluate
+from crossprice.rest import resting, resting_report
 from crossprice.retailers import Retailer, load_retailers
 from crossprice.schedule import dispatch_slot
 
@@ -386,8 +387,12 @@ def process(
     run_at: datetime,
     started: float,
     edge: EdgeGuard | None = None,
+    rest: dict[str, datetime] | None = None,
 ) -> tuple[int, dict[str, Any]]:
-    """Validate, guard, match, compare, merge and write outputs."""
+    """Validate, guard, match, compare, merge and write outputs.
+
+    ``fetches`` holds the stores asked in this run; resting stores (``rest``, D-021)
+    were not asked, are not in it and are not counted in the share read."""
     data = cfg.data
     run_id = run_at.strftime("%Y%m%dT%H%M%SZ")
     by_id = {r.id: r for r in retailers}
@@ -500,8 +505,10 @@ def process(
         "status": status,
         "slot": cfg.slot,
         **_env_run_meta(),
+        # Counted on the stores asked: resting stores are listed apart (D-021).
         "retailers_total": len(fetches),
         "retailers_ok": len(fetches) - len(failed),
+        "retailers_resting": resting_report(rest or {}),
         "retailers_not_updated": [
             {"retailer_id": f.retailer_id, "status": f.status, "reason": f.reason} for f in failed
         ],
@@ -576,18 +583,21 @@ def run(cfg: RunConfig, now: datetime | None = None) -> int:
     aliases = load_aliases(cfg.aliases)
     thresholds = load_thresholds(cfg.data)
     try:
+        # A store that answered 429 in two runs in a row rests 7 days: no request (D-021).
+        rest = resting(read_runs(cfg.data), run_at)
+        asked = [r for r in retailers if r.id not in rest]
         edge = EdgeGuard(
             interval_s=cfg.edge_interval_s,
             jitter_s=cfg.edge_jitter_s,
             deadline=time.monotonic() + cfg.budget_s,
             sleep=cfg.sleep,
             store_scoped=True,
+            # A 429 means slow down: that store is not asked again this run (D-021).
+            retry_429=False,
         )
-        fetches = asyncio.run(
-            collect(retailers, cfg, edge, cache, aliases, thresholds, run_at.date())
-        )
+        fetches = asyncio.run(collect(asked, cfg, edge, cache, aliases, thresholds, run_at.date()))
         code, record = process(
-            cfg, retailers, fetches, cache, aliases, thresholds, run_at, started, edge
+            cfg, retailers, fetches, cache, aliases, thresholds, run_at, started, edge, rest
         )
     except Exception as exc:
         append_run(
@@ -609,7 +619,8 @@ def run(cfg: RunConfig, now: datetime | None = None) -> int:
     c = record["comparison"]
     print(
         f"status={record['status']} retailers_ok={record['retailers_ok']}/"
-        f"{record['retailers_total']} offers={record['offers_live']} "
+        f"{record['retailers_total']} resting={len(record['retailers_resting'])} "
+        f"offers={record['offers_live']} "
         f"matched={c['products_matched']} precision={c['matching_precision']['value']} "
         f"changes={record['changes_total']} requests={record['requests']} "
         f"duration_s={record['duration_s']}",
