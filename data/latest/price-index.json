@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T18:24:32Z",
+  "generated_at": "2026-12-17T14:38:38Z",
   "label": "Demo on public data",
   "retailers": [
     {
@@ -42,7 +42,7 @@
       "retailer_id": "ohlolly",
       "products_shared": 23,
       "index": 100.0,
-      "within_band": 13,
+      "within_band": 12,
       "by_brand": [
         {
           "brand": "Purito",
@@ -62,7 +62,7 @@
         {
           "brand": "Cosrx",
           "products": 1,
-          "index": 100.4
+          "index": 77.2
         },
         {
           "brand": "Etude",
@@ -156,6 +156,15 @@
       ],
       "below": [
         {
+          "product_key": "08809416470016",
+          "brand": "Cosrx",
+          "product": "Cosrx Advanced Snail 92 All In One Cream",
+          "price_usd": "16.90",
+          "market_median_usd": "21.90",
+          "difference_pct": -22.8,
+          "retailers": 2
+        },
+        {
           "product_key": "08809820693490",
           "brand": "Etude",
           "product": "Etude SoonJung pH 5.5 Relief Toner",
@@ -206,7 +215,7 @@
       "retailer_id": "soko-glam",
       "products_shared": 23,
       "index": 100.0,
-      "within_band": 13,
+      "within_band": 12,
       "by_brand": [
         {
           "brand": "Purito",
@@ -226,7 +235,7 @@
         {
           "brand": "Cosrx",
           "products": 1,
-          "index": 99.6
+          "index": 129.6
         },
         {
           "brand": "Etude",
@@ -245,6 +254,15 @@
         }
       ],
       "above": [
+        {
+          "product_key": "08809416470016",
+          "brand": "Cosrx",
+          "product": "Cosrx Advanced Snail 92 All In One Cream",
+          "price_usd": "21.90",
+          "market_median_usd": "16.90",
+          "difference_pct": 29.6,
+          "retailers": 2
+        },
         {
           "product_key": "08809820693490",
           "brand": "Etude",

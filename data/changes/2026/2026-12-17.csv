@@ -1,0 +1,4 @@
+observed_at,product_key,brand,product,event,retailer_id,old_value,new_value,change_pct
+2026-12-17T14:38:38Z,08809416470016,Cosrx,Cosrx Advanced Snail 92 All In One Cream,price_down,ohlolly,21.99,16.90,-23.1
+2026-12-17T14:38:38Z,08809416470016,Cosrx,Cosrx Advanced Snail 92 All In One Cream,new_lowest,ohlolly,soko-glam,ohlolly,
+2026-12-17T14:38:38Z,08809416470085,Cosrx,Cosrx Centella Water Alcohol-Free Toner,price_down,ohlolly,14.99,11.05,-26.3

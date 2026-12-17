@@ -1,9 +1,9 @@
 {
-  "measured_at": "2026-12-16T18:24:32Z",
-  "run_id": "20261216T182432Z",
+  "measured_at": "2026-12-17T14:38:38Z",
+  "run_id": "20261217T143838Z",
   "gtin_pairs": 46,
   "offers_with_gtin": 470,
-  "offers": 2579,
+  "offers": 2571,
   "tiers": {
     "mpn": {
       "tier": "mpn",
@@ -66,11 +66,11 @@
     },
     "fuzzy": {
       "tier": "fuzzy",
-      "threshold_used": 0.8534,
-      "evaluated": 34,
-      "true_matches": 30,
-      "false_matches": 4,
-      "precision": 0.8824,
+      "threshold_used": null,
+      "evaluated": 0,
+      "true_matches": 0,
+      "false_matches": 0,
+      "precision": null,
       "next_threshold": null,
       "curve": [
         {
@@ -99,35 +99,35 @@
         },
         {
           "threshold": 0.85,
-          "evaluated": 34,
-          "true": 30,
-          "precision": 0.8824
+          "evaluated": 33,
+          "true": 29,
+          "precision": 0.8788
         },
         {
           "threshold": 0.9,
-          "evaluated": 33,
-          "true": 30,
-          "precision": 0.9091
+          "evaluated": 32,
+          "true": 29,
+          "precision": 0.9062
         },
         {
           "threshold": 0.95,
-          "evaluated": 31,
-          "true": 29,
-          "precision": 0.9355
+          "evaluated": 30,
+          "true": 28,
+          "precision": 0.9333
         },
         {
           "threshold": 1.0,
-          "evaluated": 31,
-          "true": 29,
-          "precision": 0.9355
+          "evaluated": 30,
+          "true": 28,
+          "precision": 0.9333
         }
       ]
     }
   },
-  "combined_evaluated": 34,
-  "combined_true": 30,
-  "combined_precision": 0.8824,
-  "combined_recall": 0.6522,
+  "combined_evaluated": 0,
+  "combined_true": 0,
+  "combined_precision": null,
+  "combined_recall": 0.0,
   "next_thresholds": {
     "mpn": null,
     "fuzzy": null

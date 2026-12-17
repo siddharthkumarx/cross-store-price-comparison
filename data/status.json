@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-16T18:32:10Z",
+  "generated_at": "2026-12-17T14:45:26Z",
   "first_run": "2026-11-21T02:45:59Z",
-  "days_running": 26,
-  "runs_total": 28,
-  "runs_good": 25,
+  "days_running": 27,
+  "runs_total": 29,
+  "runs_good": 26,
   "runs_held": 2,
   "missed_runs": 4,
   "missed_slots": [
@@ -14,7 +14,7 @@
   ],
   "schedule": {
     "on_time_window_h": 2,
-    "delivered": 21,
+    "delivered": 22,
     "on_time_since": null,
     "since": {
       "slots": 0,
@@ -24,15 +24,14 @@
       "missed": 0
     },
     "on_time_pct": null,
-    "note": "So far GitHub started the scheduled run 1-15 h late; 21 of 26 due runs were still delivered (INC-003).",
-    "slots": 26,
+    "note": "So far GitHub started the scheduled run 1-15 h late; 22 of 27 due runs were still delivered (INC-003).",
+    "slots": 27,
     "on_time": 3,
-    "late": 18,
+    "late": 19,
     "held": 1,
     "missed": 4,
     "pending": 0,
     "late_slots": [
-      "2026-11-29T07:43:00Z",
       "2026-11-30T07:43:00Z",
       "2026-12-04T07:43:00Z",
       "2026-12-05T07:43:00Z",
@@ -41,7 +40,8 @@
       "2026-12-08T07:43:00Z",
       "2026-12-09T07:43:00Z",
       "2026-12-13T07:43:00Z",
-      "2026-12-16T07:43:00Z"
+      "2026-12-16T07:43:00Z",
+      "2026-12-17T07:43:00Z"
     ],
     "missed_slots": [
       "2026-12-01T07:43:00Z",
@@ -51,10 +51,10 @@
     ]
   },
   "last_run": {
-    "run_id": "20261216T182432Z",
-    "started_at": "2026-12-16T18:24:32Z",
+    "run_id": "20261217T143838Z",
+    "started_at": "2026-12-17T14:38:38Z",
     "status": "partial",
-    "duration_s": 457.8,
+    "duration_s": 407.1,
     "retailers_ok": 5,
     "retailers_total": 6,
     "retailers_resting": [
@@ -84,20 +84,20 @@
         "until": "2026-12-19T00:51:05Z"
       }
     ],
-    "offers": 17334,
+    "offers": 17326,
     "hold_reasons": [],
-    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/49871312978"
+    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/50078004065"
   },
-  "products_matched": 49,
+  "products_matched": 46,
   "matching_precision": {
     "gtin_pairs": 46,
-    "measured_at": "2026-12-16T18:24:32Z",
-    "pairs": 34,
-    "recall": 0.6522,
+    "measured_at": "2026-12-17T14:38:38Z",
+    "pairs": 0,
+    "recall": 0.0,
     "thresholds": {
-      "fuzzy": 0.8534,
+      "fuzzy": null,
       "mpn": null
     },
-    "value": 0.8824
+    "value": null
   }
 }
