@@ -1,0 +1,3 @@
+observed_at,product_key,brand,product,event,retailer_id,old_value,new_value,change_pct
+2026-12-18T14:26:06Z,08809563103652,Purito,Purito Mighty Bamboo Panthenol Cleanser,out_of_stock,soko-glam,yes,no,
+2026-12-18T14:26:06Z,08809563103652,Purito,Purito Mighty Bamboo Panthenol Cleanser,new_lowest,ohlolly,soko-glam,ohlolly,

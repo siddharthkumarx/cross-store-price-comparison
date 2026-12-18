@@ -1,9 +1,9 @@
 {
-  "measured_at": "2026-12-17T14:38:38Z",
-  "run_id": "20261217T143838Z",
+  "measured_at": "2026-12-18T14:26:06Z",
+  "run_id": "20261218T142606Z",
   "gtin_pairs": 46,
   "offers_with_gtin": 470,
-  "offers": 2571,
+  "offers": 2572,
   "tiers": {
     "mpn": {
       "tier": "mpn",

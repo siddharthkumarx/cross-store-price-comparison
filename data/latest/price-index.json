@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-17T14:38:38Z",
+  "generated_at": "2026-12-18T14:26:06Z",
   "label": "Demo on public data",
   "retailers": [
     {
@@ -40,13 +40,13 @@
     },
     {
       "retailer_id": "ohlolly",
-      "products_shared": 23,
+      "products_shared": 22,
       "index": 100.0,
       "within_band": 12,
       "by_brand": [
         {
           "brand": "Purito",
-          "products": 9,
+          "products": 8,
           "index": 100.0
         },
         {
@@ -143,15 +143,6 @@
           "market_median_usd": "19.50",
           "difference_pct": 7.7,
           "retailers": 2
-        },
-        {
-          "product_key": "08809563103652",
-          "brand": "Purito",
-          "product": "Purito Mighty Bamboo Panthenol Cleanser",
-          "price_usd": "15.00",
-          "market_median_usd": "14.00",
-          "difference_pct": 7.1,
-          "retailers": 2
         }
       ],
       "below": [
@@ -213,13 +204,13 @@
     },
     {
       "retailer_id": "soko-glam",
-      "products_shared": 23,
+      "products_shared": 22,
       "index": 100.0,
       "within_band": 12,
       "by_brand": [
         {
           "brand": "Purito",
-          "products": 9,
+          "products": 8,
           "index": 100.0
         },
         {
@@ -344,15 +335,6 @@
           "price_usd": "19.50",
           "market_median_usd": "21.00",
           "difference_pct": -7.1,
-          "retailers": 2
-        },
-        {
-          "product_key": "08809563103652",
-          "brand": "Purito",
-          "product": "Purito Mighty Bamboo Panthenol Cleanser",
-          "price_usd": "14.00",
-          "market_median_usd": "15.00",
-          "difference_pct": -6.7,
           "retailers": 2
         }
       ]
