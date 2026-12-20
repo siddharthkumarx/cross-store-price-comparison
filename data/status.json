@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-19T13:44:34Z",
+  "generated_at": "2026-12-20T13:52:09Z",
   "first_run": "2026-11-21T02:45:59Z",
-  "days_running": 29,
-  "runs_total": 31,
-  "runs_good": 28,
+  "days_running": 30,
+  "runs_total": 32,
+  "runs_good": 29,
   "runs_held": 2,
   "missed_runs": 4,
   "missed_slots": [
@@ -14,7 +14,7 @@
   ],
   "schedule": {
     "on_time_window_h": 2,
-    "delivered": 24,
+    "delivered": 25,
     "on_time_since": null,
     "since": {
       "slots": 0,
@@ -24,15 +24,14 @@
       "missed": 0
     },
     "on_time_pct": null,
-    "note": "So far GitHub started the scheduled run 1-15 h late; 24 of 29 due runs were still delivered (INC-003).",
-    "slots": 29,
+    "note": "So far GitHub started the scheduled run 1-15 h late; 25 of 30 due runs were still delivered (INC-003).",
+    "slots": 30,
     "on_time": 3,
-    "late": 21,
+    "late": 22,
     "held": 1,
     "missed": 4,
     "pending": 0,
     "late_slots": [
-      "2026-12-05T07:43:00Z",
       "2026-12-06T07:43:00Z",
       "2026-12-07T07:43:00Z",
       "2026-12-08T07:43:00Z",
@@ -41,7 +40,8 @@
       "2026-12-16T07:43:00Z",
       "2026-12-17T07:43:00Z",
       "2026-12-18T07:43:00Z",
-      "2026-12-19T07:43:00Z"
+      "2026-12-19T07:43:00Z",
+      "2026-12-20T07:43:00Z"
     ],
     "missed_slots": [
       "2026-12-01T07:43:00Z",
@@ -51,11 +51,11 @@
     ]
   },
   "last_run": {
-    "run_id": "20261219T133644Z",
-    "started_at": "2026-12-19T13:36:44Z",
+    "run_id": "20261220T134824Z",
+    "started_at": "2026-12-20T13:48:24Z",
     "status": "partial",
-    "duration_s": 469.8,
-    "retailers_ok": 5,
+    "duration_s": 225.1,
+    "retailers_ok": 2,
     "retailers_total": 9,
     "retailers_resting": [
       {
@@ -71,14 +71,14 @@
     ],
     "offers": 17327,
     "hold_reasons": [],
-    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/50493904042"
+    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/50633304927"
   },
-  "products_matched": 46,
+  "products_matched": 0,
   "matching_precision": {
-    "gtin_pairs": 46,
-    "measured_at": "2026-12-19T13:36:44Z",
+    "gtin_pairs": 0,
+    "measured_at": "2026-12-20T13:48:24Z",
     "pairs": 0,
-    "recall": 0.0,
+    "recall": null,
     "thresholds": {
       "fuzzy": null,
       "mpn": null
