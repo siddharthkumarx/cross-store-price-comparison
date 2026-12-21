@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T13:48:24Z",
+  "generated_at": "2026-12-21T17:14:21Z",
   "label": "Demo on public data",
   "retailers": [
     {
@@ -40,12 +40,140 @@
     },
     {
       "retailer_id": "ohlolly",
-      "products_shared": 0,
-      "index": null,
-      "within_band": 0,
-      "by_brand": [],
-      "above": [],
-      "below": []
+      "products_shared": 22,
+      "index": 100.0,
+      "within_band": 12,
+      "by_brand": [
+        {
+          "brand": "Purito",
+          "products": 8,
+          "index": 100.0
+        },
+        {
+          "brand": "haruharu wonder",
+          "products": 7,
+          "index": 100.0
+        },
+        {
+          "brand": "Melixir",
+          "products": 3,
+          "index": 128.0
+        },
+        {
+          "brand": "Cosrx",
+          "products": 1,
+          "index": 77.2
+        },
+        {
+          "brand": "Etude",
+          "products": 1,
+          "index": 84.1
+        },
+        {
+          "brand": "Isntree",
+          "products": 1,
+          "index": 100.0
+        },
+        {
+          "brand": "shaishaishai",
+          "products": 1,
+          "index": 112.5
+        }
+      ],
+      "above": [
+        {
+          "product_key": "08809532221523",
+          "brand": "haruharu wonder",
+          "product": "haruharu wonder Black Rice Bakuchiol Eye Cream",
+          "price_usd": "22.00",
+          "market_median_usd": "17.00",
+          "difference_pct": 29.4,
+          "retailers": 2
+        },
+        {
+          "product_key": "08809532221462",
+          "brand": "haruharu wonder",
+          "product": "haruharu wonder Black Rice Hyaluronic Toner for Sensitive Skin",
+          "price_usd": "22.00",
+          "market_median_usd": "17.00",
+          "difference_pct": 29.4,
+          "retailers": 2
+        },
+        {
+          "product_key": "08809751071237",
+          "brand": "Melixir",
+          "product": "Melixir Mandarin Morning Face Cleanser",
+          "price_usd": "32.00",
+          "market_median_usd": "25.00",
+          "difference_pct": 28.0,
+          "retailers": 2
+        },
+        {
+          "product_key": "08809751071244",
+          "brand": "Melixir",
+          "product": "Melixir Mandarin Vitamin C5 Dark Spot Serum",
+          "price_usd": "32.00",
+          "market_median_usd": "25.00",
+          "difference_pct": 28.0,
+          "retailers": 2
+        },
+        {
+          "product_key": "08809532221349",
+          "brand": "haruharu wonder",
+          "product": "haruharu wonder Black Rice Moisture Cleansing Oil",
+          "price_usd": "25.00",
+          "market_median_usd": "22.00",
+          "difference_pct": 13.6,
+          "retailers": 2
+        },
+        {
+          "product_key": "08809850070117",
+          "brand": "shaishaishai",
+          "product": "shaishaishai Liposome Repair Milky Cream - 50 ml / 1.69 fl oz",
+          "price_usd": "31.50",
+          "market_median_usd": "28.00",
+          "difference_pct": 12.5,
+          "retailers": 2
+        },
+        {
+          "product_key": "08809563101054",
+          "brand": "Purito",
+          "product": "Purito Oat-in Calming Gel Cream",
+          "price_usd": "21.00",
+          "market_median_usd": "19.50",
+          "difference_pct": 7.7,
+          "retailers": 2
+        }
+      ],
+      "below": [
+        {
+          "product_key": "08809416470016",
+          "brand": "Cosrx",
+          "product": "Cosrx Advanced Snail 92 All In One Cream",
+          "price_usd": "16.90",
+          "market_median_usd": "21.90",
+          "difference_pct": -22.8,
+          "retailers": 2
+        },
+        {
+          "product_key": "08809820693490",
+          "brand": "Etude",
+          "product": "Etude SoonJung pH 5.5 Relief Toner",
+          "price_usd": "26.99",
+          "market_median_usd": "32.10",
+          "difference_pct": -15.9,
+          "retailers": 2
+        },
+        {
+          "product_key": "08809532222186",
+          "brand": "haruharu wonder",
+          "product": "haruharu wonder Black Rice Night Knight Retinol Serum",
+          "price_usd": "22.00",
+          "market_median_usd": "26.00",
+          "difference_pct": -15.4,
+          "retailers": 2
+        }
+      ]
     },
     {
       "retailer_id": "onda-beauty",
@@ -76,12 +204,140 @@
     },
     {
       "retailer_id": "soko-glam",
-      "products_shared": 0,
-      "index": null,
-      "within_band": 0,
-      "by_brand": [],
-      "above": [],
-      "below": []
+      "products_shared": 22,
+      "index": 100.0,
+      "within_band": 12,
+      "by_brand": [
+        {
+          "brand": "Purito",
+          "products": 8,
+          "index": 100.0
+        },
+        {
+          "brand": "haruharu wonder",
+          "products": 7,
+          "index": 100.0
+        },
+        {
+          "brand": "Melixir",
+          "products": 3,
+          "index": 78.1
+        },
+        {
+          "brand": "Cosrx",
+          "products": 1,
+          "index": 129.6
+        },
+        {
+          "brand": "Etude",
+          "products": 1,
+          "index": 118.9
+        },
+        {
+          "brand": "Isntree",
+          "products": 1,
+          "index": 100.0
+        },
+        {
+          "brand": "shaishaishai",
+          "products": 1,
+          "index": 88.9
+        }
+      ],
+      "above": [
+        {
+          "product_key": "08809416470016",
+          "brand": "Cosrx",
+          "product": "Cosrx Advanced Snail 92 All In One Cream",
+          "price_usd": "21.90",
+          "market_median_usd": "16.90",
+          "difference_pct": 29.6,
+          "retailers": 2
+        },
+        {
+          "product_key": "08809820693490",
+          "brand": "Etude",
+          "product": "Etude SoonJung pH 5.5 Relief Toner",
+          "price_usd": "32.10",
+          "market_median_usd": "26.99",
+          "difference_pct": 18.9,
+          "retailers": 2
+        },
+        {
+          "product_key": "08809532222186",
+          "brand": "haruharu wonder",
+          "product": "haruharu wonder Black Rice Night Knight Retinol Serum",
+          "price_usd": "26.00",
+          "market_median_usd": "22.00",
+          "difference_pct": 18.2,
+          "retailers": 2
+        }
+      ],
+      "below": [
+        {
+          "product_key": "08809532221523",
+          "brand": "haruharu wonder",
+          "product": "haruharu wonder Black Rice Bakuchiol Eye Cream",
+          "price_usd": "17.00",
+          "market_median_usd": "22.00",
+          "difference_pct": -22.7,
+          "retailers": 2
+        },
+        {
+          "product_key": "08809532221462",
+          "brand": "haruharu wonder",
+          "product": "haruharu wonder Black Rice Hyaluronic Toner for Sensitive Skin",
+          "price_usd": "17.00",
+          "market_median_usd": "22.00",
+          "difference_pct": -22.7,
+          "retailers": 2
+        },
+        {
+          "product_key": "08809751071237",
+          "brand": "Melixir",
+          "product": "Melixir Mandarin Morning Face Cleanser",
+          "price_usd": "25.00",
+          "market_median_usd": "32.00",
+          "difference_pct": -21.9,
+          "retailers": 2
+        },
+        {
+          "product_key": "08809751071244",
+          "brand": "Melixir",
+          "product": "Melixir Mandarin Vitamin C5 Dark Spot Serum",
+          "price_usd": "25.00",
+          "market_median_usd": "32.00",
+          "difference_pct": -21.9,
+          "retailers": 2
+        },
+        {
+          "product_key": "08809532221349",
+          "brand": "haruharu wonder",
+          "product": "haruharu wonder Black Rice Moisture Cleansing Oil",
+          "price_usd": "22.00",
+          "market_median_usd": "25.00",
+          "difference_pct": -12.0,
+          "retailers": 2
+        },
+        {
+          "product_key": "08809850070117",
+          "brand": "shaishaishai",
+          "product": "shaishaishai Liposome Repair Milky Cream - 50 ml / 1.69 fl oz",
+          "price_usd": "28.00",
+          "market_median_usd": "31.50",
+          "difference_pct": -11.1,
+          "retailers": 2
+        },
+        {
+          "product_key": "08809563101054",
+          "brand": "Purito",
+          "product": "Purito Oat-in Calming Gel Cream",
+          "price_usd": "19.50",
+          "market_median_usd": "21.00",
+          "difference_pct": -7.1,
+          "retailers": 2
+        }
+      ]
     },
     {
       "retailer_id": "the-choosy-chick",
