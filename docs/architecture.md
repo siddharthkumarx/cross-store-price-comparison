@@ -39,6 +39,8 @@ GTINs, matching across retailers, and a measured matching precision.
 | `guard.py` | Batch guard: holds a run that looks broken. | F1 |
 | `gtincache.py` | The GTIN cache: one `.js` read per product, refreshed weekly. | new |
 | `match.py` | The three matchers, confidence scores, product groups. | new |
+| `identity.py` | The name check: do two names state the same product, another one, or too little to tell (D-022). | new |
+| `checksheet.py`, `passbar.py` | The sheet of pairs a person reads, and the pass bar computed from it. | new |
 | `precision.py` | Blind evaluation of the matchers against GTIN-verified pairs; manual-check sample. | new |
 | `compare.py` | Lowest price, spread, per-retailer columns; the "your price vs competitors" index. | new |
 | `history.py` | DuckDB SCD2 merge of offers, snapshot CSV, monthly Parquet. | F1 |
@@ -106,9 +108,15 @@ comparison is a set of offers, at most one per retailer, that are the same item.
 
 | tier | rule | confidence |
 |---|---|---|
-| 1 GTIN | equal GTIN-14 (D-008) | exact: 1.00 |
+| 1 GTIN | equal GTIN-14 (D-008) | 1.00 |
 | 2 MPN/SKU | same normalised brand and same normalised SKU, where the SKU looks like a manufacturer part number (D-009) | scored |
 | 3 fuzzy | same normalised brand; model tokens and variant options compared; score from token overlap, number tokens, option agreement and price ratio | scored |
+
+Every pair of every tier then passes the **name check** (`identity.py`, D-022): names that
+state different products hold it as `conflict`, a size only one store states as `size not
+stated`. Held barcode pairs go to `data/latest/held.csv` and are never compared; a held
+tier-2 or tier-3 pair is not a match at all. A product of three or more stores needs every
+pair in it to agree.
 
 A tier-2 or tier-3 pair is **high confidence** only when its score is at or above
 the threshold that reached the precision target in the latest blind evaluation
@@ -158,6 +166,8 @@ timestamps). Each month's versions go to the release asset
 | file | content |
 |---|---|
 | `data/latest/comparison.csv` | one row per matched product: product, brand, GTIN, per retailer price / stock / link, lowest price, lowest retailer(s), spread % |
+| `data/latest/held.csv` | barcode pairs that are not compared (D-022): status, reason, both product names, stores by alias; no price |
+| `data/precision/checked.json` | the pass bar's counts from the filled check sheet, for each matcher; no name |
 | `data/latest/possible_matches.csv` | candidate pairs below the confidence bar (never compared) |
 | `data/latest/offers.csv` | the open SCD2 versions (state) |
 | `data/changes/YYYY/YYYY-MM-DD.csv` | price moves on matched offers, new lowest retailer, stock-outs and returns |

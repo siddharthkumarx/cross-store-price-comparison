@@ -1,8 +1,12 @@
 # Matching precision
 
 How this project measures whether two stores' listings it compares are really the
-same item, and how anyone can reproduce the number. Decision: D-011 in
+same item, and how anyone can reproduce the number. Decisions: D-011 and D-022 in
 [decisions.md](decisions.md).
+
+**Where it stands (22 Dec 2026):** no matcher has passed [the bar](#the-pass-bar) yet.
+Until all three have, no page, README or badge here says that our matches are proven or
+checked. A test in CI (`tests/test_match_claims.py`) holds us to that.
 
 ## Why it matters
 
@@ -15,18 +19,71 @@ that can be wrong are measured every day.
 
 | tier | how a pair is found | can it be wrong? |
 |---|---|---|
-| 1 barcode | the same GTIN barcode (normalised to GTIN-14, check digit verified, store-internal ranges rejected) at both stores | only if a store publishes a wrong barcode; treated as ground truth |
+| 1 barcode | the same GTIN barcode (normalised to GTIN-14, check digit verified, store-internal ranges rejected) at both stores | yes: stores do publish wrong barcodes. Strong evidence, not the truth, so the names are read too (next section) |
 | 2 part number | same brand and the same manufacturer part number (the store SKU, when it looks like one and is unique within the store) | yes, measured |
 | 3 name | same brand; model words, model numbers, sizes and options compared, with a price sanity check; a score from 0 to 1 | yes, measured |
 
 Code: [`src/crossprice/match.py`](../src/crossprice/match.py).
+
+## The name check
+
+A check of the live pages on 17 Dec 2026 read all 46 products compared that day, all
+matched by barcode. 39 were the same product, 6 could not be decided and 1 was wrong:
+two stores publish one barcode for a "Milky Cream" and an "Intensive Cream". In the 6
+unsure ones, one store states a size and the other states none. All 92 prices and all 92
+stock flags were right. So the barcode finds the pair, and the two names then have to
+agree ([`src/crossprice/identity.py`](../src/crossprice/identity.py)):
+
+| verdict | when | what happens |
+|---|---|---|
+| same | the names state the same product | compared |
+| conflict | they state another product type, strength, size, pack, shade, model or condition | never compared |
+| size not stated | everything else agrees, but only one store states a size or a count | shown apart, never with a price gap |
+
+- Words that only one store adds and that do not name a product ("hydrating",
+  "wireless", "new") are no conflict when the barcode agrees. For the part-number and
+  name matchers any other word is one, because there the names carry more of the proof.
+- A word that some store uses to tell two products of the same brand apart is a conflict
+  even under one barcode, whatever the word is.
+- Every held pair is in [`data/latest/held.csv`](../data/latest/held.csv) from the first
+  run after 22 Dec 2026, with the reason, and the run record counts them.
+- A held pair is no truth for the blind test below: it counts neither for nor against
+  a matcher.
+- The check is tested on 57 pairs of real names
+  ([`tests/fixtures/name-check.csv`](../tests/fixtures/name-check.csv)): the 7 cases of
+  17 Dec, 40 more made to break it, and 10 that must stay compared.
+
+**What it costs:** it also holds pairs that are right. Of the 46 products, 37 stay, 7
+become "size not stated" and 2 a conflict. The live check had called 2 of those 9 the
+same product. We take that trade: a missing product is better than a false price gap.
+
+**The last 7 published runs, replayed** (`python scripts/replay_name_check.py`, no
+request):
+
+| run | compared | stay | conflict | size not stated |
+|---|---:|---:|---:|---:|
+| 2026-12-13 | 575 | 482 | 42 | 51 |
+| 2026-12-16 | 49 | 40 | 2 | 7 |
+| 2026-12-17 | 46 | 37 | 2 | 7 |
+| 2026-12-18 | 46 | 37 | 2 | 7 |
+| 2026-12-19 | 46 | 37 | 2 | 7 |
+| 2026-12-20 | 0 | 0 | 0 | 0 |
+| 2026-12-21 | 46 | 37 | 2 | 7 |
+
+On 13 Dec ten stores were compared; since 16 Dec it has been four, while the others rest.
+On 20 Dec too few stores were read to compare anything.
+
+**What it cannot see:** two listings under one wrong barcode whose names say the same, or
+too little. If neither store states a size, or only one states the shade, the pair is
+compared.
 
 ## The blind test, every run
 
 1. Tiers 2 and 3 never read barcodes. They propose pairs from names, SKUs and
    options only.
 2. Every proposed pair in which **both** stores publish a barcode is a test case:
-   equal barcodes mean the pair is right, different barcodes mean it is wrong.
+   equal barcodes mean the pair is right, different barcodes mean it is wrong. Pairs
+   held by the name check are left out.
 3. **Precision** = right pairs / test cases, at the score threshold in use.
    **Recall** = barcode pairs the blind matchers also found / all barcode pairs.
 4. A tier is used for the comparison only above the lowest score at which its
@@ -34,6 +91,9 @@ Code: [`src/crossprice/match.py`](../src/crossprice/match.py).
    on one run and applied on the next, so the published precision is always
    measured on data the threshold was not fitted to.
 5. Until a tier reaches that bar, only barcode pairs are compared.
+
+This is a daily switch, not proof: it measures one matcher against another. Whether we
+may say "matches checked" is decided only by the pass bar.
 
 The numbers of every run, with their counts and the date, are committed in
 [`data/precision/`](../data/precision/) (`latest.json` and one file per day). Code:
@@ -43,8 +103,8 @@ feed the dashboard and the `matching_precision` block of `data/public/feed.json`
 ## What the blind test cannot see
 
 Test cases need barcodes at both stores, so the pairs where one store publishes no
-barcode (exactly the pairs tiers 2 and 3 add) are not covered by it. The manual
-check below covers them.
+barcode (exactly the pairs tiers 2 and 3 add) are not covered by it. The check
+sheet below covers them.
 
 Different barcodes do not always mean different items. In the first daily run
 (2026-11-21) the name matcher paired 184 products that carry a barcode at both
@@ -57,7 +117,43 @@ refill against the "Nomad" listing, and one eye cream at two prices under two
 barcodes of the same brand. The blind test counts all 8 as wrong, so the
 published precision is a lower bound.
 
-## Manual check
+## The pass bar
+
+A person reads pairs from a check sheet and writes "same", "not the same" or "unsure".
+Each of the three matchers passes on its own when, among the pairs it calls the same:
+
+1. at least **200** pairs were read;
+2. at least **98 %** of them are the same product, with "unsure" counted as wrong;
+3. the lower end of the 95 % interval (Clopper-Pearson, two-sided) is at least **95 %**.
+
+| pairs read | wrong or unsure, at most |
+|---:|---:|
+| 200 | 3 |
+| 250 | 5 |
+| 300 | 6 |
+| 500 | 10 |
+
+- **The sheet** (`python -m crossprice.checksheet`) holds every pair the matchers call the
+  same and as many close calls: the refused pairs that came nearest. The order is random
+  but fixed: the same data gives the same order. Only pairs up to the first one left
+  blank count, so nobody can skip a hard one.
+- **The close calls** do not count for the bar. They show how many true matches we miss.
+- **The result** (`python -m crossprice.passbar SHEET.csv --out data/precision/checked.json`)
+  is computed from the filled sheet. The sheet itself names stores and links, so it stays
+  in the owner's private repository; only the counts are published in
+  [`data/precision/checked.json`](../data/precision/checked.json). The README, the data
+  card and the dashboard read their status line from that file.
+- **After a change** to the rules of a matcher, its sheet is drawn and read again.
+
+**First sheet, 22 Dec 2026:** drawn from data already read, without a new request. It
+has more than 200 proposed pairs for the barcode and the name matcher and 197 for the
+part-number matcher, so that one cannot pass on this sheet. What is missing is
+multi-brand shops that publish the manufacturer's part number. Read so far: 0.
+
+## Manual check of 21 Nov 2026
+
+This earlier check read names and prices only and predates the name check. It does not
+count for the pass bar.
 
 A stable random sample of 100 compared pairs that are not barcode-verified (filled
 up with barcode pairs if fewer exist) is checked by reading both stores' product

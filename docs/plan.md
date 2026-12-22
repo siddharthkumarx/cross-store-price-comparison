@@ -50,3 +50,12 @@ Numbered build items. Status: `done`, `in progress`, `next`, `later`.
     `docs/repo-settings.md`, `CITATION.cff`, dataset card.
 21. `done` On-time trigger with a fixed body: `slot: auto` (D-019); cron-job.org
     settings in `docs/maintainers.md`, "On-time trigger".
+
+## Phase D - matches we can prove
+
+22. `done` Name check on every pair, `held.csv`, the check sheet and the pass bar
+    (D-022, 2026-12-22).
+23. `open` A person reads the check sheet; `data/precision/checked.json` is written from it.
+    Until all three matchers pass, no claim about the matches.
+24. `open` The second category: [second-category.md](second-category.md). Starts with the
+    owner's choice and terms check.

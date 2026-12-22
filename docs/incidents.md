@@ -241,3 +241,21 @@ are in [its incident log](https://github.com/siddharthkumarx/ecommerce-price-mon
 - **Detection:** the `throttled: http 429` reason and `retries` in the run record,
   `retailers_resting` in the run record and `status.json`, the "resting" count on the
   dashboard and in the run-alert issue.
+
+## INC-009 - Two different creams compared because two stores publish one barcode (found 2026-12-17)
+
+- **What happened:** a check of the live pages of all 46 compared products found one pair
+  that is not the same product: a "Milky Cream" and an "Intensive Cream" of one brand,
+  with a price gap between them. In 6 more pairs one store states a size and the other
+  states none, so nobody can tell whether the gap is real.
+- **Cause:** the barcode was treated as the truth. Two stores publish the same one for the
+  two creams, and nothing read the names of a barcode pair.
+- **Fix (D-022):** the names of every pair are now read against each other. Different
+  products are held as a conflict and never compared; a size stated by one store only is
+  shown apart, without a price gap. The replay of the last 7 published runs is in
+  `docs/precision.md`.
+- **Tests:** the 7 cases, 40 more made to break the check and 10 pairs that must stay
+  compared, in `tests/fixtures/name-check.csv`.
+- **Detection:** `data/latest/held.csv` lists every held pair with its reason, and the run
+  record counts them. What the check cannot see is left to a person: see the pass bar in
+  `docs/precision.md`.

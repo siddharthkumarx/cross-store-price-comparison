@@ -384,18 +384,22 @@ def test_barcode_pairs_with_other_names_are_listed_apart_without_a_price(
 
 
 def test_a_held_pair_is_still_probed_as_a_compared_one() -> None:
-    """The daily read does not change with the name check (D-022)."""
+    """The daily read does not change with the name check (D-022): a stale barcode of a
+    held pair is refreshed before older ones, as when the pair was compared."""
     from crossprice.gtincache import GtinCache
     from crossprice.match import Thresholds
     from crossprice.run import probe_plan
     from tests.test_match import row
 
-    day = T0.date()
+    g, day = "04006381333931", T0.date()
+    cache = GtinCache()
+    for store, pid, gtin, age in (("a", 1, g, 8), ("a", 4, G3, 30), ("b", 2, g, 8)):
+        cache.update(store, pid, {pid * 10: gtin}, "js", day - timedelta(days=age))
     plans = []
     for other in ("Repair Milky Cream", "Repair Intensive Cream"):
         rows = {
-            "a": [row("a", 10, "Repair Milky Cream", gtin14="04006381333931")],
-            "b": [row("b", 20, other, gtin14="04006381333931"), row("b", 30, "Hand Soap")],
+            "a": [row("a", 10, "Repair Milky Cream", gtin14=g), row("a", 40, "Hand Soap")],
+            "b": [row("b", 20, other, gtin14=g)],
         }
-        plans.append(probe_plan(rows, {}, Thresholds(), GtinCache({}), day, 2))
-    assert plans[0] == plans[1]
+        plans.append(probe_plan(rows, {}, Thresholds(), cache, day, 1))
+    assert plans == [{"a": [1], "b": [2]}] * 2

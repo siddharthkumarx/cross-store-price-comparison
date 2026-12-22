@@ -50,16 +50,16 @@ def test_names_alone_never_accept_an_attack(case: dict[str, str]) -> None:
 @pytest.mark.parametrize(
     ("a", "b"),
     [
-        ("Bambino Plus Espresso Machine", "Bambino Espresso Machine"),
-        ("Impress Puck System", "Touch Impress Puck System"),
-        ("Giotto Machine R58", "Giotto Machine"),
+        ("K11 R2R Balanced Desktop DAC/Amp", "K11 Balanced Desktop DAC/Amp"),
+        ("Hugo TT 2 DAC Headphone Amp", "Hugo 2 DAC Headphone Amp"),
+        ("Mojo 2 and Poly Leather Case", "Mojo 2 Leather Case"),
         ("HD800 Headphones", "HD800S Headphones"),
         ("CP100 Eartips", "CP100+ Eartips"),
         ("Vitamin C Serum", "Vitamin E Serum"),
         ("Cable USB-C to USB-A", "Cable USB-A to USB-C"),
-        ("Silvia Machine", "Silvia Machine (Open Box)"),
-        ("Machine", "Machine Extended Warranty"),
-        ("Grinder", "Grinder with Bellows"),
+        ("Hugo M Scaler", "Hugo M Scaler (Open Box)"),
+        ("Hugo M Scaler", "Hugo M Scaler Protection Plan"),
+        ("HF3 Headphones", "HF3 Headphones with Mic"),
     ],
 )
 def test_names_alone_refuse_a_difference_in_one_word(a: str, b: str) -> None:
@@ -68,10 +68,10 @@ def test_names_alone_refuse_a_difference_in_one_word(a: str, b: str) -> None:
 
 
 def test_a_part_number_in_one_name_only_is_no_difference_under_equal_identifiers() -> None:
-    a = Listing("Breville", "Barista Express Espresso Machine BES870XL", sku="BES870XL")
-    b = Listing("Breville", "Barista Express Espresso Machine", sku="BES870XL")
+    a = Listing("Audio-Technica", "Premium Disc Stabilizer AT628A", sku="AT628A")
+    b = Listing("Audio-Technica", "Premium Disc Stabilizer", sku="AT628A")
     assert check(a, b).ok
-    other = Listing("Breville", "Barista Express Espresso Machine", sku="BES876")
+    other = Listing("Audio-Technica", "Premium Disc Stabilizer", sku="AT618A")
     assert not check(a, other, "name").ok
 
 

@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import io
 import zlib
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
@@ -87,30 +88,29 @@ def _variant_link(host: str, row: OfferRow) -> str:
     return f"https://{host}/products/{row.handle}?variant={row.variant_id}"
 
 
-def _offers(shelf: Shelf, path: Path, hosts: dict[str, str]) -> None:
-    """The daily run's own state file."""
-    with path.open(encoding="utf-8", newline="") as fh:
-        for r in csv.DictReader(fh):
-            title = r["variant_title"]
-            row = OfferRow(
-                retailer_id=r["retailer_id"],
-                product_id=int(r["product_id"]),
-                variant_id=int(r["variant_id"]),
-                handle=r["handle"],
-                brand=r["brand"],
-                product_type="",
-                product_title=r["product_title"],
-                variant_title=title,
-                options=() if title == "Default Title" else tuple(title.split(" / "))[:3],
-                sku=r["sku"],
-                gtin14=r["gtin14"] or None,
-                price_cents=int(r["price_cents"]),
-                compare_at_cents=None,
-                availability="in_stock" if r["available"] == "true" else "out_of_stock",
-                observed_at=datetime.fromisoformat(r["valid_from"]),
-            )
-            if row.retailer_id in hosts:
-                shelf.add(row, _variant_link(hosts[row.retailer_id], row))
+def add_offers(shelf: Shelf, text: str, hosts: dict[str, str]) -> None:
+    """The daily run's own state file, ``data/latest/offers.csv``."""
+    for r in csv.DictReader(io.StringIO(text)):
+        title = r["variant_title"]
+        row = OfferRow(
+            retailer_id=r["retailer_id"],
+            product_id=int(r["product_id"]),
+            variant_id=int(r["variant_id"]),
+            handle=r["handle"],
+            brand=r["brand"],
+            product_type="",
+            product_title=r["product_title"],
+            variant_title=title,
+            options=() if title == "Default Title" else tuple(title.split(" / "))[:3],
+            sku=r["sku"],
+            gtin14=r["gtin14"] or None,
+            price_cents=int(r["price_cents"]),
+            compare_at_cents=None,
+            availability="in_stock" if r["available"] == "true" else "out_of_stock",
+            observed_at=datetime.fromisoformat(r["valid_from"]),
+        )
+        if row.retailer_id in hosts:
+            shelf.add(row, _variant_link(hosts[row.retailer_id], row))
 
 
 def _snapshots(shelf: Shelf, folder: Path, hosts: list[str]) -> None:
@@ -158,7 +158,7 @@ def load(sources: Path) -> list[Shelf]:
             path = (sources.parent / s["path"]).resolve()
             if s["kind"] == "offers":
                 stores = load_retailers((sources.parent / s["retailers"]).resolve())
-                _offers(shelf, path, {r.id: r.host for r in stores})
+                add_offers(shelf, path.read_text(encoding="utf-8"), {r.id: r.host for r in stores})
             elif s["kind"] == "catalog":
                 for row in load_catalog(path, s["id"]):
                     shelf.add(row, _variant_link(s["host"], row))

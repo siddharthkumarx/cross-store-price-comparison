@@ -161,6 +161,7 @@ def main(argv: list[str] | None = None) -> int:
         print(
             f"{name:<12} {m['right']}/{m['checked']} right of {m['in_sheet']} in the sheet, {state}"
         )
+        del m["in_sheet"]  # what a private sheet holds is not published, only what was read
     if a.out:
         a.out.parent.mkdir(parents=True, exist_ok=True)
         a.out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")

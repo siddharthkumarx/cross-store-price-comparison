@@ -198,8 +198,8 @@ A comparison needs every product of every compared retailer every day, and
 `/products.json` is the only request that returns them (250 per page). The daily
 budget allows `MAX_PAGES` = 16 pages per retailer, so a retailer is selected only
 if its published catalog (`/meta.json` `published_products_count`) is at most
-4,000 products. Larger catalogs (World Wide Stereo 25,001, Whole Latte Love 8,704,
-Beauty Habit 6,241 in `recon-001`) would either blow the 45-minute run or be
+4,000 products. Larger catalogs (an audio store with 25,001, a coffee store with 8,704,
+a beauty store with 6,241 in `recon-001`) would either blow the 45-minute run or be
 compared on a partial catalog, which makes "lowest price" untrue. They are listed
 in `docs/sources.md` as "catalog too large for the daily budget".
 
@@ -340,3 +340,27 @@ dataset card state the overlap shortfall.
   keeping or dropping a store that keeps refusing stays the owner's call under D-016
   and D-018. Supersedes, for the daily run only, D-004's retries on 429 and INC-007's
   "backs off and gives up after its retries".
+
+## D-022 - A shared barcode is strong evidence, not the truth; a pass bar before any claim (2026-12-22, owner rule)
+
+- **Rule (owner):** wrong matching is what buyers complain about most in price apps. We
+  promise nothing about our matches until a person has read enough of them.
+- **Name check:** a pair is compared only when the two names agree, also under one
+  barcode. Names that state different products hold the pair as `conflict`; a size or a
+  count that only one store states holds it as `size not stated`. Both are listed with
+  the reason in `data/latest/held.csv` and never get a price gap. A group of three or
+  more stores is compared only when every pair in it agrees. Rules and cost:
+  [precision.md](precision.md#the-name-check).
+- **Pass bar:** for each matcher on its own at least 200 pairs read by a person, at least
+  98 % the same product with "unsure" as wrong, and a lower 95 % limit of at least 95 %.
+  Computed by `crossprice.passbar` from the filled sheet, never typed in. Until all three
+  pass, `tests/test_match_claims.py` fails the build on any public text that calls the
+  matches proven, verified or checked.
+- **Why the check sheet mixes in close calls:** pairs a matcher is sure of say little about
+  where it breaks. Half of the sheet is the refused pairs that came closest.
+- **Unchanged:** what is read from the stores, the pace, the rest rule (D-021), robots, the
+  data checks, and D-011, which decides each day whether the part-number and name
+  matchers are used. Held pairs keep their place in the weekly barcode refresh, so the
+  daily read is the same as before.
+- **Supersedes:** "treated as ground truth" for barcodes in D-011's method, and the
+  100-pair manual check as the basis of any claim.

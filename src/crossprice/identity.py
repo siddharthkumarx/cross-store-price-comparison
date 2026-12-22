@@ -325,7 +325,7 @@ def _plural(word: str) -> str:
 
 
 def _strip_brand(tokens: list[str], brands: Iterable[str]) -> list[str]:
-    """Without the brand at the start ("Rocket Espresso Giotto") or after "by"."""
+    """Without the brand at the start ("Focal Clear Mg") or after "by"."""
     known: set[str] = set()
     joined: set[str] = set()
     for brand in brands:

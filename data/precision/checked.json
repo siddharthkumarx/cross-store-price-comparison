@@ -1,0 +1,53 @@
+{
+  "bar": {
+    "checked": 200,
+    "share_right": 0.98,
+    "lower_95": 0.95
+  },
+  "last_checked": null,
+  "matchers": {
+    "barcode": {
+      "checked": 0,
+      "right": 0,
+      "not_the_same": 0,
+      "unsure": 0,
+      "share_right": null,
+      "lower_95": null,
+      "passed": false,
+      "missing": [
+        "200 more pairs to check"
+      ],
+      "refused_checked": 0,
+      "refused_but_same": 0
+    },
+    "part number": {
+      "checked": 0,
+      "right": 0,
+      "not_the_same": 0,
+      "unsure": 0,
+      "share_right": null,
+      "lower_95": null,
+      "passed": false,
+      "missing": [
+        "200 more pairs to check"
+      ],
+      "refused_checked": 0,
+      "refused_but_same": 0
+    },
+    "name": {
+      "checked": 0,
+      "right": 0,
+      "not_the_same": 0,
+      "unsure": 0,
+      "share_right": null,
+      "lower_95": null,
+      "passed": false,
+      "missing": [
+        "200 more pairs to check"
+      ],
+      "refused_checked": 0,
+      "refused_but_same": 0
+    }
+  },
+  "passed": false
+}
