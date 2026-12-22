@@ -10,12 +10,17 @@ at two different retailers:
    variant options, with number tokens (model numbers, sizes) required to agree
    and the price ratio as a sanity check.
 
+Every proposed pair then has its names read (:mod:`crossprice.identity`, D-022): an
+equal barcode is strong evidence, not proof. A barcode pair whose names state
+different products is held as a conflict; one where a single store states the size
+is held as "size not stated". Held pairs are listed apart and never compared.
+
 Tiers 2 and 3 never look at GTINs, so their output can be scored against GTIN
 truth (:mod:`crossprice.precision`). A tier-2/3 pair is compared only when its
-score reaches the tier's threshold, it is the best candidate in both directions,
-and known GTINs do not disagree. Accepted pairs are joined into products with at
-most one offer per retailer; everything else above ``POSSIBLE_MIN`` is a possible
-match, written out but never compared.
+names agree, its score reaches the tier's threshold, it is the best candidate in
+both directions, and known GTINs do not disagree. Accepted pairs are joined into
+products with at most one offer per retailer; everything else above
+``POSSIBLE_MIN`` is a possible match, written out but never compared.
 """
 
 from __future__ import annotations
@@ -26,10 +31,11 @@ import re
 import unicodedata
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Literal
 
 from crossprice.gtin import normalize_gtin
+from crossprice.identity import CONFLICT, Check, Evidence, Listing, Verdict, check
 from crossprice.models import OfferRow
 
 Tier = Literal["gtin", "mpn", "fuzzy"]
@@ -149,6 +155,7 @@ class Offer:
     sku_key: str | None
     gtin14: str | None
     price_cents: int
+    listing: Listing  # the names as written, for the name check (D-022)
 
     @property
     def retailer_id(self) -> str:
@@ -173,6 +180,7 @@ def to_offer(row: OfferRow, aliases: Mapping[str, str] | None = None) -> Offer:
         sku_key=sku_key(row.sku, row.variant_id),
         gtin14=row.gtin14,
         price_cents=row.price_cents,
+        listing=Listing(row.brand, row.product_title, row.options, row.sku),
     )
 
 
@@ -380,6 +388,103 @@ def gtin_pairs(offers: list[Offer]) -> tuple[list[Pair], int]:
     return pairs, dupes
 
 
+@dataclass(frozen=True)
+class Held:
+    """A pair with an equal barcode whose names do not state one product (D-022)."""
+
+    pair: Pair
+    status: Verdict  # CONFLICT or NO_SIZE, never SAME
+    reason: str
+
+
+AGREE = "names agree"
+NAMES = "names: "
+
+
+def name_check(a: Offer, b: Offer, tier: str) -> Check:
+    """Whether the names state one product, as strictly as the tier needs."""
+    evidence: Evidence = "name" if tier == "fuzzy" else "identifier"
+    return check(a.listing, b.listing, evidence)
+
+
+def vet(pairs: Iterable[Pair], offers: Mapping[tuple[str, int], Offer]) -> list[Pair]:
+    """Tier-2/3 pairs with the names read: a refused pair says why and is not "mutual best"."""
+    out: list[Pair] = []
+    for p in pairs:
+        if p.reason == "mutual best":
+            c = name_check(offers[p.a], offers[p.b], p.tier)
+            if not c.ok:
+                p = replace(p, reason=NAMES + c.reason)
+        out.append(p)
+    return out
+
+
+def _sold_apart(a: Offer, b: Offer, shelf: Mapping[tuple[str, str], list[Offer]]) -> bool:
+    """Whether some store sells the two names as two products.
+
+    Asked when only one name carries a word: a store that lists both "The Cream" and "The
+    Ultimate Soothing Cream" shows that the word tells two products apart.
+    """
+
+    def named(x: Offer, o: Offer) -> bool:
+        return name_check(x, o, "fuzzy").verdict != CONFLICT
+
+    for (_, brand), listings in shelf.items():
+        if brand not in (a.brand_key, b.brand_key):
+            continue
+        as_a = {o.product_id for o in listings if o.key == a.key or named(a, o)}
+        as_b = {o.product_id for o in listings if o.key == b.key or named(b, o)}
+        if as_a and as_b and as_a.isdisjoint(as_b):
+            return True
+    return False
+
+
+def check_barcodes(pairs: list[Pair], offers: list[Offer]) -> tuple[list[Pair], list[Held]]:
+    """Split the barcode pairs into those whose names agree and those held (D-022).
+
+    A pair is held when its names conflict, when only one name states a size, when one
+    name has a word more and some store sells the two names as two products, or when a
+    vague name could be either of two products that share the barcode.
+    """
+    by_key = {o.key: o for o in offers}
+    shelf: dict[tuple[str, str], list[Offer]] = defaultdict(list)
+    for o in offers:
+        shelf[(o.retailer_id, o.brand_key)].append(o)
+    checks: dict[Pair, Check] = {}
+    for p in pairs:
+        a, b = by_key[p.a], by_key[p.b]
+        c = name_check(a, b, p.tier)
+        if c.ok and c.reason != AGREE and _sold_apart(a, b, shelf):
+            c = Check(CONFLICT, f"{c.reason}, and a store sells the two names as two products")
+        checks[p] = c
+    # Names that conflict under one barcode: a third, vaguer name belongs to one of them.
+    links: dict[tuple[str, int], list[Pair]] = defaultdict(list)
+    for p in pairs:
+        links[p.a].append(p)
+        links[p.b].append(p)
+    vague: set[Pair] = set()
+    for p, c in checks.items():
+        if c.verdict != CONFLICT:
+            continue
+        for q in links[p.a]:
+            third = q.b if q.a == p.a else q.a
+            for r in links[third]:
+                if {r.a, r.b} == {third, p.b} and checks[q].ok and checks[r].ok:
+                    exact = [x for x in (q, r) if checks[x].reason == AGREE]
+                    vague |= {q, r} - (set(exact) if len(exact) == 1 else set())
+    kept: list[Pair] = []
+    held: list[Held] = []
+    for p in pairs:
+        c = checks[p]
+        if p in vague:
+            c = Check(CONFLICT, "the barcode is shared by names that state different products")
+        if c.ok:
+            kept.append(p)
+        else:
+            held.append(Held(p, c.verdict, c.reason))
+    return kept, held
+
+
 @dataclass
 class Thresholds:
     """Minimum score per tier for a pair to be compared; ``None`` = tier not used yet."""
@@ -408,6 +513,8 @@ class MatchResult:
     gtin_duplicates: int = 0
     conflicts: int = 0
     stats: dict[str, int] = field(default_factory=dict)
+    held: list[Held] = field(default_factory=list)
+    candidates: list[Pair] = field(default_factory=list)  # tier 2 and 3, names read
 
 
 def accept(pair: Pair, thresholds: Thresholds, offers: Mapping[tuple[str, int], Offer]) -> bool:
@@ -430,8 +537,10 @@ def product_key(gtin14: str | None, members: Iterable[tuple[str, int]]) -> str:
 
 def match(offers: list[Offer], thresholds: Thresholds) -> MatchResult:
     by_key = {o.key: o for o in offers}
-    gpairs, dupes = gtin_pairs(offers)
-    cands = candidate_pairs(offers)
+    all_gpairs, dupes = gtin_pairs(offers)
+    gpairs, held = check_barcodes(all_gpairs, offers)
+    apart = {h.pair.ordered for h in held}
+    cands = vet(candidate_pairs(offers), by_key)
     accepted = gpairs + [p for p in cands if accept(p, thresholds, by_key)]
     possible = [p for p in cands if not accept(p, thresholds, by_key)]
     # Union-find with "one offer per retailer": strongest links first.
@@ -460,6 +569,17 @@ def match(offers: list[Offer], thresholds: Thresholds) -> MatchResult:
             continue
         gtins = {by_key[k].gtin14 for k in [*ma.values(), *mb.values()]} - {None}
         if len(gtins) > 1:
+            conflicts += 1
+            continue
+        # Every two listings of a product must be the same item, not only the linked ones.
+        if any(
+            (x, y) in apart or (y, x) in apart for x in ma.values() for y in mb.values()
+        ) or not all(
+            name_check(x, y, "gtin" if x.gtin14 and x.gtin14 == y.gtin14 else "fuzzy").ok
+            for x in (by_key[k] for k in ma.values())
+            for y in (by_key[k] for k in mb.values())
+            if {x.key, y.key} != {p.a, p.b}
+        ):
             conflicts += 1
             continue
         parent[rb] = ra
@@ -494,4 +614,6 @@ def match(offers: list[Offer], thresholds: Thresholds) -> MatchResult:
         gtin_duplicates=dupes,
         conflicts=conflicts,
         stats=dict(stats),
+        held=held,
+        candidates=cands,
     )

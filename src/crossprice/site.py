@@ -27,8 +27,11 @@ from typing import Any
 import yaml
 from jinja2 import Environment, select_autoescape
 
+from crossprice.identity import NO_SIZE
 from crossprice.naming import brands, generic_name, product_type
 from crossprice.outputs import parse_iso, read_runs
+from crossprice.passbar import load as load_checked
+from crossprice.passbar import summary as checked_summary
 from crossprice.precision import held_back
 from crossprice.retailers import Retailer, load_retailers
 
@@ -148,6 +151,20 @@ def today_changes(data: Path, run_at: datetime | None) -> list[dict[str, str]]:
         return list(csv.DictReader(fh))
 
 
+def no_size_pairs(data: Path, avoid: list[str]) -> list[dict[str, str]]:
+    """Barcode pairs where one store states no size (D-022), one line per product."""
+    path = data / "latest" / "held.csv"
+    if not path.exists():
+        return []
+    with path.open(encoding="utf-8", newline="") as fh:
+        rows = [r for r in csv.DictReader(fh) if r["status"] == NO_SIZE]
+    out: dict[tuple[str, ...], dict[str, str]] = {}
+    for r in rows:
+        key = (r["brand"].lower(), r["product_a"], r["product_b"], r["store_a"], r["store_b"])
+        out[key] = {**r, "name": generic_name(r["product_a"], r["brand"], avoid)}
+    return sorted(out.values(), key=lambda r: (r["name"].lower(), r["store_a"], r["store_b"]))
+
+
 def context(data: Path, retailers: list[Retailer], public: dict[str, Any]) -> dict[str, Any]:
     runs = read_runs(data)
     status = (
@@ -208,6 +225,9 @@ def context(data: Path, retailers: list[Retailer], public: dict[str, Any]) -> di
         "demos": demos,
         "precision": precision,
         "held": held_back(precision),
+        "apart": comp.get("held"),
+        "no_size": no_size_pairs(data, avoid),
+        "checked_summary": checked_summary(load_checked(data)),
         "changes": changes,
         "run_at": run_at,
         "vertical": retailers[0].vertical.replace("-", " ") if retailers else "",
@@ -300,7 +320,7 @@ TEMPLATE = r"""<!doctype html>
     <div class="kpis">
       <div class="card kpi"><div class="label">Products compared</div><div class="value">{{ "{:,}".format(comp.products_matched or 0) }}</div><div class="note">sold by 2 or more retailers</div></div>
       <div class="card kpi"><div class="label">Retailers</div><div class="value">{{ retailers|length }}</div><div class="note">US online stores, prices in USD</div></div>
-      <div class="card kpi"><div class="label">Matching precision</div><div class="value">{% if comp.matching_precision and comp.matching_precision.value is not none %}{{ comp.matching_precision.value | share }}{% else %}–{% endif %}</div><div class="note">{% if comp.matching_precision and comp.matching_precision.pairs %}{{ comp.matching_precision.pairs }} pairs checked against barcodes{% elif held and held.cleared %}barcode matches only in this run; name matches return next run ({{ held.precision | share }} on {{ held.evaluated }} pairs){% elif held %}name matches held back: best {{ held.precision | share }} on {{ held.evaluated }} pairs, below 98%{% else %}barcode matches only until measured{% endif %}</div></div>
+      <div class="card kpi"><div class="label">Name matcher vs barcodes</div><div class="value">{% if comp.matching_precision and comp.matching_precision.value is not none %}{{ comp.matching_precision.value | share }}{% else %}–{% endif %}</div><div class="note">{% if comp.matching_precision and comp.matching_precision.pairs %}{{ comp.matching_precision.pairs }} pairs checked against barcodes{% elif held and held.cleared %}barcode matches only in this run; name matches return next run ({{ held.precision | share }} on {{ held.evaluated }} pairs){% elif held %}name matches held back: best {{ held.precision | share }} on {{ held.evaluated }} pairs, below 98%{% else %}barcode matches only until measured{% endif %}</div></div>
       <div class="card kpi"><div class="label">Average price gap</div><div class="value">{{ comp.avg_spread_pct | pct }}</div><div class="note">highest vs lowest in-stock price</div></div>
       <div class="card kpi"><div class="label">Changes {{ when }}</div><div class="value">{{ changes|length }}</div><div class="note">price moves, new lowest, stock</div></div>
     </div>
@@ -409,17 +429,37 @@ TEMPLATE = r"""<!doctype html>
 
 <section class="band" aria-labelledby="h-match">
   <div class="wrap">
-    <div class="section-head"><div><h2 id="h-match">How are the same products found at different stores?</h2><p>A product is compared only when the match is certain enough. Everything else is listed as a possible match and never compared.</p></div></div>
+    <div class="section-head"><div><h2 id="h-match">How are the same products found at different stores?</h2><p>By barcode first, and then the two names are read against each other. A pair whose names state different products, or whose size only one store states, is listed and never compared.</p></div></div>
     <div class="tiers">
-      <div class="card"><div class="label muted">1 · Barcode</div><div class="n">{{ (comp.by_tier or {}).get('gtin', 0) }}</div><p>Same GTIN barcode at both stores. Exact.</p></div>
+      <div class="card"><div class="label muted">1 · Barcode</div><div class="n">{{ (comp.by_tier or {}).get('gtin', 0) }}</div><p>Same GTIN barcode at both stores, and names that do not contradict it.{% if apart %} {{ apart.conflict + apart.size_not_stated }} more pairs share a barcode but are <a href="https://github.com/{{ public.repo }}/blob/{{ public.branch }}/data/latest/held.csv">held apart</a>.{% endif %}</p></div>
       <div class="card"><div class="label muted">2 · Brand + part number</div><div class="n">{{ (comp.by_tier or {}).get('mpn', 0) }}</div><p>Same brand and the same manufacturer part number.</p></div>
       <div class="card"><div class="label muted">3 · Brand + model + options</div><div class="n">{{ (comp.by_tier or {}).get('fuzzy', 0) }}</div><p>Same brand, model words and options, scored; used only above a measured threshold.</p></div>
       <div class="card"><div class="label muted">Possible matches</div><div class="n">{{ "{:,}".format(comp.possible_matches or 0) }}</div><p>Below the bar: <a href="https://github.com/{{ public.repo }}/blob/{{ public.branch }}/data/latest/possible_matches.csv">listed</a>, never compared.</p></div>
     </div>
+    {% if no_size %}
+    <div class="card" style="margin-top:12px">
+      <h3>Same barcode, size not stated</h3>
+      <p style="margin-top:6px">Only one of the two stores says which size it sells, so these {{ no_size|length }} products stand apart, without a price gap.</p>
+    </div>
+    <div class="card tablecard" style="margin-top:12px"><div class="scroll">
+      <table class="stack">
+        <thead><tr><th scope="col">Product</th><th scope="col">Stores</th><th scope="col">What is missing</th></tr></thead>
+        <tbody>
+        {% for p in no_size[:10] %}
+          <tr><td data-label=""><div class="prod">{{ p.name }}</div></td><td data-label="Stores">{{ p.store_a }}, {{ p.store_b }}</td><td data-label="Missing">{{ p.reason }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div></div>
+    {% endif %}
+    <div class="card" style="margin-top:12px">
+      <h3>Read by a person</h3>
+      <p style="margin-top:6px">Our own bar before we call matches checked: at least 200 pairs of each matcher read by a person, at least 98% the same product with &ldquo;unsure&rdquo; counted as wrong. Status: {{ checked_summary }}. <a href="https://github.com/{{ public.repo }}/blob/{{ public.branch }}/docs/precision.md#the-pass-bar">The bar and the results so far</a>.</p>
+    </div>
     {% if precision %}
     <div class="card" style="margin-top:12px">
-      <h3>Matching precision, measured blind</h3>
-      <p style="margin-top:6px">On {{ precision.measured_at[:10] }}, the part-number and name matchers ran with every barcode hidden. Of the pairs they proposed where both stores publish a barcode, {% if precision.combined_evaluated %}<b>{{ precision.combined_true }} of {{ precision.combined_evaluated }}</b> were the same item (precision {{ precision.combined_precision | share }}, recall {{ precision.combined_recall | share }} of {{ precision.gtin_pairs }} barcode pairs){% elif held and held.cleared %}at best <b>{{ held.precision | share }}</b> were the same item ({{ held.evaluated }} pairs). The previous run's test was below the 98% needed, so this run compares barcode matches only ({{ precision.gtin_pairs }} barcode pairs today); this run's result clears it, so name matches are used again from the next run{% elif held %}at best <b>{{ held.precision | share }}</b> were the same item ({{ held.evaluated }} pairs), below the 98% needed on at least 100 pairs, so only barcode matches are compared ({{ precision.gtin_pairs }} barcode pairs today){% else %}none were used yet: until a threshold reaches 98% precision on at least 100 pairs, only barcode matches are compared ({{ precision.gtin_pairs }} barcode pairs today){% endif %}. <a href="https://github.com/{{ public.repo }}/blob/{{ public.branch }}/docs/precision.md">Method and manual check</a>.</p>
+      <h3>Name matcher against barcodes, measured blind</h3>
+      <p style="margin-top:6px">On {{ precision.measured_at[:10] }}, the part-number and name matchers ran with every barcode hidden. Of the pairs they proposed where both stores publish a barcode, {% if precision.combined_evaluated %}<b>{{ precision.combined_true }} of {{ precision.combined_evaluated }}</b> were the same item (precision {{ precision.combined_precision | share }}, recall {{ precision.combined_recall | share }} of {{ precision.gtin_pairs }} barcode pairs){% elif held and held.cleared %}at best <b>{{ held.precision | share }}</b> were the same item ({{ held.evaluated }} pairs). The previous run's test was below the 98% needed, so this run compares barcode matches only ({{ precision.gtin_pairs }} barcode pairs today); this run's result clears it, so name matches are used again from the next run{% elif held %}at best <b>{{ held.precision | share }}</b> were the same item ({{ held.evaluated }} pairs), below the 98% needed on at least 100 pairs, so only barcode matches are compared ({{ precision.gtin_pairs }} barcode pairs today){% else %}none were used yet: until a threshold reaches 98% precision on at least 100 pairs, only barcode matches are compared ({{ precision.gtin_pairs }} barcode pairs today){% endif %}. <a href="https://github.com/{{ public.repo }}/blob/{{ public.branch }}/docs/precision.md">Method</a>.</p>
     </div>
     {% endif %}
   </div>

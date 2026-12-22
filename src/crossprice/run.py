@@ -50,8 +50,10 @@ from crossprice.history import (
     update_month_parquet,
     write_snapshot,
 )
+from crossprice.identity import CONFLICT, NO_SIZE
 from crossprice.match import (
     POSSIBLE_MIN,
+    Held,
     MatchResult,
     Offer,
     Pair,
@@ -77,6 +79,7 @@ from crossprice.polite import EdgeGuard, PoliteConfig, StoreSession, make_client
 from crossprice.precision import Evaluation, evaluate
 from crossprice.rest import resting, resting_report
 from crossprice.retailers import Retailer, load_retailers
+from crossprice.retailers import aliases as store_aliases
 from crossprice.schedule import dispatch_slot
 
 EXIT_OK, EXIT_CRASHED, EXIT_PARTIAL, EXIT_HELD = 0, 1, 2, 3
@@ -158,6 +161,8 @@ def probe_plan(
     pairs = candidate_pairs(offers)
     res = match(offers, thresholds)
     compared = {k for p in res.products for k in p.members.values()}
+    # Pairs held for their names (D-022) are probed as before: the daily read is unchanged.
+    compared |= {k for h in res.held for k in (h.pair.a, h.pair.b)}
     scores: dict[str, dict[int, float]] = defaultdict(dict)
     for p in pairs:
         if p.score < POSSIBLE_MIN:
@@ -312,6 +317,34 @@ def write_possible(path: Path, pairs: list[Pair], rows: dict[tuple[str, int], Of
             )
 
 
+HELD_COLUMNS = ["status", "reason", "brand", "store_a", "product_a", "store_b", "product_b"]
+
+
+def write_held(
+    path: Path, held: list[Held], rows: dict[tuple[str, int], OfferRow], stores: dict[str, str]
+) -> None:
+    """Barcode pairs that are not compared, and why. No price: they show no price gap."""
+    from crossprice.compare import display_name
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=HELD_COLUMNS, lineterminator="\n")
+        w.writeheader()
+        for h in sorted(held, key=lambda x: (x.status, x.pair.ordered)):
+            a, b = (rows[k] for k in h.pair.ordered)
+            w.writerow(
+                {
+                    "status": h.status,
+                    "reason": h.reason,
+                    "brand": a.brand,
+                    "store_a": stores[a.retailer_id],
+                    "product_a": display_name(a),
+                    "store_b": stores[b.retailer_id],
+                    "product_b": display_name(b),
+                }
+            )
+
+
 def precision_block(ev: Evaluation, run_at: datetime, run_id: str) -> dict[str, Any]:
     nxt = ev.next_thresholds()
     return {
@@ -433,8 +466,7 @@ def process(
     offers: list[Offer] = [to_offer(r, aliases) for r in rows]
     row_by_key = {r.key: r for r in rows}
     result: MatchResult = match(offers, thresholds)
-    cands = candidate_pairs(offers)
-    ev = evaluate(offers, cands, thresholds)
+    ev = evaluate(offers, result.candidates, thresholds, result.held)
     comparison: list[ComparisonRow] = build(result.products, row_by_key)
     gtin_share = round(sum(1 for o in offers if o.gtin14) / len(offers), 3) if offers else None
     comp_block = {
@@ -451,6 +483,11 @@ def process(
         },
         "avg_spread_pct": avg_spread(comparison),
         "possible_matches": len(result.possible),
+        # Same barcode, not compared (D-022): latest/held.csv has the reasons.
+        "held": {
+            "conflict": sum(1 for h in result.held if h.status == CONFLICT),
+            "size_not_stated": sum(1 for h in result.held if h.status == NO_SIZE),
+        },
         "gtin_share": gtin_share,
     }
 
@@ -465,6 +502,7 @@ def process(
         append_changes(data, events, run_at)
         write_csv(comparison, retailers, latest / "comparison.csv")
         write_possible(latest / "possible_matches.csv", result.possible, row_by_key)
+        write_held(latest / "held.csv", result.held, row_by_key, store_aliases(retailers))
         write_json(
             latest / "price-index.json",
             {
@@ -525,7 +563,7 @@ def process(
         "match": {
             "gtin_duplicates": result.gtin_duplicates,
             "conflicts": result.conflicts,
-            "candidate_pairs": len(cands),
+            "candidate_pairs": len(result.candidates),
         },
         "parquet_rows": parquet_rows,
         "requests": sum(f.requests for f in fetches),

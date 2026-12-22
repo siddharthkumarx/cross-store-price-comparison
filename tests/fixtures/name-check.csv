@@ -1,0 +1,58 @@
+id,group,differs,expected,brand,title_a,options_a,title_b,options_b,made
+live-01,live,type words,conflict,shaishaishai,shaishaishai Liposome Repair Milky Cream,50 ml / 1.69 fl oz,Liposome Repair Intensive Cream,,as listed
+live-02,live,size,size not stated,Dr. Alkaitis Organics,Organic Herbal Toner,,Organic Herbal Toner,Regular (4oz / 120 ml),as listed
+live-03,live,size,size not stated,Dr. Alkaitis Organics,Organic Nourishing Treatment Oil,,Organic Nourishing Treatment Oil,Full size 4 oz.,as listed
+live-04,live,size,size not stated,Dr. Alkaitis Organics,Organic Purifying Facial Cleanser,,Organic Purifying Facial Cleanser,4 fl oz.,as listed
+live-05,live,size,size not stated,Dr. Alkaitis Organics,Organic Soothing Gel,,Organic Soothing Gel,4 Fl oz.,as listed
+live-06,live,size,size not stated,Etude,Etude SoonJung pH 5.5 Relief Toner,,SoonJung 5.5 Toner (350ml),,as listed
+live-07,live,size,size not stated,haruharu wonder,haruharu wonder Black Rice Hyaluronic Toner,150 ml / 5.07 fl oz,Black Rice Hyaluronic Toner,,as listed
+attack-01,attack,type words,conflict,iS Clinical,iS Clinical Youth Serum (1 oz),,iS Clinical Youth Complex (1 oz),,as listed
+attack-02,attack,type words,conflict,OSEA,Undaria Algae Body Oil,1 oz / 30 ml,Undaria Algae Body Lotion,1 oz / 30 ml,as listed
+attack-03,attack,type words,conflict,IRENE FORTE,PISTACHIO FACE MASK,,Pistachio Face Oil,,as listed
+attack-04,attack,type words,conflict,EVOLVh,EVOLVh SmartCurl Boost & Define Shampoo,8.5 oz Full size,EVOLVh SmartCurl Boost & Define Conditioner,8.5 oz Full size,as listed
+attack-05,attack,type words,conflict,SISLEY PARIS,Curl Care Cream,,Curl Care Jelly,,as listed
+attack-06,attack,type words,conflict,CLE DE PEAU BEAUTE,SYNACTIF NECK CREAM,,SYNACTIF EYE CREAM,,as listed
+attack-07,attack,type words,conflict,Augustinus Bader,Augustinus Bader The Face Oil (1 oz),,Augustinus Bader The Hair Oil (1 oz),,as listed
+attack-08,attack,type words,conflict,Manifest Beauty,The Lip Facial - Plumping Lip Mask,,The Lip Facial - Overnight Lip Mask,,as listed
+attack-09,attack,type words,conflict,HOURGLASS,Ambient Soft Glow Foundation,7,Ambient Soft Glow Foundation Brush,,as listed
+attack-10,attack,type words,conflict,Badger,Baby Mineral Sunscreen Cream - SPF 40,,Sport Mineral Sunscreen Cream - SPF 40,,as listed
+attack-11,attack,type words,conflict,Revision Skincare,Revision Skincare D·E·J Night Face Cream® Travel Size (0.5 oz),,Revision Skincare D·E·J Face Cream® Travel Size (0.5 oz),,as listed
+attack-12,attack,type words,conflict,EIGHTH DAY,The Resurfacing Tonic,,The Resurfacing Tonic Pads,,as listed
+attack-13,attack,type words,conflict,Les Fleurs de Bach,Les Fleurs de Bach Eau de Parfum Présence(s),,Les Fleurs de Bach Eau de Toilette Présence(s),,one name edited
+attack-14,attack,strength,conflict,IOPE,Retinol Expert 0.1%,,Retinol Expert 0.3%,,as listed
+attack-15,attack,strength,conflict,VT COSMETICS,VT Reedle Shot 100,,VT Reedle Shot 300,,as listed
+attack-16,attack,strength,conflict,Kinship,Brightwave 10% Vitamin C + Peptide Brightening Serum,1 oz / 30 ml,Brightwave Vitamin C + Peptide Brightening Serum,1 oz / 30 ml,one name edited
+attack-17,attack,strength,conflict,MD SolarSciences,MDSolarSciences Mineral Tinted Creme SPF 30,,MDSolarSciences Mineral Tinted Creme SPF 50,,one name edited
+attack-18,attack,strength,conflict,NATURIUM,Phyto-Glow Lip Balm,Clear,Phyto-Glow Lip Balm SPF 45,Clear,as listed
+attack-19,attack,size,conflict,Perroy Parfum,Ivory Sky 15ml,,Ivory Sky 50ml,,as listed
+attack-20,attack,size,conflict,AUGUSTINUS BADER,The Rich Cream,50 ml,The Rich Cream,30 ml,as listed
+attack-21,attack,size,conflict,Augustinus Bader,Augustinus Bader The Rich Cream,1.7 oz,Augustinus Bader The Rich Cream (3.38 oz),,as listed
+attack-22,attack,size,conflict,Biodermis,Biodermis Pro-Sil 4.25g,,Biodermis Pro-Sil 17g,,as listed
+attack-23,attack,size,conflict,ORIBE,Signature Shampoo,8.5 oz,Signature Shampoo,Refill Liter,as listed
+attack-24,attack,size,size not stated,LA MER,The Rejuvenating Night Cream,1 oz,The Rejuvenating Night Cream,,one name edited
+attack-25,attack,size,size not stated,Kahina,Kahina Argan Oil,1 oz / 30 ml travel size,Kahina Argan Oil,Travel size,one name edited
+attack-26,attack,pack,conflict,MAISON FRANCIS KURKDJIAN,BACCARAT ROUGE 540 5X11,,BACCARAT ROUGE 540 3X11,,as listed
+attack-27,attack,pack,conflict,Mediheal,Mediheal Collagen Essential Mask,4 Pack,Mediheal Collagen Essential Mask,10 Pack,as listed
+attack-28,attack,pack,conflict,SLIP,Pure Silk Large Scrunchies 3-Pack,Midnight,Pure Silk 6-Pack Skinny Scrunchies,Midnight,as listed
+attack-29,attack,pack,size not stated,Macrene Actives,Macrene Actives High Performance Eye Mask,Pack of 6,Macrene Actives High Performance Eye Mask,,one name edited
+attack-30,attack,pack,conflict,Habelo Beauty,Treatment Boosting Gloves,One Size,Power Pair: Activating Hand Serum + Treatment Boosting Gloves,,as listed
+attack-31,attack,pack,conflict,SOSHE Beauty,Peptide Glow Hydrating Lip Treatment Refill,Kismet (deep berry),Peptide Glow Hydrating Lip Treatment,Kismet (deep berry),as listed
+attack-32,attack,pack,conflict,JENNY PATINKIN,MINI DUAL-ENDED BRUSH SET,,Luxury Sustainable Dual-Ended Makeup Brush Set,,as listed
+attack-33,attack,pack,conflict,Biofficina Toscana,Biofficina Toscana Active Concentrate Conditioner,full size,Biofficina Toscana Active Concentrate Conditioner,travel size,as listed
+attack-34,attack,shade,conflict,Olio E Osso,Olio E Osso Balm No. 5 - Currant,,Olio E Osso Tinted Balms,No 9 Spring,as listed
+attack-35,attack,shade,conflict,Kosas,Kosas Tinted Face Oil,"01 Porcelain, cool undertones",Kosas Tinted Face Oil,"02 Porcelain, neutral undertones",as listed
+attack-36,attack,shade,conflict,RMS Beauty,UnCoverup Concealer,00,UnCoverup Concealer,000,as listed
+attack-37,attack,shade,conflict,Hourglass Cosmetics,Vanish Flash Highlighting Stick,Rose Gold Flash,Vanish Flash Highlighting Stick,Gold Flash,as listed
+attack-38,attack,shade,conflict,Kosas,Kosas Brow Pop Nano,Brown Black,Kosas Brow Pop Nano,Black,as listed
+attack-39,attack,shade,conflict,Bryan Anthonys,Just For You Initial Necklace — A,Silver,Just For You Initial Necklace - W,Silver,as listed
+attack-40,attack,shade,conflict,ECOBROW,DEFINING BROW GEL CLEAR,,DEFINING BROW GEL DARK,,as listed
+control-01,control,,same,Melixir,Melixir Mandarin Vitamin C5 Dark Spot Serum,,Mandarin Vitamin C5 Dark Spot Serum,,as listed
+control-02,control,,same,LA MER,The Concentrate,1.7 oz,The Concentrate,50 ml,as listed
+control-03,control,,same,BIOEFFECT,Egf Power Cream,,EGF Power Cream,,as listed
+control-04,control,,same,RMS Beauty,UnCoverup,000,UnCoverup Concealer,000,one name edited
+control-05,control,,same,Augustinus Bader,Augustinus Bader The Cream (1.7 oz),,The Cream,50 ml,one name edited
+control-06,control,,same,Dr. Alkaitis Organics,Organic Soothing Gel,4 Fl oz.,Organic Soothing Gel,120 ml,one name edited
+control-07,control,,same,Kosas,Kosas Brow Pop Nano,Taupe,Brow Pop Nano,Taupe (cool blonde),one name edited
+control-08,control,,same,Mediheal,Mediheal Tea Tree Essential Mask,10 Pack,Tea Tree Essential Blemish Control Sheet Mask,10 Pack,as listed
+control-09,control,,same,Boucleme,Bouclème Curl Conditioner,10 oz / 300 ml full size,Curl Conditioner,300 ml,one name edited
+control-10,control,,same,SALT & STONE,Saffron and Cedar Candle,,Candle - Saffron & Cedar,,as listed

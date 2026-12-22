@@ -2,7 +2,8 @@
 
 The MPN/SKU and fuzzy matchers never read GTINs. Every pair they propose in which
 both offers have a known GTIN is a test case: equal GTINs mean a true match,
-different GTINs a false one. From those cases:
+different GTINs a false one. A barcode pair whose names do not agree (D-022) is no
+truth and no case. From those cases:
 
 * precision = true matches / evaluated pairs, at the threshold in use;
 * recall = true matches found / all GTIN-verified pairs (whether proposed or not);
@@ -17,11 +18,11 @@ measured on data the threshold was not fitted to.
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-from crossprice.match import Offer, Pair, Thresholds, gtin_pairs
+from crossprice.match import Held, Offer, Pair, Thresholds, gtin_pairs
 
 TARGET_PRECISION = 0.98
 MIN_EVALUATED = 100
@@ -98,10 +99,17 @@ def _curve(cases: list[tuple[float, bool]]) -> list[dict[str, Any]]:
     return out
 
 
-def evaluate(offers: list[Offer], candidates: list[Pair], thresholds: Thresholds) -> Evaluation:
+def evaluate(
+    offers: list[Offer],
+    candidates: list[Pair],
+    thresholds: Thresholds,
+    held: Iterable[Held] = (),
+) -> Evaluation:
     by_key = {o.key: o for o in offers}
+    apart = {h.pair.ordered for h in held}
     truth_pairs, _ = gtin_pairs(offers)
-    truth = {p.ordered for p in truth_pairs}
+    truth = {p.ordered for p in truth_pairs} - apart
+    candidates = [p for p in candidates if p.ordered not in apart]
     tiers: dict[str, TierEval] = {}
     found_true: set[tuple[tuple[str, int], tuple[str, int]]] = set()
     combined_eval = combined_true = 0

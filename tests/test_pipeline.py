@@ -332,3 +332,70 @@ def test_a_run_that_reads_no_store_is_held_and_keeps_the_last_good_files(
         assert record["status"] == "held"
         assert NOTHING_READ in record["guard"]["keys"]
         assert {f.name: f.read_bytes() for f in latest.iterdir()} == kept
+
+
+def test_barcode_pairs_with_other_names_are_listed_apart_without_a_price(
+    workdir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from crossprice.site import build
+
+    g4, g5 = "036000291452", "5901234123457"
+    monkeypatch.setitem(
+        CATALOGS,
+        "alpha.example",
+        [
+            *CATALOGS["alpha.example"],
+            (104, "Repair Milky Cream 50 ml", "Acme", "", "24.00", g4, True),
+            (105, "Soothing Gel", "Acme", "", "41.00", g5, True),
+        ],
+    )
+    monkeypatch.setitem(
+        CATALOGS,
+        "beta.example",
+        [
+            *CATALOGS["beta.example"],
+            (204, "Repair Intensive Cream", "Acme", "", "31.00", g4, True),
+            (205, "Soothing Gel 120 ml", "Acme", "", "47.00", g5, True),
+        ],
+    )
+    monkeypatch.setattr(run_mod, "make_client", _client_for({}))
+    assert run(_cfg(workdir), now=T0) == EXIT_OK
+    latest = workdir / "data" / "latest"
+    assert "Cream" not in (latest / "comparison.csv").read_text()
+    assert "Soothing" not in (latest / "comparison.csv").read_text()
+    text = (latest / "held.csv").read_text()
+    held = {r["product_a"]: r for r in csv.DictReader(io.StringIO(text))}
+    assert held["Repair Milky Cream 50 ml"]["status"] == "conflict"
+    assert held["Soothing Gel"]["status"] == "size not stated"
+    assert held["Soothing Gel"]["store_a"] == "Coffee store A"  # by alias, not by name
+    for word in ("price", "alpha", "http", "24.00", "41.00"):
+        assert word not in text
+    record = json.loads((workdir / "data" / "runs.jsonl").read_text().splitlines()[-1])
+    assert record["comparison"]["held"] == {"conflict": 1, "size_not_stated": 1}
+    assert record["comparison"]["products_matched"] == 2
+
+    html = build(
+        workdir / "data", workdir / "retailers.yml", workdir / "public.yml", workdir / "site"
+    ).read_text()
+    section = html.split("Same barcode, size not stated")[1].split("</table>")[0]
+    assert "Gel" in section
+    assert "only one name states 120 ml" in section
+    assert "$" not in section
+
+
+def test_a_held_pair_is_still_probed_as_a_compared_one() -> None:
+    """The daily read does not change with the name check (D-022)."""
+    from crossprice.gtincache import GtinCache
+    from crossprice.match import Thresholds
+    from crossprice.run import probe_plan
+    from tests.test_match import row
+
+    day = T0.date()
+    plans = []
+    for other in ("Repair Milky Cream", "Repair Intensive Cream"):
+        rows = {
+            "a": [row("a", 10, "Repair Milky Cream", gtin14="04006381333931")],
+            "b": [row("b", 20, other, gtin14="04006381333931"), row("b", 30, "Hand Soap")],
+        }
+        plans.append(probe_plan(rows, {}, Thresholds(), GtinCache({}), day, 2))
+    assert plans[0] == plans[1]

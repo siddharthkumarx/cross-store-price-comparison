@@ -59,19 +59,33 @@ def test_sku_key_rejects_internal_or_gtin_skus() -> None:
     assert sku_key("123456", 123456) is None  # the variant id itself
 
 
-def test_gtin_pairs_are_exact_and_one_per_retailer() -> None:
+def test_barcode_pairs_make_one_product_with_one_offer_per_retailer() -> None:
     g = "04006381333931"
     rows = [
         row("a", 10, "Encore ESP", gtin14=g),
         row("b", 20, "Encore ESP Grinder", gtin14=g),
-        row("c", 30, "Something else entirely", gtin14=g),
-        row("c", 31, "Duplicate listing", gtin14=g),
+        row("c", 30, "Baratza Encore ESP", gtin14=g),
+        row("c", 31, "Encore ESP (duplicate listing)", gtin14=g),
     ]
     res = match([to_offer(r) for r in rows], Thresholds())
     assert len(res.products) == 1
     assert set(res.products[0].members) == {"a", "b", "c"}
     assert res.products[0].key == g
     assert res.gtin_duplicates == 1
+    assert res.held == []
+
+
+def test_a_shared_barcode_with_another_name_is_held() -> None:
+    g = "04006381333931"
+    rows = [
+        row("a", 10, "Encore ESP", gtin14=g),
+        row("b", 20, "Encore ESP Grinder", gtin14=g),
+        row("c", 30, "Something else entirely", gtin14=g),
+    ]
+    res = match([to_offer(r) for r in rows], Thresholds())
+    assert [set(p.members) for p in res.products] == [{"a", "b"}]
+    assert {h.status for h in res.held} == {"conflict"}
+    assert {k for h in res.held for k in h.pair.ordered} == {("a", 10), ("b", 20), ("c", 30)}
 
 
 def test_fuzzy_needs_numbers_and_options_to_agree() -> None:
@@ -215,3 +229,75 @@ def test_strip_brand_for_display() -> None:
     assert strip_brand("Tata Harper", "Tata Harper: Clarifying Mask") == "Clarifying Mask"
     assert strip_brand("WESTMAN ATELIER", "Lip Suede") == "Lip Suede"
     assert strip_brand("Purito", "Purito") == "Purito"
+
+
+def held(*rows: OfferRow) -> tuple[int, dict[tuple[str, str], str]]:
+    """Products compared, and the held pairs by store with their status."""
+    res = match([to_offer(r) for r in rows], Thresholds())
+    return len(res.products), {
+        (h.pair.ordered[0][0], h.pair.ordered[1][0]): h.status for h in res.held
+    }
+
+
+G = "04006381333931"
+
+
+def test_a_vague_third_name_is_not_compared_with_either_of_two_products() -> None:
+    milky = row("a", 10, "Liposome Repair Milky Cream", gtin14=G)
+    intensive = row("b", 20, "Liposome Repair Intensive Cream", gtin14=G)
+    vague = row("c", 30, "Liposome Repair Cream Moisturizer", gtin14=G)
+    n, pairs = held(milky, intensive, vague)
+    assert n == 0
+    assert pairs == dict.fromkeys((("a", "b"), ("a", "c"), ("b", "c")), "conflict")
+
+
+def test_a_word_one_store_uses_to_tell_two_products_apart_is_a_conflict() -> None:
+    plain = row("a", 10, "The Body Cream", gtin14=G)
+    other = row("b", 20, "The Geranium Rose Body Cream", gtin14=G)
+    assert held(plain, other) == (1, {})  # one barcode, and nothing speaks against it
+    sold_too = row("b", 40, "The Body Cream")
+    assert held(plain, other, sold_too) == (0, {("a", "b"): "conflict"})
+
+
+def test_a_size_only_one_store_states_is_held_apart() -> None:
+    sized = row("a", 10, "Soothing Gel", options=("4 fl oz",), gtin14=G)
+    silent = row("b", 20, "Soothing Gel", gtin14=G)
+    same = row("c", 30, "Soothing Gel 120 ml", gtin14=G)
+    n, pairs = held(sized, silent, same)
+    assert n == 1  # the two stores that state the size are still compared
+    assert pairs == {("a", "b"): "size not stated", ("b", "c"): "size not stated"}
+
+
+def test_a_group_never_joins_two_listings_that_are_held_apart() -> None:
+    # The chain a - c - b would put a and b in one product, though their names conflict.
+    rows = [
+        row("a", 10, "Encore ESP Grinder Black", gtin14=G),
+        row("b", 20, "Encore ESP Grinder White", gtin14=G),
+        row("c", 30, "Encore ESP Grinder", gtin14=G),
+    ]
+    for order in (rows, rows[::-1]):
+        res = match([to_offer(r) for r in order], Thresholds())
+        assert all(not {"a", "b"} <= set(p.members) for p in res.products)
+
+
+def test_a_name_or_part_number_match_needs_names_that_agree() -> None:
+    rows = [
+        row("a", 10, "Classic Evo Pro Machine", sku="RI9380-46"),
+        row("b", 20, "Classic Evo Pro Machine Refurbished", sku="RI9380-46"),
+        row("a", 11, "Impress Tamper", sku="IMP-54"),
+        row("b", 21, "Touch Impress Tamper", sku="IMP-54"),
+    ]
+    res = match([to_offer(r) for r in rows], Thresholds(mpn=0.0, fuzzy=0.0))
+    assert res.products == []
+    assert all(p.reason != "mutual best" for p in res.possible)
+
+
+def test_a_held_barcode_pair_is_no_truth_for_the_blind_test() -> None:
+    rows = [
+        row("a", 10, "Repair Milky Cream", gtin14=G),
+        row("b", 20, "Repair Intensive Cream", gtin14=G),
+    ]
+    offers = [to_offer(r) for r in rows]
+    res = match(offers, Thresholds())
+    assert evaluate(offers, res.candidates, Thresholds()).gtin_pairs == 1
+    assert evaluate(offers, res.candidates, Thresholds(), res.held).gtin_pairs == 0
