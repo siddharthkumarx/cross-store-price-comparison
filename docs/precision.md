@@ -134,7 +134,7 @@ files as the check sheet, plus a price file of 158 stores that each sell their o
 
 | part | the pair | right answer |
 |---|---|---|
-| one shelf | two listings of one store under one brand | different. A store's own doubles (the same words and sizes at the same price) are counted apart |
+| one shelf | two listings of one store under one brand | different. A store's own doubles (the same words and sizes at the same price or the same list price) are counted apart |
 | answer gone | a listing whose partner was taken out of the other store, against everything that is left there | different, whatever is proposed. The whole path runs: candidates, scores, shelf check, threshold |
 | one fact changed | a real name with one other fact: size, count, strength, shade, scent, material, generation, year, plug, condition, set, refill, left or right, men or women, model | different |
 | another hand | a real name as another store in the data writes: brand in front, capitals, marks, units, word order, place of the size | the same |
@@ -147,6 +147,55 @@ files as the check sheet, plus a price file of 158 stores that each sell their o
   third of its listings.
 - **What it cannot show:** mistakes nobody thought of, and names that state too little on
   both sides. It is a test of the rules and never counts for the pass bar.
+
+The rules of 22 December 2026, before any change
+([`truth-2026-12-22.json`](../data/precision/truth-2026-12-22.json)):
+
+| part | matcher | the mistake | how often |
+|---|---|---|---:|
+| one shelf | barcode or part number | called the same | 2,580 of 11,543,657 |
+| one shelf | name | called the same | 2,433 of 113,462,554 |
+| answer gone | barcode | called the same | 0 of 3,484 |
+| answer gone | name | called the same | 0 of 3,484 |
+| answer gone | part number | called the same | 0 of 3,484 |
+| answer gone, nothing else sold | barcode | called the same | 0 of 3,484 |
+| answer gone, nothing else sold | name | called the same | 0 of 3,484 |
+| answer gone, nothing else sold | part number | called the same | 0 of 3,484 |
+| answer gone, twin store | barcode | called the same | 0 of 480 |
+| answer gone, twin store | name | called the same | 0 of 28,132 |
+| answer gone, twin store | part number | called the same | 0 of 4,535 |
+| answer gone, twin store, nothing else sold | barcode | called the same | 0 of 480 |
+| answer gone, twin store, nothing else sold | name | called the same | 189 of 28,132 |
+| answer gone, twin store, nothing else sold | part number | called the same | 1 of 4,535 |
+| one fact changed | barcode or part number | called the same | 785 of 76,427 |
+| one fact changed | name | called the same | 399 of 76,427 |
+| another hand | barcode or part number | refused | 1,065 of 41,277 |
+| another hand | name | refused | 1,592 of 41,277 |
+| another hand, full shelf | barcode | refused | 41 of 943 |
+| another hand, full shelf | name | refused | 5,565 of 52,608 |
+| another hand, full shelf | part number | refused | 475 of 8,550 |
+
+| category | barcode: wrong | barcode: missed | part number: wrong | part number: missed | name: wrong | name: missed |
+|---|---:|---:|---:|---:|---:|---:|
+| apparel (own brands) | 380 of 1,399,652 | 129 of 3,221 | 380 of 1,399,652 | 129 of 3,221 | 422 of 46,381,723 | 1,056 of 11,312 |
+| audio (own brands) | 115 of 706,688 | 19 of 3,136 | 115 of 706,688 | 19 of 3,136 | 79 of 4,606,450 | 152 of 6,474 |
+| beauty (own brands) | 208 of 201,123 | 44 of 3,776 | 208 of 201,123 | 44 of 3,776 | 155 of 1,590,101 | 283 of 5,831 |
+| coffee equipment | 17 of 5,957 | 11 of 717 | 17 of 5,957 | 11 of 717 | 1 of 6,317 | 32 of 1,027 |
+| coffee tea (own brands) | 71 of 183,812 | 62 of 4,364 | 71 of 183,812 | 62 of 4,364 | 64 of 1,614,836 | 560 of 7,164 |
+| fitness (own brands) | 51 of 387,652 | 137 of 2,865 | 51 of 387,652 | 137 of 2,865 | 19 of 4,760,469 | 463 of 6,182 |
+| headphones and audio | 233 of 3,462,409 | 65 of 2,491 | 234 of 3,467,325 | 377 of 7,073 | 120 of 3,469,203 | 728 of 8,804 |
+| home kitchen (own brands) | 270 of 613,266 | 72 of 1,704 | 270 of 613,266 | 72 of 1,704 | 337 of 16,476,513 | 438 of 4,356 |
+| outdoor | 4 of 2,633 | 60 of 591 | 4 of 2,633 | 60 of 591 | 0 of 2,919 | 77 of 808 |
+| outdoor (own brands) | 229 of 564,077 | 179 of 4,600 | 229 of 564,077 | 179 of 4,600 | 181 of 9,885,544 | 711 of 9,438 |
+| pet (own brands) | 108 of 681,948 | 176 of 3,286 | 108 of 681,948 | 176 of 3,286 | 47 of 1,576,412 | 549 of 6,239 |
+| skincare and beauty | 252 of 922,176 | 97 of 4,894 | 252 of 925,370 | 219 of 7,919 | 204 of 928,382 | 1,406 of 10,644 |
+| tech accessories (own brands) | 552 of 1,019,305 | 19 of 3,092 | 552 of 1,019,305 | 19 of 3,092 | 569 of 7,355,839 | 449 of 7,686 |
+| toys kids (own brands) | 875 of 1,477,314 | 36 of 3,483 | 875 of 1,477,314 | 36 of 3,483 | 823 of 14,947,505 | 253 of 7,920 |
+| **all** | 3,365 of 11,628,012 | 1,106 of 42,220 | 3,366 of 11,636,122 | 1,540 of 49,827 | 3,021 of 113,602,213 | 7,157 of 93,885 |
+
+A barcode and a part number share one check of the names, so "barcode or part number" counts
+for both. In the first part no barcode is really shared: the question there is what the names
+would let through if a store printed one barcode on both.
 
 ## The pass bar
 

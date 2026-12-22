@@ -6,7 +6,7 @@
 No request is made and nobody is asked: the right answer is known from how a pair is made.
 
 1. ``one shelf``: two listings of one store under one brand are two products. A store's own
-   doubles (the same words at the same price) are counted apart.
+   doubles (the same words at the same price or list price) are counted apart.
 2. ``answer gone``: for every pair called the same, that listing is taken out of one of the two
    stores and the whole path runs again. Whatever is now proposed for the other one is wrong.
    Once with full shelves, and once with nothing else on the shelf of the other one's store:
@@ -91,6 +91,7 @@ TWIN = 1500  # listings of a store that get a twin store
 OPTIONS = 6  # variants of one product in a twin store
 
 Key = tuple[str, str, str, str]  # part, matcher, category, fact
+Numbers = dict[str, dict[str, dict[str, dict[str, int]]]]  # part, matcher, category, count
 Task = tuple[str, int, int, int]  # part, source, unit, first listing
 
 
@@ -207,21 +208,34 @@ def load_sources(sources: Path) -> list[Source]:
 # --- what a plain reader says ----------------------------------------------------------------
 
 
+_SMALL = frozenset({"a", "an", "and", "for", "in", "of", "the", "with"})
+
+
+def _plain_words(text: str) -> list[str]:
+    """Words and lone plus signs, without small words and without a plural s."""
+    words = re.findall(r"[^\W_]+|\+", plain(text))
+    return [w.removesuffix("s") if len(w) > 3 else w for w in words if w not in _SMALL]
+
+
 def _said(row: OfferRow) -> tuple[list[str], str]:
     """The words of a name in no order, and in one piece, without its sizes and its brand."""
     text = " ".join([row.product_title, *(o for o in row.options if o != "Default Title")])
     for m, _, _ in reversed(sizes(text)):
         text = f"{text[: m.start()]} {text[m.end() :]}"
-    words = re.findall(r"[^\W_]+|\+", plain(text))
-    brand = set(re.findall(r"[^\W_]+", plain(row.brand)))
+    words, brand = _plain_words(text), set(_plain_words(row.brand))
     while words and words[0] in brand:
         words.pop(0)
     return sorted(words), "".join(words)
 
 
 def double(a: OfferRow, b: OfferRow) -> bool:
-    """One item listed twice by its store: the same words and sizes at the same price."""
-    if a.price_cents != b.price_cents:
+    """One item listed twice by its store: the same words and sizes at the same price.
+
+    Or at the same list price: nobody can tell from names and prices whether a second page
+    with a sale price is another product, so it is no pair that is different for sure.
+    """
+    full_a, full_b = (max(r.price_cents, r.compare_at_cents or 0) for r in (a, b))
+    if a.price_cents != b.price_cents and full_a != full_b:
         return False
     (words_a, piece_a), (words_b, piece_b) = _said(a), _said(b)
     if words_a != words_b and piece_a != piece_b:
@@ -615,9 +629,9 @@ def run(sources: Path, workers: int, parts: Sequence[str] = PARTS, every: bool =
     return total
 
 
-def counts(tally: Tally) -> dict[str, dict[str, dict[str, dict[str, int]]]]:
+def counts(tally: Tally) -> Numbers:
     """part -> matcher -> category -> numbers; the facts of parts 3 and 4 under "by fact"."""
-    out: dict[str, dict[str, dict[str, dict[str, int]]]] = {}
+    out: Numbers = {}
     for key in sorted({*tally.asked, *tally.bad, *tally.doubles}):
         part, matcher, category, fact = key
         cell = out.setdefault(part, {}).setdefault(matcher, {})
@@ -633,7 +647,7 @@ def counts(tally: Tally) -> dict[str, dict[str, dict[str, dict[str, int]]]]:
     return out
 
 
-def table(numbers: dict[str, dict[str, dict[str, dict[str, int]]]]) -> str:
+def table(numbers: Numbers) -> str:
     """The counts as lines a person can read."""
     lines = []
     for part in PARTS:
@@ -648,15 +662,67 @@ def table(numbers: dict[str, dict[str, dict[str, dict[str, int]]]]) -> str:
     return "\n".join(lines)
 
 
+def _sum(
+    numbers: Numbers, parts: Iterable[str], matcher: str, category: str | None
+) -> Counter[str]:
+    """Counts over ``parts``; the check behind "barcode or part number" counts for both."""
+    total: Counter[str] = Counter()
+    for part in parts:
+        cells = numbers.get(part, {})
+        shared = {} if matcher == NAME else cells.get(CODE, {})
+        for name, n in cells.get(matcher, shared).items():
+            if category == name or (category is None and not name.startswith("by fact")):
+                total.update(n)
+    return total
+
+
+def page(before: Numbers, now: Numbers) -> str:
+    """The two tables of docs/precision.md: by part, and two numbers by matcher and category."""
+
+    def change(parts: Sequence[str], matcher: str, category: str | None, word: str) -> str:
+        old, new = (_sum(n, parts, matcher, category) for n in (before, now))
+        if not new["pairs"]:
+            return "-"
+        moved = f"{old[word]:,}" if before == now else f"{old[word]:,} → **{new[word]:,}**"
+        return f"{moved} of {new['pairs']:,}"
+
+    lines = ["| part | matcher | the mistake | how often |", "|---|---|---|---:|"]
+    for part in PARTS:
+        word, mistake = ("missed", "refused") if part in MISSED else ("wrong", "called the same")
+        for matcher in now.get(part, {}):
+            lines.append(
+                f"| {part} | {matcher} | {mistake} | {change([part], matcher, None, word)} |"
+            )
+    matchers = tuple(MATCHERS)
+    lines += ["", "| category |" + "".join(f" {m}: wrong | {m}: missed |" for m in matchers)]
+    lines += ["|---|" + "---:|---:|" * len(matchers)]
+    names = {c for cells in now.values() for cell in cells.values() for c in cell}
+    apart = [part for part in PARTS if part not in MISSED]
+    for category in [*sorted(n for n in names if not n.startswith("by fact")), None]:
+        cells = [
+            change(parts, m, category, word)
+            for m in matchers
+            for parts, word in ((apart, "wrong"), (MISSED, "missed"))
+        ]
+        lines.append(f"| {category or '**all**'} | {' | '.join(cells)} |")
+    return "\n".join(lines)
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    p.add_argument("--sources", type=Path, required=True)
+    p.add_argument("--sources", type=Path)
+    p.add_argument("--page", type=Path, nargs=2, help="print the tables of two JSON files")
     p.add_argument("--pairs", type=Path, help="private file for the wrong and missed pairs")
     p.add_argument("--out", type=Path, help="JSON with the counts")
     p.add_argument("--workers", type=int, default=2)
     p.add_argument("--part", action="append", choices=PARTS, help="only this part (repeatable)")
     p.add_argument("--every-pair", action="store_true", help="part 1 without its index: slow")
     a = p.parse_args(argv)
+    if a.page:
+        print(page(*(json.loads(f.read_text(encoding="utf-8")) for f in a.page)))
+        return 0
+    if not a.sources:
+        p.error("--sources or --page is needed")
     began = time.monotonic()
     tally = run(a.sources, a.workers, a.part or PARTS, a.every_pair)
     numbers = counts(tally)

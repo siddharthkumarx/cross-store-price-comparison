@@ -131,6 +131,8 @@ def test_a_name_takes_over_the_style_of_a_store() -> None:
         (("Reef Oil", 20), ("Quillon Bay Reef Oil", 20), True),
         (("Reef Oil", 20), ("Reef Oil+", 20), False),
         (("Night Reef", 20), ("Reef, Night", 20), True),
+        (("Reef Lamps for Night", 20), ("Night Reef Lamp", 20), True),
+        (("Reef Black/Grey Sock", 20), ("Reef Black/Black/Grey Sock", 20), False),
     ],
 )
 def test_doubles_are_judged_by_plain_words(
@@ -141,6 +143,13 @@ def test_doubles_are_judged_by_plain_words(
         for n, (t, p) in enumerate((a, b), 1)
     )
     assert truth.double(x, y) is same
+
+
+def test_a_second_page_on_sale_is_no_proof_of_another_product() -> None:
+    full = offer_row("a", 1, "Quillon Bay", "Reef Bag", price_cents=9000)
+    sale = offer_row("a", 2, "Quillon Bay", "Reef Bag", price_cents=6000)
+    assert not truth.double(full, sale)
+    assert truth.double(full, sale.model_copy(update={"compare_at_cents": 9000}))
 
 
 def _snapshots(folder: Path, stores: dict[str, list[tuple[str, str, float]]]) -> None:
@@ -251,3 +260,30 @@ def test_a_changed_name_is_checked_like_a_real_one() -> None:
     for r in changed(CREAM, [], Random(3)):
         if r.what in ("size", "count", "set or single", "men or women"):
             assert not name_check(to_offer(r.base or CREAM), to_offer(r.row), "fuzzy").ok, r.what
+
+
+def test_the_page_shows_the_numbers_of_the_two_files() -> None:
+    root = Path(__file__).parent.parent
+    before, now = (
+        json.loads((root / "data" / "precision" / name).read_text(encoding="utf-8"))
+        for name in ("truth-2026-12-22.json", "truth.json")
+    )
+    assert truth.page(before, now) in (root / "docs" / "precision.md").read_text(encoding="utf-8")
+
+
+def test_a_page_adds_the_shared_check_to_both_matchers() -> None:
+    before = {
+        truth.SHELF: {truth.CODE: {"tea": {"pairs": 100, "wrong": 4, "doubles": 1}}},
+        truth.CHANGED: {
+            truth.CODE: {
+                "tea": {"pairs": 10, "wrong": 3},
+                "by fact: size": {"pairs": 10, "wrong": 3},
+            }
+        },
+        truth.PATH: {"barcode": {"tea": {"pairs": 5, "missed": 2}}},
+    }
+    now = json.loads(json.dumps(before))
+    now[truth.SHELF][truth.CODE]["tea"]["wrong"] = 0
+    page = truth.page(before, now)
+    assert "| tea | 7 → **3** of 110 | 2 → **2** of 5 | 7 → **3** of 110 | - | - | - |" in page
+    assert "| one shelf | barcode or part number | called the same | 4 → **0** of 100 |" in page
