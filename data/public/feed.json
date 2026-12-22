@@ -5,22 +5,22 @@
     "name": "Cross-store price comparison",
     "repo": "https://github.com/siddharthkumarx/cross-store-price-comparison",
     "dashboard": "https://compare.steadydata.co/",
-    "generated_at": "2026-12-21T17:20:27Z"
+    "generated_at": "2026-12-22T15:24:05Z"
   },
   "last_run": {
-    "run_id": "20261221T171421Z",
-    "started_at": "2026-12-21T17:14:21Z",
-    "finished_at": "2026-12-21T17:20:27Z",
-    "status": "ok",
-    "duration_s": 366.3,
-    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/50855357409"
+    "run_id": "20261222T151932Z",
+    "started_at": "2026-12-22T15:19:32Z",
+    "finished_at": "2026-12-22T15:24:05Z",
+    "status": "partial",
+    "duration_s": 273.2,
+    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/51093873481"
   },
   "checks": [
     {
       "id": "retailers_read",
       "label": "Stores read completely",
       "ok": true,
-      "value": "5/5"
+      "value": "5/6"
     },
     {
       "id": "validation_rejects",
@@ -38,7 +38,7 @@
       "id": "second_source",
       "label": "Prices confirmed by a second source",
       "ok": true,
-      "value": "113/113"
+      "value": "63/63"
     },
     {
       "id": "gtin_coverage",
@@ -54,22 +54,15 @@
     }
   ],
   "totals": {
-    "runs": 33,
-    "runs_good": 30,
-    "days_running": 31,
+    "runs": 34,
+    "runs_good": 31,
+    "days_running": 32,
     "missed_runs": 4,
-    "runs_delivered": 26,
-    "retailers": 5,
+    "runs_delivered": 27,
+    "retailers": 6,
     "offers": 17328
   },
   "daily": [
-    {
-      "date": "2026-11-22",
-      "status": "partial",
-      "offers": 17430,
-      "products_matched": 357,
-      "changes": 8
-    },
     {
       "date": "2026-11-23",
       "status": "ok",
@@ -272,6 +265,13 @@
       "offers": 17328,
       "products_matched": 46,
       "changes": 0
+    },
+    {
+      "date": "2026-12-22",
+      "status": "partial",
+      "offers": 17328,
+      "products_matched": 46,
+      "changes": 8
     }
   ],
   "comparison": {
@@ -279,7 +279,7 @@
     "retailers": 4,
     "matching_precision": {
       "gtin_pairs": 46,
-      "measured_at": "2026-12-21T17:14:21Z",
+      "measured_at": "2026-12-22T15:19:32Z",
       "pairs": 0,
       "recall": 0.0,
       "thresholds": {
@@ -288,6 +288,6 @@
       },
       "value": null
     },
-    "avg_spread_pct": 9.8
+    "avg_spread_pct": 9.1
   }
 }
