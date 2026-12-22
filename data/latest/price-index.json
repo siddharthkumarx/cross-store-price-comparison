@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-21T17:14:21Z",
+  "generated_at": "2026-12-22T15:19:32Z",
   "label": "Demo on public data",
   "retailers": [
     {
@@ -177,11 +177,27 @@
     },
     {
       "retailer_id": "onda-beauty",
-      "products_shared": 0,
-      "index": null,
-      "within_band": 0,
-      "by_brand": [],
-      "above": [],
+      "products_shared": 3,
+      "index": 103.1,
+      "within_band": 2,
+      "by_brand": [
+        {
+          "brand": "DR ALKAITIS",
+          "products": 3,
+          "index": 103.1
+        }
+      ],
+      "above": [
+        {
+          "product_key": "00793573052063",
+          "brand": "DR ALKAITIS",
+          "product": "Organic Purifying Facial Cleanser",
+          "price_usd": "72.00",
+          "market_median_usd": "68.00",
+          "difference_pct": 5.9,
+          "retailers": 2
+        }
+      ],
       "below": []
     },
     {
@@ -341,12 +357,28 @@
     },
     {
       "retailer_id": "the-choosy-chick",
-      "products_shared": 0,
-      "index": null,
-      "within_band": 0,
-      "by_brand": [],
+      "products_shared": 3,
+      "index": 97.0,
+      "within_band": 2,
+      "by_brand": [
+        {
+          "brand": "DR ALKAITIS",
+          "products": 3,
+          "index": 97.0
+        }
+      ],
       "above": [],
-      "below": []
+      "below": [
+        {
+          "product_key": "00793573052063",
+          "brand": "DR ALKAITIS",
+          "product": "Organic Purifying Facial Cleanser",
+          "price_usd": "68.00",
+          "market_median_usd": "72.00",
+          "difference_pct": -5.6,
+          "retailers": 2
+        }
+      ]
     },
     {
       "retailer_id": "thirteen-lune",

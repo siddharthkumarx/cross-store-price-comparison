@@ -1,0 +1,9 @@
+observed_at,product_key,brand,product,event,retailer_id,old_value,new_value,change_pct
+2026-12-22T15:19:32Z,00793573052070,DR ALKAITIS,Organic Herbal Toner,back_in_stock,the-choosy-chick,no,yes,
+2026-12-22T15:19:32Z,00793573052070,DR ALKAITIS,Organic Herbal Toner,new_lowest,the-choosy-chick,onda-beauty,the-choosy-chick,
+2026-12-22T15:19:32Z,00793573052094,DR ALKAITIS,Organic Nourishing Treatment Oil,back_in_stock,the-choosy-chick,no,yes,
+2026-12-22T15:19:32Z,00793573052094,DR ALKAITIS,Organic Nourishing Treatment Oil,new_lowest,the-choosy-chick,onda-beauty the-choosy-chick,the-choosy-chick,
+2026-12-22T15:19:32Z,00793573052063,DR ALKAITIS,Organic Purifying Facial Cleanser,back_in_stock,the-choosy-chick,no,yes,
+2026-12-22T15:19:32Z,00793573052063,DR ALKAITIS,Organic Purifying Facial Cleanser,new_lowest,the-choosy-chick,onda-beauty,the-choosy-chick,
+2026-12-22T15:19:32Z,00793573052087,DR ALKAITIS,Organic Soothing Gel,back_in_stock,the-choosy-chick,no,yes,
+2026-12-22T15:19:32Z,00793573052087,DR ALKAITIS,Organic Soothing Gel,new_lowest,the-choosy-chick,onda-beauty,the-choosy-chick,

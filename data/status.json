@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-21T17:20:27Z",
+  "generated_at": "2026-12-22T15:24:05Z",
   "first_run": "2026-11-21T02:45:59Z",
-  "days_running": 31,
-  "runs_total": 33,
-  "runs_good": 30,
+  "days_running": 32,
+  "runs_total": 34,
+  "runs_good": 31,
   "runs_held": 2,
   "missed_runs": 4,
   "missed_slots": [
@@ -14,7 +14,7 @@
   ],
   "schedule": {
     "on_time_window_h": 2,
-    "delivered": 26,
+    "delivered": 27,
     "on_time_since": null,
     "since": {
       "slots": 0,
@@ -24,15 +24,14 @@
       "missed": 0
     },
     "on_time_pct": null,
-    "note": "So far GitHub started the scheduled run 1-15 h late; 26 of 31 due runs were still delivered (INC-003).",
-    "slots": 31,
+    "note": "So far GitHub started the scheduled run 1-15 h late; 27 of 32 due runs were still delivered (INC-003).",
+    "slots": 32,
     "on_time": 3,
-    "late": 23,
+    "late": 24,
     "held": 1,
     "missed": 4,
     "pending": 0,
     "late_slots": [
-      "2026-12-07T07:43:00Z",
       "2026-12-08T07:43:00Z",
       "2026-12-09T07:43:00Z",
       "2026-12-13T07:43:00Z",
@@ -41,7 +40,8 @@
       "2026-12-18T07:43:00Z",
       "2026-12-19T07:43:00Z",
       "2026-12-20T07:43:00Z",
-      "2026-12-21T07:43:00Z"
+      "2026-12-21T07:43:00Z",
+      "2026-12-22T07:43:00Z"
     ],
     "missed_slots": [
       "2026-12-01T07:43:00Z",
@@ -51,18 +51,13 @@
     ]
   },
   "last_run": {
-    "run_id": "20261221T171421Z",
-    "started_at": "2026-12-21T17:14:21Z",
-    "status": "ok",
-    "duration_s": 366.3,
+    "run_id": "20261222T151932Z",
+    "started_at": "2026-12-22T15:19:32Z",
+    "status": "partial",
+    "duration_s": 273.2,
     "retailers_ok": 5,
-    "retailers_total": 5,
+    "retailers_total": 6,
     "retailers_resting": [
-      {
-        "reason": "answered 429 in 2 runs in a row",
-        "retailer_id": "ayla-beauty",
-        "until": "2026-12-22T12:05:24Z"
-      },
       {
         "reason": "answered 429 in 2 runs in a row",
         "retailer_id": "cos-bar",
@@ -91,12 +86,12 @@
     ],
     "offers": 17328,
     "hold_reasons": [],
-    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/50855357409"
+    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/51093873481"
   },
   "products_matched": 46,
   "matching_precision": {
     "gtin_pairs": 46,
-    "measured_at": "2026-12-21T17:14:21Z",
+    "measured_at": "2026-12-22T15:19:32Z",
     "pairs": 0,
     "recall": 0.0,
     "thresholds": {
