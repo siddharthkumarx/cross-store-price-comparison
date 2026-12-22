@@ -23,9 +23,9 @@ on:
         type: string
         default: ""
 
+# Each job asks for what it needs; only the job that commits may write.
 permissions:
-  contents: write
-  issues: write
+  contents: read
 
 concurrency:
   group: daily
@@ -85,6 +85,10 @@ jobs:
     runs-on: ubuntu-24.04
     # Owner limit: one daily run under 45 minutes on a single runner (D-005).
     timeout-minutes: 45
+    # The data commit, the month's release files and the alert issues.
+    permissions:
+      contents: write
+      issues: write
     outputs:
       pages: ${{ steps.pages_artifact.outcome }}
     env:
@@ -113,7 +117,7 @@ jobs:
           # A month file that exists must be downloaded: merging without it would drop
           # the month's earlier closed versions (F1 D-009).
           assets="$(gh release view "data-$month" --json assets --jq '.assets[].name' 2> /dev/null || true)"
-          if printf '%s\n' "$assets" | grep -qx "offer_history_$month.parquet"; then
+          if grep -qx "offer_history_$month.parquet" <<< "$assets"; then
             gh release download "data-$month" -p "offer_history_$month.parquet" -D work
           fi
           ls -la work

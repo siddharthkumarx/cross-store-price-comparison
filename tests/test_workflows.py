@@ -67,4 +67,8 @@ def test_pages_deploy_is_gated_and_least_privilege() -> None:
     pages = daily["jobs"]["pages"]
     assert "vars.PAGES_ENABLED == 'true'" in pages["if"]
     assert pages["permissions"] == {"pages": "write", "id-token": "write"}
+    # Read by default; only the job that commits the data may write.
+    assert daily["permissions"] == {"contents": "read"}
+    assert daily["jobs"]["run"]["permissions"] == {"contents": "write", "issues": "write"}
+    assert "permissions" not in daily["jobs"]["slot"]
     assert pages["environment"]["name"] == "github-pages"
