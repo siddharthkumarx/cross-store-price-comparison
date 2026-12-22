@@ -65,7 +65,7 @@ def test_barcode_pairs_make_one_product_with_one_offer_per_retailer() -> None:
         row("a", 10, "Encore ESP", gtin14=g),
         row("b", 20, "Encore ESP Grinder", gtin14=g),
         row("c", 30, "Baratza Encore ESP", gtin14=g),
-        row("c", 31, "Encore ESP (duplicate listing)", gtin14=g),
+        row("c", 31, "Encore ESP - New", gtin14=g),
     ]
     res = match([to_offer(r) for r in rows], Thresholds())
     assert len(res.products) == 1
@@ -78,7 +78,7 @@ def test_barcode_pairs_make_one_product_with_one_offer_per_retailer() -> None:
 def test_a_shared_barcode_with_another_name_is_held() -> None:
     g = "04006381333931"
     rows = [
-        row("a", 10, "Encore ESP", gtin14=g),
+        row("a", 10, "Encore ESP Grinder", gtin14=g),
         row("b", 20, "Encore ESP Grinder", gtin14=g),
         row("c", 30, "Something else entirely", gtin14=g),
     ]
@@ -251,9 +251,50 @@ def test_a_vague_third_name_is_not_compared_with_either_of_two_products() -> Non
     assert pairs == dict.fromkeys((("a", "b"), ("a", "c"), ("b", "c")), "conflict")
 
 
+def test_a_barcode_that_carries_two_products_compares_only_names_that_agree_in_full() -> None:
+    plain = row("a", 10, "Radiance Elixir", gtin14=G)
+    longer = row("b", 20, "Radiance Brightening Elixir", gtin14=G)
+    assert held(plain, longer) == (1, {})
+    other = row("c", 30, "Radiance Repair Elixir", gtin14=G)
+    n, pairs = held(plain, longer, other)
+    assert n == 0
+    assert pairs == dict.fromkeys((("a", "b"), ("a", "c"), ("b", "c")), "conflict")
+
+
+def test_a_store_that_prints_a_barcode_on_two_products_is_not_compared_by_it() -> None:
+    plain = row("a", 10, "Radiance Elixir", gtin14=G)
+    longer = row("b", 20, "Radiance Brightening Elixir", gtin14=G)
+    assert held(plain, longer, row("b", 21, "Radiance Repair Elixir", gtin14=G)) == (
+        0,
+        {("a", "b"): "conflict"},
+    )
+    # The same product listed twice is no second product.
+    assert held(plain, longer, row("b", 21, "Radiance Brightening Elixir", gtin14=G)) == (1, {})
+
+
+def test_a_product_that_comes_in_several_is_not_compared_with_a_name_without_the_option() -> None:
+    silent = row("a", 10, "Wet Lip Oil Gloss", gtin14=G)
+    cherry = row("b", 20, "Wet Lip Oil Gloss", options=("Cherry",), gtin14=G, product_id=7)
+    assert held(silent, cherry) == (1, {})
+    peach = row("b", 21, "Wet Lip Oil Gloss", options=("Peach",), product_id=7)
+    assert held(silent, cherry, peach) == (0, {("a", "b"): "conflict"})
+
+
+def test_the_part_number_matcher_asks_the_shelf_too() -> None:
+    def said(*rows: OfferRow) -> set[str]:
+        res = match([to_offer(r) for r in rows], Thresholds())
+        return {p.reason for p in res.possible if p.tier == "mpn"}
+
+    plain = row("a", 10, "The Body Cream", sku="BC-10200")
+    other = row("b", 20, "The Nourishing Body Cream", sku="BC-10200")
+    assert said(plain, other) == {"mutual best"}
+    (reason,) = said(plain, other, row("b", 40, "The Body Cream", sku="BC-10900"))
+    assert reason.endswith("a store sells the two names as two products")
+
+
 def test_a_word_one_store_uses_to_tell_two_products_apart_is_a_conflict() -> None:
     plain = row("a", 10, "The Body Cream", gtin14=G)
-    other = row("b", 20, "The Geranium Rose Body Cream", gtin14=G)
+    other = row("b", 20, "The Nourishing Body Cream", gtin14=G)
     assert held(plain, other) == (1, {})  # one barcode, and nothing speaks against it
     sold_too = row("b", 40, "The Body Cream")
     assert held(plain, other, sold_too) == (0, {("a", "b"): "conflict"})

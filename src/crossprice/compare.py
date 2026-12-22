@@ -6,6 +6,7 @@ Facts only: prices, stock, lowest price and spread as numbers.
 from __future__ import annotations
 
 import csv
+import re
 import statistics
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
@@ -243,6 +244,11 @@ def _lowest(prices: Mapping[str, tuple[int, bool]]) -> list[str]:
     return sorted(r for r, c in pool.items() if c == low)
 
 
+def _variant(url: str | None) -> int | None:
+    found = re.search(r"[?&]variant=(\d+)", url or "")
+    return int(found[1]) if found else None
+
+
 def changes(
     previous: Sequence[Mapping[str, str]],
     current: Sequence[ComparisonRow],
@@ -254,7 +260,8 @@ def changes(
     per retailer, and ``new_lowest`` when the set of lowest-price retailers changes
     among the retailers priced in both runs. Products, and retailers, new to (or
     gone from) the comparison raise no event: a retailer that could not be read
-    must not look like a price change.
+    must not look like a price change. Nor must a store that moved a barcode to another
+    of its listings: a price is compared only with the same listing's price.
     """
     prev = {r["product_key"]: r for r in previous}
     out: list[dict[str, Any]] = []
@@ -268,7 +275,12 @@ def changes(
             "brand": row.brand,
             "product": row.product,
         }
-        for rid, o in row.offers.items():
+        listed = {
+            rid: o
+            for rid, o in row.offers.items()
+            if _variant(old.get(f"{rid}_url")) in (None, o.variant_id)
+        }
+        for rid, o in listed.items():
             old_price = old.get(f"{rid}_price_usd") or ""
             if not old_price:
                 continue
@@ -302,7 +314,7 @@ def changes(
         # having moved.
         both = {
             rid: (o.price_cents, o.available)
-            for rid, o in row.offers.items()
+            for rid, o in listed.items()
             if old.get(f"{rid}_price_usd")
         }
         before = {

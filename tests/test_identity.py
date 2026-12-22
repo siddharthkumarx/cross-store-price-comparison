@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from crossprice.identity import CONFLICT, NO_SIZE, SAME, Listing, check, same_size
+from crossprice.identity import CONFLICT, NO_SIZE, SAME, Evidence, Listing, check, same_size
 from crossprice.identity import read as read_name
 
 FIXTURE = Path(__file__).parent / "fixtures" / "name-check.csv"
@@ -94,3 +94,123 @@ def test_sizes_are_equal_up_to_rounding() -> None:
     assert not same("1.7 oz", "30 ml")
     assert not same("9.6 oz", "9.2 oz")
     assert same("30 ml", "2 cups") is None
+
+
+# What a fresh reviewer got past the first version of the check, under an equal barcode.
+GOT_THROUGH = [
+    # the state of the thing
+    ("Hugo M Scaler", "", "Hugo M Scaler (Scratch & Dent)", ""),
+    ("Hugo M Scaler", "", "Hugo M Scaler (Ex-Display)", ""),
+    ("Hugo M Scaler", "", "Hugo M Scaler (Customer Return)", ""),
+    ("Hugo M Scaler", "", "Hugo M Scaler (OB)", ""),
+    ("Hugo M Scaler", "", "Hugo M Scaler - Grade B", ""),
+    ("Hugo M Scaler", "", "Hugo M Scaler - Trade-In", ""),
+    ("Hugo M Scaler", "", "Hugo M Scaler (As-Is)", ""),
+    # properties that exclude each other
+    ("QuietComfort Ultra Earbuds", "", "QuietComfort Ultra Headphones", ""),
+    ("Momentum 2.0 On-Ear Headphones", "", "Momentum 2.0 Over-Ear Headphones", ""),
+    ("AEON 2 Open Headphones", "", "AEON 2 Closed Headphones", ""),
+    ("Neon 4 Universal In-Ear Monitor", "", "Neon 4 Custom In-Ear Monitor", ""),
+    ("ATH-M50x Wired Headphones", "", "ATH-M50x Wireless Headphones", ""),
+    ("Silver Dragon Headphone Adapter Cable", "", "Silver Dragon IEM Adapter Cable", ""),
+    # roman numerals
+    ("Sonetto III G2 Speakers", "", "Sonetto VIII G2 Speakers", ""),
+    ("Vital Skin Foundation Stick", "Atelier II", "Vital Skin Foundation Stick", "Atelier VII"),
+    # a shade, a size or a scent with one word more
+    ("Cheek To Chic", "Pillow Talk", "Cheek To Chic", "Pillow Talk Deep"),
+    ("Tinted Brow Gel", "Blonde", "Tinted Brow Gel", "Dark Blonde"),
+    ("Merino 150 Tee", "Black (Large)", "Merino 150 Tee", "Black (Medium)"),
+    ("Silk Pillowcase", "Full", "Silk Pillowcase", "Queen"),
+    ("Special 20 Harmonica", "F", "Special 20 Harmonica", "F#"),
+    ("Lip Suede Matte Lipstick", "Marina", "Lip Suede Matte Lipstick", "Marine"),
+    # a part, an accessory or another model of the line
+    ("Shower Filter", "", "Shower Filter Replacement", ""),
+    ("Baies Hourglass Diffuser", "", "Baies Hourglass Diffuser with Stand", ""),
+    ("Encore Grinder", "", "Encore ESP Grinder", ""),
+    ("HE1000se Headphones", "", "Susvara Unveiled Headphones", ""),
+    ("99 Classics Headphones", "Walnut", "99 Classics Headphones", "Walnut (with balanced cable)"),
+    # plugs, lengths and the order of things
+    ("4.4mm Male to 2.5mm Female Adapter", "", "2.5mm Male to 4.4mm Female Adapter", ""),
+    ("Female RCA to Male XLR Adapters", "", "Male RCA to Female XLR Adapters", ""),
+    ("Silver Upgrade Cable 1.3m", "4.4mm", "Silver Upgrade Cable 3m", "4.4mm"),
+    ("Silver Upgrade Cable 10 ft", '1/4"', "Silver Upgrade Cable 25 ft", '1/4"'),
+    ("ECO MKII Power Supply", "24V", "ECO MKII Power Supply", "24V (Clearaudio Ovation)"),
+    (
+        "Performance DC AiR Turntable",
+        "Black/Silver",
+        "Performance DC AiR Turntable",
+        "Silver/Black",
+    ),
+    ("Stretch Zion Pant II", "34 / 32", "Stretch Zion Pant II", "32 / 34"),
+]
+
+
+@pytest.mark.parametrize(("title_a", "option_a", "title_b", "option_b"), GOT_THROUGH)
+@pytest.mark.parametrize("evidence", ["identifier", "name"])
+def test_what_the_first_version_let_through(
+    title_a: str, option_a: str, title_b: str, option_b: str, evidence: Evidence
+) -> None:
+    a = Listing("Acme", title_a, (option_a,) if option_a else ())
+    b = Listing("Acme", title_b, (option_b,) if option_b else ())
+    assert check(a, b, evidence).verdict == CONFLICT
+    assert check(b, a, evidence).verdict == CONFLICT
+
+
+def test_a_part_number_can_state_the_condition() -> None:
+    new = Listing("Focal", "Hadenys Headphones", sku="FOC-HADENYS")
+    opened = Listing("Focal", "Hadenys Headphones", sku="FOC-HADENYS-OB")
+    assert check(new, opened).verdict == CONFLICT
+
+
+def test_only_known_describing_words_may_stand_in_one_name_alone() -> None:
+    def said(other: str) -> str:
+        return check(Listing("Acme", "Rice Barrier Cream"), Listing("Acme", other)).verdict
+
+    assert said("Rice Barrier Hydrating Cream") == SAME
+    assert said("Rice Barrier Zanzibar Cream") == CONFLICT  # nobody told us what it means
+
+
+@pytest.mark.parametrize(("a", "b"), [("Dr. Jart+", "Dr. Barbara Sturm"), ("La Mer", "La Prairie")])
+def test_brands_that_share_a_title_are_two_brands(a: str, b: str) -> None:
+    assert check(Listing(a, "Hydrating Serum"), Listing(b, "Hydrating Serum")).verdict == CONFLICT
+
+
+def test_a_listing_without_a_name_is_never_compared() -> None:
+    assert check(Listing("", ""), Listing("Kosas", "Lip Oil")).verdict == CONFLICT
+
+
+# Pairs that one store sells side by side as two products, met in F3's own catalogs.
+@pytest.mark.parametrize(
+    ("a", "option_a", "b", "option_b"),
+    [
+        ("GO blu Bluetooth DAC/Amp", "", "GO blu Air Bluetooth DAC/Amp", ""),
+        ("EVO 300 Tube Integrated Amp", "Black", "EVO 300 Hybrid Tube Integrated Amp", "Black"),
+        (
+            "Envy Headphone Amplifier",
+            "Walnut / Standard",
+            "Envy Headphone Amplifier",
+            "Walnut / Performance",
+        ),
+        ("JOAL Planar Headphone", "Standard", "JOAL Planar Headphone", "Complete"),
+        (
+            "Performance DC AiR Turntable",
+            "Tracer (Black)",
+            "Performance DC AiR Turntable",
+            "Tracer (Silver)",
+        ),
+        ("Smart Phono V2 Phonostage", "", "Smart Phono V2 Phonostage with Headphone Amp", ""),
+        ("Momentum 5 Wireless Over-Ear Headphones", "", "Momentum 5 True Wireless Earphones", ""),
+        ("Cadmus Cable", "MMCX", "Cadmus Cable", "2-Pin"),
+        ("ME600", "", "TINO", "Shanling TINO"),
+        ("Reedle Shot 100", "", "Collagen Reedle Shot 100", ""),
+        ("Nectifirm (1.7 oz)", "", "Nectifirm ADVANCED (1.7 oz)", ""),
+        ("Baccarat Rouge 540", "", "Baccarat Rouge 540 Body Oil", ""),
+    ],
+)
+def test_two_products_of_one_store_are_never_one(
+    a: str, option_a: str, b: str, option_b: str
+) -> None:
+    x = Listing("Acme", a, tuple(o for o in option_a.split(" / ") if o))
+    y = Listing("Acme", b, tuple(o for o in option_b.split(" / ") if o))
+    assert check(x, y).verdict == CONFLICT
+    assert check(y, x).verdict == CONFLICT

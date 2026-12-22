@@ -40,21 +40,28 @@ agree ([`src/crossprice/identity.py`](../src/crossprice/identity.py)):
 | conflict | they state another product type, strength, size, pack, shade, model or condition | never compared |
 | size not stated | everything else agrees, but only one store states a size or a count | shown apart, never with a price gap |
 
-- Words that only one store adds and that do not name a product ("hydrating",
-  "wireless", "new") are no conflict when the barcode agrees. For the part-number and
-  name matchers any other word is one, because there the names carry more of the proof.
-- A word that some store uses to tell two products of the same brand apart is a conflict
-  even under one barcode, whatever the word is.
+- A word that only one store adds is allowed under an equal barcode or part number only
+  when it is on a short list of words that describe ("hydrating", "wireless"). Any other
+  word may name another product and holds the pair. For the name matcher every such word
+  is a conflict, because there the names are all the proof.
+- An allowed word is still a conflict when some store sells both names as two products, or
+  sells the product in several versions and the other store does not say which.
+- A barcode that carries two different products is no proof for the rest: under it only
+  names that agree in full stay, and none of a store that prints it on two products.
+- Numbers typed to fill the barcode field (123456789012, 111111111117) are not barcodes.
 - Every held pair is in [`data/latest/held.csv`](../data/latest/held.csv) from the first
   run after 22 Dec 2026, with the reason, and the run record counts them.
 - A held pair is no truth for the blind test below: it counts neither for nor against
   a matcher.
 - The check is tested on 57 pairs of real names
   ([`tests/fixtures/name-check.csv`](../tests/fixtures/name-check.csv)): the 7 cases of
-  17 Dec, 40 more made to break it, and 10 that must stay compared.
+  17 Dec, 40 more made to break it, and 10 that must stay compared. A second reader then
+  tried to get two different products compared, and did: the first version let any extra
+  word pass under an equal barcode. Those cases are tests now too
+  ([`tests/test_identity.py`](../tests/test_identity.py)).
 
-**What it costs:** it also holds pairs that are right. Of the 46 products, 37 stay, 7
-become "size not stated" and 2 a conflict. The live check had called 2 of those 9 the
+**What it costs:** it also holds pairs that are right. Of the 46 products, 36 stay, 7
+become "size not stated" and 3 a conflict. The live check had called 3 of those 10 the
 same product. We take that trade: a missing product is better than a false price gap.
 
 **The last 7 published runs, replayed** (`python scripts/replay_name_check.py`, no
@@ -62,20 +69,20 @@ request):
 
 | run | compared | stay | conflict | size not stated |
 |---|---:|---:|---:|---:|
-| 2026-12-13 | 575 | 482 | 42 | 51 |
-| 2026-12-16 | 49 | 40 | 2 | 7 |
-| 2026-12-17 | 46 | 37 | 2 | 7 |
-| 2026-12-18 | 46 | 37 | 2 | 7 |
-| 2026-12-19 | 46 | 37 | 2 | 7 |
+| 2026-12-13 | 575 | 457 | 71 | 47 |
+| 2026-12-16 | 49 | 39 | 3 | 7 |
+| 2026-12-17 | 46 | 36 | 3 | 7 |
+| 2026-12-18 | 46 | 36 | 3 | 7 |
+| 2026-12-19 | 46 | 36 | 3 | 7 |
 | 2026-12-20 | 0 | 0 | 0 | 0 |
-| 2026-12-21 | 46 | 37 | 2 | 7 |
+| 2026-12-21 | 46 | 36 | 3 | 7 |
 
 On 13 Dec ten stores were compared; since 16 Dec it has been four, while the others rest.
 On 20 Dec too few stores were read to compare anything.
 
 **What it cannot see:** two listings under one wrong barcode whose names say the same, or
-too little. If neither store states a size, or only one states the shade, the pair is
-compared.
+too little. If neither store states a size, or only one states the shade or "wireless" and
+no store sells both versions, the pair is compared.
 
 ## The blind test, every run
 
@@ -146,8 +153,8 @@ Each of the three matchers passes on its own when, among the pairs it calls the 
 - **After a change** to the rules of a matcher, its sheet is drawn and read again.
 
 **First sheet, 22 Dec 2026:** drawn from data already read, without a new request. It
-has more than 200 proposed pairs for the barcode and the name matcher and 197 for the
-part-number matcher, so that one cannot pass on this sheet. What is missing is
+has 733 proposed pairs for the name matcher, 207 for the barcode matcher and 155 for the
+part-number matcher, so that last one cannot pass on this sheet. What is missing is
 multi-brand shops that publish the manufacturer's part number. Read so far: 0.
 
 ## Manual check of 21 Nov 2026

@@ -407,20 +407,32 @@ def name_check(a: Offer, b: Offer, tier: str) -> Check:
     return check(a.listing, b.listing, evidence)
 
 
+Shelf = Mapping[tuple[str, str], list[Offer]]
+SOLD_APART = "and a store sells the two names as two products"
+
+
+def _shelf(offers: Iterable[Offer]) -> dict[tuple[str, str], list[Offer]]:
+    shelf: dict[tuple[str, str], list[Offer]] = defaultdict(list)
+    for o in offers:
+        shelf[(o.retailer_id, o.brand_key)].append(o)
+    return shelf
+
+
 def vet(pairs: Iterable[Pair], offers: Mapping[tuple[str, int], Offer]) -> list[Pair]:
     """Tier-2/3 pairs with the names read: a refused pair says why and is not "mutual best"."""
     out: list[Pair] = []
+    shelf = _shelf(offers.values())
     for p in pairs:
         if p.reason == "mutual best":
-            c = name_check(offers[p.a], offers[p.b], p.tier)
+            c = shelf_check(offers[p.a], offers[p.b], p.tier, shelf)
             if not c.ok:
                 p = replace(p, reason=NAMES + c.reason)
         out.append(p)
     return out
 
 
-def _sold_apart(a: Offer, b: Offer, shelf: Mapping[tuple[str, str], list[Offer]]) -> bool:
-    """Whether some store sells the two names as two products.
+def _sold_apart(a: Offer, b: Offer, shelf: Shelf) -> bool:
+    """Whether some store sells the two names as two products, or two options of one.
 
     Asked when only one name carries a word: a store that lists both "The Cream" and "The
     Ultimate Soothing Cream" shows that the word tells two products apart.
@@ -432,46 +444,80 @@ def _sold_apart(a: Offer, b: Offer, shelf: Mapping[tuple[str, str], list[Offer]]
     for (_, brand), listings in shelf.items():
         if brand not in (a.brand_key, b.brand_key):
             continue
-        as_a = {o.product_id for o in listings if o.key == a.key or named(a, o)}
-        as_b = {o.product_id for o in listings if o.key == b.key or named(b, o)}
+        as_a = {o.key for o in listings if o.key == a.key or named(a, o)}
+        as_b = {o.key for o in listings if o.key == b.key or named(b, o)}
         if as_a and as_b and as_a.isdisjoint(as_b):
             return True
     return False
+
+
+def _open_choice(a: Offer, b: Offer, shelf: Shelf) -> bool:
+    """One store names an option the other leaves open, and sells the product in several."""
+    for x, y in ((a, b), (b, a)):
+        if x.options and not y.options and not x.options <= y.model:
+            product = [
+                o for o in shelf[(x.retailer_id, x.brand_key)] if o.product_id == x.product_id
+            ]
+            if any(o.options - x.options and x.options - o.options for o in product):
+                return True
+    return False
+
+
+def shelf_check(a: Offer, b: Offer, tier: str, shelf: Shelf) -> Check:
+    """The name check, and what the shelves of the stores say about a word in one name only."""
+    c = name_check(a, b, tier)
+    if c.ok and c.reason != AGREE:
+        if _sold_apart(a, b, shelf):
+            return Check(CONFLICT, f"{c.reason}, {SOLD_APART}")
+        if _open_choice(a, b, shelf):
+            return Check(CONFLICT, f"{c.reason}, and the product comes in several")
+    return c
+
+
+def _one_barcode_twice(offers: Iterable[Offer]) -> set[tuple[str, int]]:
+    """Listings whose store prints the same barcode on another product."""
+    by_code: dict[tuple[str, str], list[Offer]] = defaultdict(list)
+    for o in offers:
+        if o.gtin14:
+            by_code[(o.retailer_id, o.gtin14)].append(o)
+    return {
+        o.key
+        for group in by_code.values()
+        for o in group
+        for other in group
+        if name_check(o, other, "gtin").reason != AGREE
+    }
 
 
 def check_barcodes(pairs: list[Pair], offers: list[Offer]) -> tuple[list[Pair], list[Held]]:
     """Split the barcode pairs into those whose names agree and those held (D-022).
 
     A pair is held when its names conflict, when only one name states a size, when one
-    name has a word more and some store sells the two names as two products, or when a
-    vague name could be either of two products that share the barcode.
+    name has a word more and some store sells the two names as two products, when a vague
+    name could be either of two products that share the barcode, or when one of the two
+    stores prints the barcode on two products.
     """
     by_key = {o.key: o for o in offers}
-    shelf: dict[tuple[str, str], list[Offer]] = defaultdict(list)
-    for o in offers:
-        shelf[(o.retailer_id, o.brand_key)].append(o)
+    shelf = _shelf(offers)
+    twice = _one_barcode_twice(offers)
     checks: dict[Pair, Check] = {}
     for p in pairs:
-        a, b = by_key[p.a], by_key[p.b]
-        c = name_check(a, b, p.tier)
-        if c.ok and c.reason != AGREE and _sold_apart(a, b, shelf):
-            c = Check(CONFLICT, f"{c.reason}, and a store sells the two names as two products")
-        checks[p] = c
-    # Names that conflict under one barcode: a third, vaguer name belongs to one of them.
-    links: dict[tuple[str, int], list[Pair]] = defaultdict(list)
-    for p in pairs:
-        links[p.a].append(p)
-        links[p.b].append(p)
-    vague: set[Pair] = set()
+        checks[p] = c = shelf_check(by_key[p.a], by_key[p.b], p.tier, shelf)
+        if c.ok and (p.a in twice or p.b in twice):
+            checks[p] = Check(CONFLICT, "a store prints this barcode on two products")
+    # A barcode that already carries two different products proves little for the rest: only
+    # names that agree in full stay, and only while every conflict is with one of them.
+    conflicts: dict[str | None, list[Pair]] = defaultdict(list)
     for p, c in checks.items():
-        if c.verdict != CONFLICT:
-            continue
-        for q in links[p.a]:
-            third = q.b if q.a == p.a else q.a
-            for r in links[third]:
-                if {r.a, r.b} == {third, p.b} and checks[q].ok and checks[r].ok:
-                    exact = [x for x in (q, r) if checks[x].reason == AGREE]
-                    vague |= {q, r} - (set(exact) if len(exact) == 1 else set())
+        if c.verdict == CONFLICT:
+            conflicts[by_key[p.a].gtin14].append(p)
+    vague = {
+        p
+        for p, c in checks.items()
+        if c.ok
+        and (others := conflicts[by_key[p.a].gtin14])
+        and (c.reason != AGREE or any(not {q.a, q.b} & {p.a, p.b} for q in others))
+    }
     kept: list[Pair] = []
     held: list[Held] = []
     for p in pairs:

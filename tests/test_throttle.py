@@ -21,6 +21,7 @@ import yaml
 
 import crossprice.collect as collect_mod
 import crossprice.run as run_mod
+from crossprice.gtin import check_digit_ok
 from crossprice.outputs import parse_iso, read_runs
 from crossprice.polite import THROTTLED_STOP, PoliteConfig
 from crossprice.rest import REST_DAYS, rest_windows, resting
@@ -42,8 +43,14 @@ PAGES = {
 # The catalog page each store first answered 429 to.
 DEC_15 = {"ayla-beauty": 2, "soko-glam": 2, "credo-beauty": 2, "safe-chic": 4, "cos-bar": 4}
 DEC_11 = {"cos-bar": 5, "credo-beauty": 5, "dermsilk": 5, "safe-chic": 5}
-# Every store sells the same products, so the comparison has something to compare.
-GTINS = ["00012345678905", "04006381333931", "00000096385074"]
+# Every store sells the same products, each with a barcode of its own, so the comparison has
+# something to compare.
+GTINS = [
+    code
+    for n in range(2 * max(PAGES.values()))
+    for code in (f"61414100{n:03d}{check}" for check in range(10))
+    if check_digit_ok(code)
+]
 
 
 def _host(rid: str) -> str:
@@ -98,9 +105,7 @@ def _store(rid: str, refuse_page: int | None, seen: list[tuple[str, str, int]]) 
             i = pid - base - 1
             body = {
                 "id": pid,
-                "variants": [
-                    {"id": pid * 10, "price": (20 + i) * 100, "barcode": GTINS[i % len(GTINS)]}
-                ],
+                "variants": [{"id": pid * 10, "price": (20 + i) * 100, "barcode": GTINS[i]}],
             }
             return httpx.Response(200, content=json.dumps(body).encode())
         if path.startswith("/products/"):

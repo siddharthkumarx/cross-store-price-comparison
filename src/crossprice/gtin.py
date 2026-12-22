@@ -14,7 +14,8 @@ Rules (docs/decisions.md D-008):
   are rejected: GTIN-13 prefixes 020-029, 040-049 and 200-299 (in-store and
   variable-measure numbers; a UPC-A starting with 2 or 4 lands here) and
   980-999 (coupons, refund receipts), and GTIN-14 indicator 9 (variable measure);
-* an all-zero body is rejected.
+* a body of one repeated digit, or digits in counting order (012345678905,
+  123456789012), is somebody's placeholder and is rejected.
 """
 
 from __future__ import annotations
@@ -49,6 +50,12 @@ def restricted(gtin14: str) -> bool:
     return 20 <= prefix3 <= 29 or 40 <= prefix3 <= 49 or 200 <= prefix3 <= 299 or prefix3 >= 980
 
 
+def placeholder(gtin14: str) -> bool:
+    """A number typed to fill the field: "111111111117", "123456789012"."""
+    body = gtin14[:-1].lstrip("0")
+    return len(set(body)) <= 1 or (len(body) >= 7 and body in "123456789012345678901234567890")
+
+
 def normalize_gtin(raw: object) -> str | None:
     """Return the GTIN-14 for ``raw``, or ``None`` when it is not a usable GTIN."""
     if raw is None or isinstance(raw, bool):
@@ -59,7 +66,7 @@ def normalize_gtin(raw: object) -> str | None:
     if not text.isdigit() or len(text) not in (8, 12, 13, 14):
         return None
     gtin14 = text.zfill(14)
-    if set(gtin14[:-1]) == {"0"} or not check_digit_ok(gtin14):
+    if placeholder(gtin14) or not check_digit_ok(gtin14):
         return None
     if restricted(gtin14):
         return None
@@ -80,6 +87,8 @@ def gtin_problem(raw: object) -> str:
         return "all zeros"
     if not check_digit_ok(gtin14):
         return "bad check digit"
+    if placeholder(gtin14):
+        return "placeholder"
     if restricted(gtin14):
         return "restricted prefix"
     return "ok"

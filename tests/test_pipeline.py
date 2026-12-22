@@ -20,7 +20,7 @@ from crossprice.run import EXIT_HELD, EXIT_OK, EXIT_PARTIAL, NOTHING_READ, RunCo
 from tests.fakes import ROBOTS_SHOPIFY
 
 T0 = datetime(2026, 11, 20, 7, 43, tzinfo=UTC)
-G1, G2, G3 = "012345678905", "4006381333931", "00000096385074"
+G1, G2, G3 = "614141000036", "4006381333931", "00000096385074"
 
 # retailer -> list of (product id, title, vendor, sku, price, barcode, available)
 CATALOGS: dict[str, list[tuple[int, str, str, str, str, str, bool]]] = {
@@ -152,7 +152,7 @@ def test_two_runs_end_to_end(workdir: Path, monkeypatch: pytest.MonkeyPatch) -> 
         rows = list(csv.DictReader(fh))
     by_key = {r["product_key"]: r for r in rows}
     # Encore ESP is at 3 retailers by GTIN; the V60 at 2 (beta out of stock).
-    encore = by_key["00012345678905"]
+    encore = by_key["00614141000036"]
     assert encore["retailers"] == "3"
     assert encore["lowest_price_usd"] == "169.95"
     assert encore["lowest_price_retailers"] == "alpha gamma"

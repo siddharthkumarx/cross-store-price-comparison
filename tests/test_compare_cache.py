@@ -66,6 +66,15 @@ def test_a_retailer_not_read_today_is_not_a_new_lowest(tmp_path: Path) -> None:
     assert [e["event"] for e in events] == ["price_up"]
 
 
+def test_a_barcode_moved_to_another_listing_is_no_price_change(tmp_path: Path) -> None:
+    products, offers = _products()
+    write_csv(build(products, offers), RETAILERS, tmp_path / "c.csv")  # type: ignore[arg-type]
+    prev = read_csv(tmp_path / "c.csv")
+    offers[("b", 21)] = row("b", 21, "Encore ESP", price_cents=9900)
+    products[0].members["b"] = ("b", 21)
+    assert changes(prev, build(products, offers), "2026-11-22T15:41:00Z") == []  # type: ignore[arg-type]
+
+
 def test_price_index_demo() -> None:
     products, offers = _products()
     rows = build(products, offers)  # type: ignore[arg-type]

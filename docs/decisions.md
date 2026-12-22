@@ -122,7 +122,8 @@ variable-measure numbers (GTIN-13 prefixes 020-029, 040-049, 200-299; indicator
 assigned by a store, not by the brand, and two retailers can use the same one for
 different items. Sources: product `.js` variant `barcode` first, JSON-LD `gtin*`
 second. A product whose two sources disagree keeps the `.js` value and the
-disagreement is counted.
+disagreement is counted. Since 2026-12-22 (D-022) a number typed to fill the field is
+rejected too: one digit repeated, or digits in counting order (012345678905).
 
 ## D-009 - Matching tiers (2026-11-20, owner rules)
 
@@ -349,7 +350,8 @@ dataset card state the overlap shortfall.
   barcode. Names that state different products hold the pair as `conflict`; a size or a
   count that only one store states holds it as `size not stated`. Both are listed with
   the reason in `data/latest/held.csv` and never get a price gap. A group of three or
-  more stores is compared only when every pair in it agrees. Rules and cost:
+  more stores is compared only when every pair in it agrees. When in doubt it holds: a
+  word it does not know, in one name only, is a conflict. Rules and cost:
   [precision.md](precision.md#the-name-check).
 - **Pass bar:** for each matcher on its own at least 200 pairs read by a person, at least
   98 % the same product with "unsure" as wrong, and a lower 95 % limit of at least 95 %.

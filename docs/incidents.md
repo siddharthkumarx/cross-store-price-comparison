@@ -255,7 +255,10 @@ are in [its incident log](https://github.com/siddharthkumarx/ecommerce-price-mon
   shown apart, without a price gap. The replay of the last 7 published runs is in
   `docs/precision.md`.
 - **Tests:** the 7 cases, 40 more made to break the check and 10 pairs that must stay
-  compared, in `tests/fixtures/name-check.csv`.
+  compared, in `tests/fixtures/name-check.csv`. A second reader got past the first version
+  of the check in more than a dozen ways (open-box words, "Earbuds" for "Headphones", VII read as II,
+  one shade word more, a spare part). Each is closed and is a test in
+  `tests/test_identity.py` or `tests/test_match.py`.
 - **Detection:** `data/latest/held.csv` lists every held pair with its reason, and the run
   record counts them. What the check cannot see is left to a person: see the pass bar in
   `docs/precision.md`.
