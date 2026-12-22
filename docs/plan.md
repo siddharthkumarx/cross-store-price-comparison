@@ -55,7 +55,10 @@ Numbered build items. Status: `done`, `in progress`, `next`, `later`.
 
 22. `done` Name check on every pair, `held.csv`, the check sheet and the pass bar
     (D-022, 2026-12-22).
-23. `open` A person reads the check sheet; `data/precision/checked.json` is written from it.
-    Until all three matchers pass, no claim about the matches.
+23. `open` A person reads the check sheet of 22 Dec 2026, 200 pairs a matcher;
+    `data/precision/checked.json` is written from it. The barcode (207 pairs) and the name
+    matcher (733) can pass on this sheet, the part-number matcher (155) cannot: it needs
+    multi-brand shops that publish part numbers, which the music gear shops do. Until all
+    three matchers pass, no claim about the matches.
 24. `open` The second category: [second-category.md](second-category.md). Starts with the
     owner's choice and terms check.
