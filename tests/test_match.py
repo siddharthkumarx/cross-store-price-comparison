@@ -8,6 +8,8 @@ from crossprice.match import (
     brand_key,
     candidate_pairs,
     match,
+    name_check,
+    price_gap,
     sku_key,
     to_offer,
     tokens,
@@ -342,3 +344,48 @@ def test_a_held_barcode_pair_is_no_truth_for_the_blind_test() -> None:
     res = match(offers, Thresholds())
     assert evaluate(offers, res.candidates, Thresholds()).gtin_pairs == 1
     assert evaluate(offers, res.candidates, Thresholds(), res.held).gtin_pairs == 0
+
+
+def test_equal_names_at_far_apart_prices_are_held() -> None:
+    """What tells the two apart stands in neither name (D-023)."""
+
+    def offer(cents: int, title: str = "Night Serum", listed: int | None = None) -> Any:
+        return to_offer(row("a", 10, title, price_cents=cents, compare_at_cents=listed))
+
+    def held(cents: int, tier: str, title: str = "Night Serum") -> bool:
+        c = name_check(offer(10_000, title), offer(cents, title), tier)
+        assert c.ok or "times apart" in c.reason
+        return not c.ok
+
+    # The less there is besides the name, the closer the prices must be.
+    assert [held(10_900, t) for t in ("fuzzy", "mpn", "gtin")] == [False, False, False]
+    assert [held(11_500, t) for t in ("fuzzy", "mpn", "gtin")] == [True, False, False]
+    assert [held(13_000, t) for t in ("fuzzy", "mpn", "gtin")] == [True, True, False]
+    assert [held(16_000, t) for t in ("fuzzy", "mpn", "gtin")] == [True, True, True]
+    # A size in both names explains nothing away, but leaves more room.
+    assert not held(11_500, "fuzzy", "Night Serum 30 ml")
+    assert held(12_500, "fuzzy", "Night Serum 30 ml")
+    # A plug is no size: "4.4mm" does not say how long the cable is.
+    assert held(11_500, "fuzzy", "Fox Cable 4.4mm")
+
+
+def test_a_sale_is_measured_by_the_closest_of_price_and_list_price() -> None:
+    def offer(cents: int, listed: int | None) -> Any:
+        return to_offer(row("a", 10, "Night Serum", price_cents=cents, compare_at_cents=listed))
+
+    assert price_gap(offer(5_000, 10_000), offer(10_000, None)) == 1.0
+    assert price_gap(offer(5_000, None), offer(10_000, None)) == 2.0
+    assert price_gap(offer(8_000, 10_000), offer(6_000, 9_000)) == 10_000 / 9_000
+
+
+def test_what_only_a_page_address_says_counts_when_the_prices_differ() -> None:
+    def bag(address: str, cents: int = 10_000) -> Any:
+        return to_offer(row("a", 10, "Leather Bag", handle=address, price_cents=cents))
+
+    here = bag("leather-bag")
+    assert name_check(here, bag("leather-bag-black"), "fuzzy").ok
+    assert name_check(here, bag("leather-bag-black", 10_100), "fuzzy").ok  # rounding
+    assert not name_check(here, bag("leather-bag-black", 10_500), "fuzzy").ok
+    assert name_check(here, bag("leather-bag", 10_500), "fuzzy").ok
+    assert name_check(here, bag("leather-bag-black", 10_500), "gtin").ok
+    assert not name_check(bag("leather-bag-mens"), bag("leather-bag-womens"), "fuzzy").ok

@@ -79,10 +79,24 @@ def _variant_link(host: str, row: OfferRow) -> str:
     return f"https://{host}/products/{row.handle}?variant={row.variant_id}"
 
 
+def _cents(text: str | None) -> int | None:
+    """A price in the lists' own writing, "1,299.95", in cents."""
+    try:
+        cents = round(float((text or "").replace(",", "")) * 100)
+    except ValueError:
+        return None
+    return cents if cents > 0 else None
+
+
+def _list_price(cents: int | None, price: int) -> int | None:
+    """A list price below the price is a stale value of the store (``normalize.py``)."""
+    return cents if cents is not None and cents >= price else None
+
+
 def add_offers(shelf: Shelf, text: str, hosts: dict[str, str]) -> None:
     """The daily run's own state file, ``data/latest/offers.csv``."""
     for r in csv.DictReader(io.StringIO(text)):
-        title = r["variant_title"]
+        title, price = r["variant_title"], int(r["price_cents"])
         row = OfferRow(
             retailer_id=r["retailer_id"],
             product_id=int(r["product_id"]),
@@ -95,8 +109,8 @@ def add_offers(shelf: Shelf, text: str, hosts: dict[str, str]) -> None:
             options=() if title == "Default Title" else tuple(title.split(" / "))[:3],
             sku=r["sku"],
             gtin14=r["gtin14"] or None,
-            price_cents=int(r["price_cents"]),
-            compare_at_cents=None,
+            price_cents=price,
+            compare_at_cents=_list_price(int(r["compare_at_cents"] or 0) or None, price),
             availability="in_stock" if r["available"] == "true" else "out_of_stock",
             observed_at=datetime.fromisoformat(r["valid_from"]),
         )
@@ -114,11 +128,8 @@ def _snapshots(shelf: Shelf, folder: Path, hosts: list[str]) -> None:
             for r in csv.DictReader(fh):
                 newest[(r["domain"], r["url"])] = r
     for (host, url), r in sorted(newest.items()):
-        try:
-            cents = round(float(r["price"].replace(",", "")) * 100)
-        except ValueError:
-            continue
-        if cents <= 0:
+        cents = _cents(r["price"])
+        if cents is None:
             continue
         number = zlib.crc32(url.encode())  # the lists carry no product id
         row = OfferRow(
@@ -134,7 +145,7 @@ def _snapshots(shelf: Shelf, folder: Path, hosts: list[str]) -> None:
             sku="",
             gtin14=None,
             price_cents=cents,
-            compare_at_cents=None,
+            compare_at_cents=_list_price(_cents(r.get("compare_at")), cents),
             availability="in_stock" if r["stock"] == "in" else "out_of_stock",
             observed_at=datetime.fromisoformat(r["checked_date"]).replace(tzinfo=UTC),
         )

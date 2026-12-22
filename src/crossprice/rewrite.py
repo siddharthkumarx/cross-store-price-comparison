@@ -161,12 +161,22 @@ class Rewritten:
     base: OfferRow | None = None
 
 
+def address(title: str) -> str:
+    """The page address a store makes from a title: "Rice Cream, 50 ml" is "rice-cream-50-ml"."""
+    return re.sub(r"[^a-z0-9]+", "-", plain(title)).strip("-")[:255] or "product"
+
+
 def write(row: OfferRow, title: str | None = None, options: Sequence[str] | None = None,
           sku: str | None = None) -> OfferRow:  # fmt: skip
-    """The listing with another title, options or part number."""
+    """The listing with another title, options or part number.
+
+    Another title is another page: its address says what the title says and nothing else.
+    """
     new: dict[str, object] = {}
     if title is not None:
         new["product_title"] = " ".join(title.split())
+        if new["product_title"] != row.product_title:
+            new["handle"] = address(title)
     if options is not None:
         kept = tuple(o for o in options if o)
         new["options"] = kept

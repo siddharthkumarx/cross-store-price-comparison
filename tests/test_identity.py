@@ -214,3 +214,168 @@ def test_two_products_of_one_store_are_never_one(
     y = Listing("Acme", b, tuple(o for o in option_b.split(" / ") if o))
     assert check(x, y).verdict == CONFLICT
     assert check(y, x).verdict == CONFLICT
+
+
+# Causes that the truth set found on 23 December 2026 (docs/precision.md): two listings of one
+# store that the names called one product. Every name here is invented.
+TOLD_APART = [
+    # options are picked one by one: how often a word stands there, and in which order
+    ("Fan Shirt Bundle", "S / XL / S", "Fan Shirt Bundle", "S / XL / XL"),
+    ("Drinkware Set", "Dusty Fern / Pale Moss", "Drinkware Set", "Pale Moss / Dusty Fern"),
+    ("Field Chino", '30" / 32"', "Field Chino", '32" / 32"'),
+    ("Trail Clog", "Black / 38", "Trail Clog", "Black/Black / 38"),
+    ("Duvet Set", "Navy / King / Standard", "Duvet Set", "Navy / King / King"),
+    ("Step Ring", "72mm - 77mm", "Step Ring", "77mm - 82mm"),
+    ("Beauty Baton", "Contour / Contour", "Beauty Baton", "Contour / Highlighter"),
+    # a telling word that one title says once more
+    ("Pro Glass for Fonix 17", "", "Pro Glass for Fonix 17 Pro", ""),
+    ("Shield 2 for Pixo", "", "Shield 2 for Pixo 2", ""),
+    ("Dora Set - Tan/Gold", "", "Dora Tan Set - Tan/Gold", ""),
+    # small words and marks that are part of a name
+    ("Breakfast Tea Gift Box", "", "New Breakfast Tea Gift Box", ""),
+    ("CVX Aura", "CVX Aura", "CVX Aura", "CVX Aura New"),
+    ("Cord Toggle", "Pre Loaded", "Cord Toggle", "Non Pre Loaded"),
+    ("Tonearm Cable", "1 m", "Tonearm Cable +", "1 m"),
+    ("Hydra Mist\u2122", "", "Hydra Mist\u2122+", ""),
+    ("Day Sling 4", "Navy", "Day Sling 4+", "Navy"),
+    ("Elk Ridge 20\u00b0 Quilt", "", "Elk Ridge -20\u00b0 Quilt", ""),
+    ("2 Year Repair under $3,000", "", "3 Year Repair under $2,000", ""),
+    ("Rose Necklace", "Silver", "Rose Necklace", "Silver Set 2"),
+    ("Desk Top", '60" x 24"', "Desk Top", '60" x 30"'),
+    ('Lead Tape 0.25" x 36 Yards', "36 Yards", 'Lead Tape 0.75" x 36 Yards', "36 Yards"),
+    ("Interconnect for 5/16 in Lugs", "12In 4AWG", "Interconnect for 5/16 in Lugs", "16In 4AWG"),
+    # what an option leaves out, adds or counts
+    ("Solar Kit", "None", "Solar Kit", "Add Marlow Hub"),
+    ("Robot Class Pack", "Class Pack (16 robots)", "Robot Class Pack", "Class Pack (12 robots)"),
+    ("Fire Pit", "Fire Pit", "Fire Pit", "Fire Pit (+ Extra Mesh)"),
+    ("Tank Shirt", "Large (Gold-Annual)", "Tank Shirt", "Large (Gold-Tetra)"),
+    # custom fit, finish, and what an accessory fits
+    ("Vesper II (Custom Design) IEM", "", "Vesper II (Default Design) IEM", ""),
+    ("Indigo Backpack in Onyx", "", "Indigo Backpack in Onyx Satin", ""),
+    ("Bronze Fox IEM Adapter Cable", "", "Bronze Fox Headphone Adapter Cable", ""),
+    ("Eyemaxing Bundle, Universal", "", "Eyemaxing Bundle, Blue", ""),
+    # the state of the thing
+    ("Hadley Amp (Open Box)", "", "Hadley Amp (Open Box, Refurbished)", ""),
+    ("Hadley Amp", "", "Hadley Amp - Display Unit", ""),
+    ("Hadley Amp", "Black", "Hadley Amp (Brand New, box damaged)", "Black"),
+    ("Hadley Amp", "Black", "Hadley Amp", "Black / Factory Defect"),
+]
+
+
+@pytest.mark.parametrize(("title_a", "option_a", "title_b", "option_b"), TOLD_APART)
+def test_what_the_truth_set_found(title_a: str, option_a: str, title_b: str, option_b: str) -> None:
+    a = Listing("Acme", title_a, tuple(o for o in option_a.split(" / ") if o))
+    b = Listing("Acme", title_b, tuple(o for o in option_b.split(" / ") if o))
+    assert not check(a, b, "name").ok, check(a, b, "name").reason
+    assert not check(b, a, "name").ok, check(b, a, "name").reason
+
+
+@pytest.mark.parametrize(
+    ("a", "b"),
+    [
+        # a badge, a part of the thing, a title that repeats itself, a rounded second unit
+        (("Aura Lamp",), ("Aura Lamp (New)",)),
+        (("Aura Lamp",), ("NEW! Aura Lamp",)),
+        (("Aura Lamp with LCD Display",), ("Aura Lamp with LCD Display", "New")),
+        (("Green Leather Case for PB6 | Green Case",), ("Green Leather Case for PB6",)),
+        (("Fox Cable", "2 m (6 ft)"), ("Fox Cable", "2 m")),
+        # stores order their options as they like, and write two as one
+        (("Volta Amp", "RK27 Knob", "Satin Silver"), ("Volta Amp", "Satin Silver", "RK27 Knob")),
+        (("Fox Cable", "2.5mm Plug", "2 m"), ("Fox Cable", "2 m 2.5mm Plug")),
+        (("Glossy Balm", "145 Entice"), ("Glossy Balm", "Entice 145")),
+        (("Trail Tee", "Black", "Large"), ("Trail Tee", "Large", "Black")),
+        # a "+" between words is "and", and "SPF 50+" is written "SPF 50" as well
+        (("Salt\u00ae + Pepper Hoodie", "Large"), ("Salt & Pepper Hoodie", "Large")),
+        (("Sun Milk SPF 50+",), ("Sun Milk SPF 50",)),
+        (("Men's Chukka Suede",), ("Mens Chukka Suede",)),
+        # an option written into the title says its words once more, on both sides
+        (("Foot Kit", "Kit w/ Large Spacers"), ("Foot Kit (Kit w/ Large Spacers)",)),
+        (("003 - Hydrating 3-in-1 Balm",), ("Hydrating 3-in-1 Balm - 003",)),
+        (("Leather Earpads for Elite", "Vegan Leather"), ("Elite Earpads", "Vegan Leather")),
+        # the title names the line that the option belongs to
+        (("Concealer Atelier", "Atelier T1"), ("Concealer", "Atelier T1")),
+    ],
+)
+def test_one_product_written_two_ways_is_still_one(a: tuple[str, ...], b: tuple[str, ...]) -> None:
+    x, y = Listing("Acme", a[0], a[1:]), Listing("Acme", b[0], b[1:])
+    assert check(x, y, "name").verdict == SAME, check(x, y, "name").reason
+    assert check(y, x, "name").verdict == SAME, check(y, x, "name").reason
+
+
+def test_a_brand_is_taken_off_only_in_its_own_word_order() -> None:
+    plain, reserve = (
+        Listing("Jack Black", "Reserve Balm"),
+        Listing("Jack Black", "Black Reserve Balm"),
+    )
+    assert check(plain, reserve, "name").verdict == CONFLICT
+    assert check(plain, Listing("Jack Black", "Jack Black Reserve Balm"), "name").ok
+    assert check(
+        Listing("Audio-Technica", "AudioTechnica X20"), Listing("Audio-Technica", "X20")
+    ).ok
+    # "HiFi" says nothing about an item, but it is half of this brand.
+    rose = Listing("HiFi Rose", "HiFi Rose RS520", ("Black",))
+    assert check(rose, Listing("HiFi Rose", "RS520", ("Black",)), "name").ok
+
+
+def test_a_model_code_in_one_title_only() -> None:
+    def says(a: str, b: str, *option: str) -> bool:
+        return check(Listing("Acme", a), Listing("Acme", b, option)).ok
+
+    assert says("Kettle", "Kettle EKG75X")  # a store may leave the code out
+    assert not says("Pad for SR507", "Pad for SR507/SR707")  # it fits one model more
+    assert not says("Hydro Monitor", "Hydro Monitor", "784Cable")  # an option is a choice
+    assert not says("Service Fee", "Service Fee Fleet1")
+
+
+def test_a_condition_can_stand_in_the_part_number_or_the_page_address() -> None:
+    def lamp(title: str = "Aura Lamp", sku: str = "AL-20", address: str = "aura-lamp") -> Listing:
+        return Listing("Acme", title, sku=sku, address=address)
+
+    for used in (
+        lamp(sku="AL-20-OB"),
+        lamp(sku="AL-20 OPEN-BOX"),
+        lamp(sku="AL-20-OPEN"),
+        lamp(sku="OB-AL-20"),
+        lamp(address="aura-lamp-open-box"),
+        lamp(address="aura-lamp-refurbished-1"),
+    ):
+        assert check(lamp(), used).verdict == CONFLICT
+    # The name wins: stores write "used" for whatever came back.
+    boxed = lamp("Aura Lamp (Open Box)", sku="AL-20-USED")
+    assert check(boxed, lamp("Aura Lamp - Open Box")).ok
+    # An open-back headphone is no open box.
+    back = Listing("Acme", "Aura Open Headphones", sku="AURA-OPEN")
+    assert check(back, Listing("Acme", "Aura Open Headphones"), "name").ok
+
+
+def test_the_page_address_speaks_where_both_names_are_silent() -> None:
+    def oil(address: str, title: str = "Orange Perfume Oil") -> Listing:
+        return Listing("Acme", title, address=address)
+
+    small, large = oil("orange-perfume-oil-6ml"), oil("orange-perfume-oil-30ml")
+    bare = oil("orange-perfume-oil")
+    assert check(small, large, "name").verdict == CONFLICT
+    # What only one address says is a doubt: it counts once the prices differ (test_match.py).
+    assert check(bare, large, "name").doubt == "only one page address states 30ml"
+    assert check(bare, oil("black-orange-perfume-oil"), "name").doubt.endswith('"black"')
+    assert check(bare, oil("orange-perfume-oil"), "name").doubt == ""
+    assert check(oil("orange-candle-8-5-oz"), oil("orange-candle-8-oz"), "name").verdict == CONFLICT
+    # The name wins over its address: a page keeps the address it was born with.
+    stated = oil("orange-perfume-oil-6ml", "Orange Perfume Oil 30 ml")
+    assert check(stated, oil("orange-oil", "Orange Perfume Oil 30 ml"), "name").ok
+    # Whom it is made for tells at any price, but not on a page copied from another one.
+    assert check(bare, oil("womens-orange-perfume-oil"), "name").verdict == CONFLICT
+    assert check(bare, oil("copy-of-womens-orange-perfume-oil"), "name").ok
+
+
+def test_only_one_part_number_says_wireless() -> None:
+    plain = Listing("Acme", "R10 Headphones", sku="R10")
+    radio = Listing("Acme", "R10 Headphones", sku="R10 Wireless")
+    assert check(plain, radio, "name").verdict == CONFLICT
+    assert check(Listing("Acme", "R10 Wireless Headphones", sku="R10W"), radio, "name").verdict
+
+
+def test_high_fidelity_may_be_a_model_of_its_own() -> None:
+    a, b = Listing("Acme", "High Fidelity Headphone Stand"), Listing("Acme", "Headphone Stand")
+    assert check(a, b, "name").verdict == CONFLICT
+    assert check(a, b).ok  # an equal part number says that it is a description

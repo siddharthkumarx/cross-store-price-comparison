@@ -35,7 +35,7 @@ from dataclasses import dataclass, field, replace
 from typing import Literal
 
 from crossprice.gtin import normalize_gtin
-from crossprice.identity import CONFLICT, Check, Evidence, Listing, Verdict, check
+from crossprice.identity import CONFLICT, NO_SIZE, Check, Evidence, Listing, Verdict, check
 from crossprice.models import OfferRow
 
 Tier = Literal["gtin", "mpn", "fuzzy"]
@@ -43,6 +43,12 @@ TIER_RANK: dict[str, int] = {"gtin": 0, "mpn": 1, "fuzzy": 2}
 POSSIBLE_MIN = 0.5
 PRICE_RATIO_REJECT = 2.0
 PRICE_RATIO_PENALTY = 1.5
+# How far apart two prices may be while the names still say one thing: the less there is
+# besides the names, the closer. Without a size in either name the gap may be the size nobody
+# states ("Eye Cream" for 78 and for 49 dollars).
+GAP_NO_SIZE: dict[str, float] = {"fuzzy": 1.1, "mpn": 1.25, "gtin": 1.5}
+GAP_SIZED: dict[str, float] = {"fuzzy": 1.2, "mpn": 1.25, "gtin": 1.5}
+GAP_NONE = 1.02  # rounding: 24.99 and 25
 
 _LEGAL = {
     "inc", "llc", "ltd", "co", "corp", "corporation", "company", "gmbh", "srl", "spa",
@@ -156,6 +162,7 @@ class Offer:
     gtin14: str | None
     price_cents: int
     listing: Listing  # the names as written, for the name check (D-022)
+    list_price_cents: int | None = None
 
     @property
     def retailer_id(self) -> str:
@@ -180,7 +187,8 @@ def to_offer(row: OfferRow, aliases: Mapping[str, str] | None = None) -> Offer:
         sku_key=sku_key(row.sku, row.variant_id),
         gtin14=row.gtin14,
         price_cents=row.price_cents,
-        listing=Listing(row.brand, row.product_title, row.options, row.sku),
+        listing=Listing(row.brand, row.product_title, row.options, row.sku, row.handle),
+        list_price_cents=row.compare_at_cents,
     )
 
 
@@ -408,10 +416,31 @@ AGREE = "names agree"
 NAMES = "names: "
 
 
+def price_gap(a: Offer, b: Offer) -> float:
+    """The ratio of the two prices that are closest, with or without a sale."""
+    prices_a, prices_b = (
+        (o.price_cents, max(o.price_cents, o.list_price_cents or 0)) for o in (a, b)
+    )
+    return min(max(x, y) / min(x, y) for x in prices_a for y in prices_b)
+
+
 def name_check(a: Offer, b: Offer, tier: str) -> Check:
-    """Whether the names state one product, as strictly as the tier needs."""
+    """Whether the names state one product, as strictly as the tier needs.
+
+    Equal names are not enough when their prices are far apart: one store sells several
+    things under one name ("Eyelash Serum" for 78 and for 49 dollars), and what tells them
+    apart stands in neither. Such a pair is held like one whose size only one name states.
+    """
     evidence: Evidence = "name" if tier == "fuzzy" else "identifier"
-    return check(a.listing, b.listing, evidence)
+    c = check(a.listing, b.listing, evidence)
+    if c.ok:
+        gap, apart = price_gap(a, b), "and the prices are {:.2f} times apart"
+        if gap > (GAP_SIZED if c.sized else GAP_NO_SIZE)[tier]:
+            what = "one size" if c.sized else "no size in either name"
+            return Check(NO_SIZE, f"{what}, {apart.format(gap)}")
+        if c.doubt and gap > GAP_NONE:
+            return Check(NO_SIZE, f"{c.doubt}, {apart.format(gap)}")
+    return c
 
 
 Shelf = Mapping[tuple[str, str], list[Offer]]

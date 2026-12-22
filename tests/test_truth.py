@@ -179,7 +179,7 @@ def sources(tmp_path: Path) -> Path:
             ],
             "two.example": [
                 ("Quillon Bay", "Quillon Bay Reef 5 Headphones", 100),
-                ("Quillon Bay", "Quillon Bay Reef 5 Stereo Headphones", 120),
+                ("Quillon Bay", "Quillon Bay Reef 5 Stereo Headphones", 105),
                 ("Quillon Bay", "Quillon Bay Gull Balm", 12),
             ],
         },
@@ -217,7 +217,8 @@ def test_wrong_and_missed_are_counted_and_no_name_is_public(sources: Path, tmp_p
     assert shelf["pairs"] == 15 + 3
     assert shelf["doubles"] == 1
     # Two pairs, each asked from both sides. Without the right headphones the other store's
-    # neighbour is proposed: "stereo" is a word that a name may leave out.
+    # neighbour is proposed: "stereo" is a word that a name may leave out, and the prices are
+    # too close to tell the two apart.
     for part in (truth.GONE, truth.ALONE):
         assert numbers[part]["name"]["things"] == {"pairs": 4, "wrong": 1, "doubles": 0}
     assert numbers[truth.CHANGED]["name"]["hats (own brands)"]["pairs"] > 10

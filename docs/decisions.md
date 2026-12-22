@@ -366,3 +366,25 @@ dataset card state the overlap shortfall.
   daily read is the same as before.
 - **Supersedes:** "treated as ground truth" for barcodes in D-011's method, and the
   100-pair manual check as the basis of any claim.
+
+## D-023 - Equal names are no proof when the prices are far apart (2026-12-23)
+
+- **Rule:** a pair whose names agree is still held as `size not stated` when even the closest
+  of its prices, with or without a sale, are too far apart. Without a size in either name:
+  more than 10 % for the name matcher, 25 % for a part number, 50 % for a barcode. With the
+  same size in both names the name matcher allows 20 %.
+- **Why:** the truth set ([precision.md](precision.md#the-truth-set)) counts pairs that are
+  different for sure. Most of the wrong ones by name were one text at two prices in one
+  store: a small and a large jar, a case for two phones. No rule on words can tell those
+  apart. The real pairs of the check sheet lie closer together: of 709 without a size, 650
+  are within 10 %.
+- **What it costs:** about 50 of the 733 pairs the name matcher proposed on the first sheet,
+  real sales among them. A sale is measured against the price before it where the store
+  states one.
+- **Where only the page address or the part number tells:** the condition is read there too.
+  For the name matcher another size in both addresses, or "women" in one, is a conflict;
+  other words in one address only count when the prices differ.
+- **Open to the owner:** the limits are set on the careful side. A wider one brings pairs
+  back; the truth set says how many wrong ones come with them.
+- **Unchanged:** what is read from the stores, the pace, the rest rule, the pass bar (D-022)
+  and the daily switch of the matchers (D-011).
