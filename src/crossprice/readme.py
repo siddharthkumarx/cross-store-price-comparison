@@ -33,6 +33,8 @@ import yaml
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from crossprice.naming import brands, generic_name
+from crossprice.passbar import load as load_checked
+from crossprice.passbar import summary as checked_summary
 from crossprice.precision import held_back
 from crossprice.retailers import aliases, load_retailers
 
@@ -59,7 +61,7 @@ COMPARISON_FIELDS = [
     ),
     ("brand", "text", "Brand, as the first store lists it"),
     ("product", "text", "Product name and option (shade, size), as the first store lists it"),
-    ("gtin", "14 digits or empty", "GTIN-14 barcode when the match is barcode-verified"),
+    ("gtin", "14 digits or empty", "GTIN-14 barcode when the two stores share one"),
     (
         "match_tier",
         "text",
@@ -166,6 +168,7 @@ def context(data: Path, root: Path = ROOT) -> dict[str, Any]:
     precision_path = data / "precision" / "latest.json"
     precision = json.loads(precision_path.read_text()) if precision_path.exists() else None
     comp = last_good["comparison"]
+    checked = load_checked(data)
     repo_url = f"https://github.com/{public['repo']}"
     blob = f"{repo_url}/blob/{public['branch']}"
     first = runs[0]["started_at"][:10]
@@ -181,6 +184,10 @@ def context(data: Path, root: Path = ROOT) -> dict[str, Any]:
         "comp": comp,
         "precision": precision,
         "held": held_back(precision),
+        # Barcode pairs not compared for their names (D-022); absent in older records.
+        "apart": comp.get("held"),
+        "checked": checked,
+        "checked_summary": checked_summary(checked),
         "precision_file": f"{blob}/data/precision/{day[:4]}/{day}.json",
         "retailers": retailers,
         "names": names,

@@ -7,7 +7,7 @@
 
 # Cross-store price comparison: {{ pub.vertical_label }} at {{ retailers | length }} US stores
 
-**A free, open, daily price comparison of the same {{ pub.vertical_label }} products at {{ retailers | length }} US online stores: matched by barcode, with the lowest price, the price gap and stock for every product, published as CSV every day and checked in public.**
+**A free, open, daily price comparison of the same {{ pub.vertical_label }} products at {{ retailers | length }} US online stores: matched by barcode, with the lowest price, the price gap and stock for every product, published as CSV every day with the log of every run.**
 
 [![last run]({{ badge }}/last-run.json)]({{ repo_url }}/actions/workflows/daily.yml)
 [![days running]({{ badge }}/days-running.json)]({{ blob }}/data/status.json)
@@ -45,10 +45,11 @@ Every run checks its own data and publishes the result. Latest run, {{ day }}:
 | check | result |
 |---|---|
 {% for c in checks %}| {{ c.label }} | {% if c.id == "matching_precision" and c.value is none and held and held.cleared %}name matches not used in this run (the previous run's test was below 98%); this run's test reached {{ "%.1f"|format(held.precision * 100) }}% on {{ held.evaluated }} pairs, so they are used again from the next run ([measured {{ day }}]({{ precision_file }})){% elif c.id == "matching_precision" and c.value is none and held %}name matches held back: best {{ "%.1f"|format(held.precision * 100) }}% on {{ held.evaluated }} pairs, below 98% ([measured {{ day }}]({{ precision_file }})){% elif c.value is none %}not measured yet{% elif c.id == "gtin_coverage" %}{{ "%.1f"|format(c.value * 100) }}%{% elif c.id == "matching_precision" %}{{ "%.1f"|format(c.value * 100) }}% ({{ precision.combined_true }} of {{ precision.combined_evaluated }} pairs, [measured {{ day }}]({{ precision_file }})){% else %}{{ c.value }}{% endif %} |
-{% endfor %}| Matching method | [published, with a manual check]({{ blob }}/docs/precision.md) |
+{% endfor %}| Pairs read by a person | {{ checked_summary }} ([the bar]({{ blob }}/docs/precision.md#the-pass-bar)) |
+| Matching method | [published, with what it cannot see]({{ blob }}/docs/precision.md) |
 | Stores that block automated readers | left out, never worked around ([sources]({{ blob }}/docs/sources.md)) |
 
-A product is compared only when the match is certain enough: same barcode, or a part-number or name match whose precision was measured against barcodes on the previous run and reached 98% on at least 100 pairs. {% if precision and precision.combined_evaluated %}In the run of {{ day }}, {{ precision.combined_true }} of {{ precision.combined_evaluated }} name and part-number pairs checked against barcodes were the same item.{% elif held and held.cleared %}The run of {{ day }} compared barcode matches only ({{ precision.gtin_pairs }} barcode pairs), because the previous run's test was below the bar; this run's test reached {{ "%.1f"|format(held.precision * 100) }}% on {{ held.evaluated }} pairs, so name matches are used again from the next run.{% elif held %}In the run of {{ day }} the best blind precision of the name matcher was {{ "%.1f"|format(held.precision * 100) }}% on {{ held.evaluated }} pairs, below the bar, so only barcode matches were compared ({{ precision.gtin_pairs }} barcode pairs).{% else %}Until that bar is reached, only barcode matches are compared ({{ precision.gtin_pairs if precision else 0 }} barcode pairs in the run of {{ day }}).{% endif %} Everything below the bar is listed in [`possible_matches.csv`]({{ blob }}/data/latest/possible_matches.csv) and never compared.
+Two listings are compared when they share a barcode and their names do not contradict it, or when a part-number or name matcher pairs them whose precision against barcodes reached 98% on at least 100 pairs on the previous run. A shared barcode is strong evidence, not the last word: stores do publish wrong ones. {% if apart %}In the run of {{ day }}, {{ apart.conflict | n }} barcode pairs were left out because the names state different products, and {{ apart.size_not_stated | n }} because only one store states the size; both are listed in [`held.csv`]({{ blob }}/data/latest/held.csv) with the reason, never with a price gap. {% endif %}{% if precision and precision.combined_evaluated %}In the run of {{ day }}, {{ precision.combined_true }} of {{ precision.combined_evaluated }} name and part-number pairs checked against barcodes were the same item.{% elif held and held.cleared %}The run of {{ day }} compared barcode matches only ({{ precision.gtin_pairs }} barcode pairs), because the previous run's test was below the bar; this run's test reached {{ "%.1f"|format(held.precision * 100) }}% on {{ held.evaluated }} pairs, so name matches are used again from the next run.{% elif held %}In the run of {{ day }} the best blind precision of the name matcher was {{ "%.1f"|format(held.precision * 100) }}% on {{ held.evaluated }} pairs, below the bar, so only barcode matches were compared ({{ precision.gtin_pairs }} barcode pairs).{% else %}Until that bar is reached, only barcode matches are compared ({{ precision.gtin_pairs if precision else 0 }} barcode pairs in the run of {{ day }}).{% endif %} Everything below the bar is listed in [`possible_matches.csv`]({{ blob }}/data/latest/possible_matches.csv) and never compared.
 
 ## How does cross-store price matching work?
 
@@ -60,7 +61,7 @@ A product is compared only when the match is certain enough: same barcode, or a 
 </p>
 
 1. **Read.** Once a day, each store's public catalog is read politely: at least 3 seconds between requests to a store, within its robots.txt rules, nothing behind a login.
-2. **Match.** The same item at two stores is found by its barcode (GTIN), then by brand and manufacturer part number, then by brand, model words and options. Barcodes are read once per product and refreshed weekly.
+2. **Match.** The same item at two stores is found by its barcode (GTIN), then by brand and manufacturer part number, then by brand, model words and options. The two names are then read against each other: another product type, strength, size, pack or shade, and the pair is not compared. Barcodes are read once per product and refreshed weekly.
 3. **Compare.** For every product sold by two or more stores: each store's price and stock, the lowest in-stock price and the gap between highest and lowest.
 4. **Publish.** A CSV, a dashboard, a change log and a run feed, with every price and stock change kept in a monthly history file.
 
@@ -87,7 +88,7 @@ The same pipeline works for your products and the stores you choose. You get a *
 | | This project / SteadyData | Prisync | Price2Spy | Checking by hand |
 |---|---|---|---|---|
 | Setup | done for you | you, in their app | you, in their app | you |
-| Same-product matching | barcode, then part number, then name; precision measured and published | you link the products, or use the tool's matching | you link the products, or use the tool's matching | by eye |
+| Same-product matching | barcode first, then the two names must agree; pairs that do not are listed, not compared | you link the products, or use the tool's matching | you link the products, or use the tool's matching | by eye |
 | Delivery | CSV, Google Sheets or your database, plus a dashboard | their web app and exports | their web app and exports | a spreadsheet you keep up |
 | Cost | per project, free sample first | monthly subscription | monthly subscription | your time |
 | Best for | data delivered and checked | a self-serve tool | a self-serve tool | a few products, now and then |
@@ -100,7 +101,7 @@ The same pipeline works for your products and the stores you choose. You get a *
 
 **Why are so few products compared?** The {{ retailers | length }} stores sell clean, Korean and luxury beauty, and most of their brands are sold by one of them only. In the recon before launch, the share of a store's products also sold by another of the stores was 15% at best and 1 to 7% for most, below the 30% this project aimed for ([decisions D-002, D-018]({{ blob }}/docs/decisions.md)). The compared set grows as more barcodes are read each day.
 
-**How do you know two stores sell the same product?** By barcode first. Name and part-number matches are used only above a threshold whose precision was measured against barcodes, and 100 compared pairs are checked by hand ([method]({{ blob }}/docs/precision.md)).
+**How do you know two stores sell the same product?** By barcode first, and then by reading the two names: when they state different products, or only one states a size, the pair is not compared. That still leaves room for error, so a person has to read at least 200 pairs of each matcher before we call its matches checked. {% if checked.passed %}That bar is passed{% else %}That bar is not passed yet{% endif %} ([method and results]({{ blob }}/docs/precision.md)).
 
 **What does "price gap" mean?** The highest in-stock price minus the lowest, as a percentage of the lowest, for one product on one day. It is a number, not a judgment of any store.
 
@@ -119,13 +120,13 @@ The same pipeline works for your products and the stores you choose. You get a *
 
 The data files carry store ids (in `lowest_price_retailers`, the per-store columns and `offers.csv`), while this README and the dashboard show stores by category and letter and products by a generic name.
 
-Other files: [`offers.csv`]({{ blob }}/data/latest/offers.csv) (every product option at every store), [`possible_matches.csv`]({{ blob }}/data/latest/possible_matches.csv), [`price-index.json`]({{ blob }}/data/latest/price-index.json) (the "your price vs competitors" view), the [change log]({{ repo_url }}/tree/{{ pub.branch }}/data/changes), [`runs.jsonl`]({{ blob }}/data/runs.jsonl) and the [dataset card]({{ blob }}/data/README.md).
+Other files: [`offers.csv`]({{ blob }}/data/latest/offers.csv) (every product option at every store), [`possible_matches.csv`]({{ blob }}/data/latest/possible_matches.csv), {% if apart %}[`held.csv`]({{ blob }}/data/latest/held.csv) (same barcode, not compared, and why), {% endif %}[`price-index.json`]({{ blob }}/data/latest/price-index.json) (the "your price vs competitors" view), the [change log]({{ repo_url }}/tree/{{ pub.branch }}/data/changes), [`runs.jsonl`]({{ blob }}/data/runs.jsonl) and the [dataset card]({{ blob }}/data/README.md).
 
 <details>
 <summary><b>For engineers</b></summary>
 
 - **Stack:** Python 3.12, httpx, Protego (robots.txt), Pydantic, DuckDB (SCD2 history), PyArrow (Parquet), GitHub Actions, GitHub Pages. ruff, mypy strict, pytest.
-- **Pipeline:** `src/crossprice/run.py`: collect (catalogs, then GTIN probes within a fixed budget) → validate (Pydantic, batch guard) → match (`match.py`) → blind precision (`precision.py`) → compare (`compare.py`) → SCD2 merge (`history.py`) → outputs.
+- **Pipeline:** `src/crossprice/run.py`: collect (catalogs, then GTIN probes within a fixed budget) → validate (Pydantic, batch guard) → match (`match.py`) → name check (`identity.py`) → blind precision (`precision.py`) → compare (`compare.py`) → SCD2 merge (`history.py`) → outputs.
 - **Politeness:** one runner per run, at least 3 s between requests per host, one run-wide pace, a 429 slows only that store (429s from several stores in a row pause the whole run), a challenge stops the store ([decisions D-004, D-016]({{ blob }}/docs/decisions.md)).
 - **Docs:** [architecture]({{ blob }}/docs/architecture.md), [decisions]({{ blob }}/docs/decisions.md), [plan]({{ blob }}/docs/plan.md), [sources]({{ blob }}/docs/sources.md), [precision]({{ blob }}/docs/precision.md), [incidents]({{ blob }}/docs/incidents.md), [maintainers]({{ blob }}/docs/maintainers.md).
 - **Run locally:** `uv sync && uv run pytest`. Live requests run only on GitHub Actions (`checks.yml` for recon, `daily.yml` for the pipeline).

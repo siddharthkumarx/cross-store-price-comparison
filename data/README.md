@@ -50,6 +50,7 @@ The files carry store ids and hosts (column names, `lowest_price_retailers`, `re
 ## Limits
 
 - The stores span clean, Korean and luxury beauty; most of their brands are sold by one store only, so most products are not compared (recon overlap: [decisions D-016](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/docs/decisions.md)).
+- Matches are made by barcode, part number or name and are not all read by a person: not passed yet: barcode 0 of 200 pairs, part number 0 of 200 pairs, name 0 of 200 pairs ([the bar](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/docs/precision.md#the-pass-bar)). Two listings that share a barcode and a name but never state a size can still be two sizes.
 - Prices are list prices on the store page; discount codes, member prices and shipping are not included.
 
 ## Use and opt-out

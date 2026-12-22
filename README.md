@@ -7,7 +7,7 @@
 
 # Cross-store price comparison: skincare and beauty at 11 US stores
 
-**A free, open, daily price comparison of the same skincare and beauty products at 11 US online stores: matched by barcode, with the lowest price, the price gap and stock for every product, published as CSV every day and checked in public.**
+**A free, open, daily price comparison of the same skincare and beauty products at 11 US online stores: matched by barcode, with the lowest price, the price gap and stock for every product, published as CSV every day with the log of every run.**
 
 [![last run](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/siddharthkumarx/cross-store-price-comparison/main/data/badges/last-run.json)](https://github.com/siddharthkumarx/cross-store-price-comparison/actions/workflows/daily.yml)
 [![days running](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/siddharthkumarx/cross-store-price-comparison/main/data/badges/days-running.json)](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/status.json)
@@ -47,10 +47,11 @@ Every run checks its own data and publishes the result. Latest run, 2026-12-21:
 | Prices confirmed by a second source | 113/113 |
 | Product options whose barcode has been read so far | 18.3% |
 | Matching precision (blind, against barcodes) | not measured yet |
-| Matching method | [published, with a manual check](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/docs/precision.md) |
+| Pairs read by a person | not passed yet: barcode 0 of 200 pairs, part number 0 of 200 pairs, name 0 of 200 pairs ([the bar](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/docs/precision.md#the-pass-bar)) |
+| Matching method | [published, with what it cannot see](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/docs/precision.md) |
 | Stores that block automated readers | left out, never worked around ([sources](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/docs/sources.md)) |
 
-A product is compared only when the match is certain enough: same barcode, or a part-number or name match whose precision was measured against barcodes on the previous run and reached 98% on at least 100 pairs. Until that bar is reached, only barcode matches are compared (46 barcode pairs in the run of 2026-12-21). Everything below the bar is listed in [`possible_matches.csv`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/latest/possible_matches.csv) and never compared.
+Two listings are compared when they share a barcode and their names do not contradict it, or when a part-number or name matcher pairs them whose precision against barcodes reached 98% on at least 100 pairs on the previous run. A shared barcode is strong evidence, not the last word: stores do publish wrong ones. Until that bar is reached, only barcode matches are compared (46 barcode pairs in the run of 2026-12-21). Everything below the bar is listed in [`possible_matches.csv`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/latest/possible_matches.csv) and never compared.
 
 ## How does cross-store price matching work?
 
@@ -62,7 +63,7 @@ A product is compared only when the match is certain enough: same barcode, or a 
 </p>
 
 1. **Read.** Once a day, each store's public catalog is read politely: at least 3 seconds between requests to a store, within its robots.txt rules, nothing behind a login.
-2. **Match.** The same item at two stores is found by its barcode (GTIN), then by brand and manufacturer part number, then by brand, model words and options. Barcodes are read once per product and refreshed weekly.
+2. **Match.** The same item at two stores is found by its barcode (GTIN), then by brand and manufacturer part number, then by brand, model words and options. The two names are then read against each other: another product type, strength, size, pack or shade, and the pair is not compared. Barcodes are read once per product and refreshed weekly.
 3. **Compare.** For every product sold by two or more stores: each store's price and stock, the lowest in-stock price and the gap between highest and lowest.
 4. **Publish.** A CSV, a dashboard, a change log and a run feed, with every price and stock change kept in a monthly history file.
 
@@ -96,7 +97,7 @@ The same pipeline works for your products and the stores you choose. You get a *
 | | This project / SteadyData | Prisync | Price2Spy | Checking by hand |
 |---|---|---|---|---|
 | Setup | done for you | you, in their app | you, in their app | you |
-| Same-product matching | barcode, then part number, then name; precision measured and published | you link the products, or use the tool's matching | you link the products, or use the tool's matching | by eye |
+| Same-product matching | barcode first, then the two names must agree; pairs that do not are listed, not compared | you link the products, or use the tool's matching | you link the products, or use the tool's matching | by eye |
 | Delivery | CSV, Google Sheets or your database, plus a dashboard | their web app and exports | their web app and exports | a spreadsheet you keep up |
 | Cost | per project, free sample first | monthly subscription | monthly subscription | your time |
 | Best for | data delivered and checked | a self-serve tool | a self-serve tool | a few products, now and then |
@@ -109,7 +110,7 @@ The same pipeline works for your products and the stores you choose. You get a *
 
 **Why are so few products compared?** The 11 stores sell clean, Korean and luxury beauty, and most of their brands are sold by one of them only. In the recon before launch, the share of a store's products also sold by another of the stores was 15% at best and 1 to 7% for most, below the 30% this project aimed for ([decisions D-002, D-018](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/docs/decisions.md)). The compared set grows as more barcodes are read each day.
 
-**How do you know two stores sell the same product?** By barcode first. Name and part-number matches are used only above a threshold whose precision was measured against barcodes, and 100 compared pairs are checked by hand ([method](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/docs/precision.md)).
+**How do you know two stores sell the same product?** By barcode first, and then by reading the two names: when they state different products, or only one states a size, the pair is not compared. That still leaves room for error, so a person has to read at least 200 pairs of each matcher before we call its matches checked. That bar is not passed yet ([method and results](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/docs/precision.md)).
 
 **What does "price gap" mean?** The highest in-stock price minus the lowest, as a percentage of the lowest, for one product on one day. It is a number, not a judgment of any store.
 
@@ -126,7 +127,7 @@ The same pipeline works for your products and the stores you choose. You get a *
 | `product_key` | text | The product's GTIN-14 barcode, or `M` + a stable id for a non-barcode match | 08809416470016 |
 | `brand` | text | Brand, as the first store lists it | in the file only |
 | `product` | text | Product name and option (shade, size), as the first store lists it | in the file only |
-| `gtin` | 14 digits or empty | GTIN-14 barcode when the match is barcode-verified | 08809416470016 |
+| `gtin` | 14 digits or empty | GTIN-14 barcode when the two stores share one | 08809416470016 |
 | `match_tier` | text | `gtin` (barcode), `mpn` (brand + part number) or `fuzzy` (brand + name) | gtin |
 | `match_confidence` | 0 to 1 | Score of the weakest link in the match; 1.00 for barcode | 1.00 |
 | `retailers` | integer | Stores that sell the product | 2 |
@@ -148,7 +149,7 @@ Other files: [`offers.csv`](https://github.com/siddharthkumarx/cross-store-price
 <summary><b>For engineers</b></summary>
 
 - **Stack:** Python 3.12, httpx, Protego (robots.txt), Pydantic, DuckDB (SCD2 history), PyArrow (Parquet), GitHub Actions, GitHub Pages. ruff, mypy strict, pytest.
-- **Pipeline:** `src/crossprice/run.py`: collect (catalogs, then GTIN probes within a fixed budget) → validate (Pydantic, batch guard) → match (`match.py`) → blind precision (`precision.py`) → compare (`compare.py`) → SCD2 merge (`history.py`) → outputs.
+- **Pipeline:** `src/crossprice/run.py`: collect (catalogs, then GTIN probes within a fixed budget) → validate (Pydantic, batch guard) → match (`match.py`) → name check (`identity.py`) → blind precision (`precision.py`) → compare (`compare.py`) → SCD2 merge (`history.py`) → outputs.
 - **Politeness:** one runner per run, at least 3 s between requests per host, one run-wide pace, a 429 slows only that store (429s from several stores in a row pause the whole run), a challenge stops the store ([decisions D-004, D-016](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/docs/decisions.md)).
 - **Docs:** [architecture](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/docs/architecture.md), [decisions](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/docs/decisions.md), [plan](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/docs/plan.md), [sources](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/docs/sources.md), [precision](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/docs/precision.md), [incidents](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/docs/incidents.md), [maintainers](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/docs/maintainers.md).
 - **Run locally:** `uv sync && uv run pytest`. Live requests run only on GitHub Actions (`checks.yml` for recon, `daily.yml` for the pipeline).
