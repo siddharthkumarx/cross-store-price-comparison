@@ -124,6 +124,30 @@ refill against the "Nomad" listing, and one eye cream at two prices under two
 barcodes of the same brand. The blind test counts all 8 as wrong, so the
 published precision is a lower bound.
 
+## The truth set
+
+A person's time is scarce, and a sheet is void after every change to a rule. So the rules
+are first tried on pairs whose right answer is known from how the pair is made. Nobody is
+asked and no request is made: `python -m crossprice.truth` reads the same private list of
+files as the check sheet, plus a price file of 158 stores that each sell their own brand
+(code: [`src/crossprice/truth.py`](../src/crossprice/truth.py)).
+
+| part | the pair | right answer |
+|---|---|---|
+| one shelf | two listings of one store under one brand | different. A store's own doubles (the same words and sizes at the same price) are counted apart |
+| answer gone | a listing whose partner was taken out of the other store, against everything that is left there | different, whatever is proposed. The whole path runs: candidates, scores, shelf check, threshold |
+| one fact changed | a real name with one other fact: size, count, strength, shade, scent, material, generation, year, plug, condition, set, refill, left or right, men or women, model | different |
+| another hand | a real name as another store in the data writes: brand in front, capitals, marks, units, word order, place of the size | the same |
+
+- **Two numbers come out**, for each matcher and category: called the same though
+  different, and refused though the same, each of how many.
+- **The hardest case** of "answer gone" is a store that sells nothing else of the brand:
+  there no better partner keeps a neighbour away. It is counted for the real pairs and, in
+  every category, for a twin of each store that writes its names another way and lacks a
+  third of its listings.
+- **What it cannot show:** mistakes nobody thought of, and names that state too little on
+  both sides. It is a test of the rules and never counts for the pass bar.
+
 ## The pass bar
 
 A person reads pairs from a check sheet and writes "same", "not the same" or "unsure".

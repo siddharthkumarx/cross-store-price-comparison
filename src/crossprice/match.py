@@ -290,20 +290,18 @@ def _unique_skus(offers: list[Offer]) -> set[tuple[str, int]]:
     }
 
 
-def candidate_pairs(offers: list[Offer], max_df_share: float = 0.3) -> list[Pair]:
-    """Tier-2 and tier-3 candidate pairs (best per offer and other retailer, both ways).
+KeyPair = tuple[tuple[str, int], tuple[str, int]]
+Scored = dict[KeyPair, tuple[float, Tier]]
 
-    Never reads GTINs. Pairs scoring below ``POSSIBLE_MIN`` are dropped.
-    """
+
+def scored_pairs(offers: Iterable[Offer], max_df_share: float = 0.3) -> Scored:
+    """Tier-2 and tier-3 scores of ``POSSIBLE_MIN`` or more. Never reads GTINs."""
     by_brand: dict[str, list[Offer]] = defaultdict(list)
     for o in offers:
         if o.brand_key:
             by_brand[o.brand_key].append(o)
-    unique_sku = _unique_skus(offers)
-    best: dict[tuple[tuple[str, int], str], list[tuple[float, Tier, tuple[str, int]]]] = (
-        defaultdict(list)
-    )
-    scored: dict[tuple[tuple[str, int], tuple[str, int]], tuple[float, Tier]] = {}
+    unique_sku = _unique_skus([o for group in by_brand.values() for o in group])
+    scored: Scored = {}
     for group in by_brand.values():
         if len({o.retailer_id for o in group}) < 2:
             continue
@@ -327,21 +325,30 @@ def candidate_pairs(offers: list[Offer], max_df_share: float = 0.3) -> list[Pair
                     if b.retailer_id != a.retailer_id:
                         cands[b.key] = b
             for b in cands.values():
-                pk = (a.key, b.key) if a.key <= b.key else (b.key, a.key)
-                if pk in scored:
-                    s, tier = scored[pk]
-                else:
+                if a.key < b.key:
                     s_m = mpn_score(a, b, idf) if {a.key, b.key} <= unique_sku else 0.0
                     s_f = fuzzy_score(a, b, idf)
-                    s, tier = (s_m, "mpn") if s_m >= s_f and s_m > 0 else (s_f, "fuzzy")
-                    scored[pk] = (s, tier)
-                if s >= POSSIBLE_MIN:
-                    best[(a.key, b.retailer_id)].append((s, tier, b.key))
+                    if max(s_m, s_f) >= POSSIBLE_MIN:
+                        scored[(a.key, b.key)] = (s_m, "mpn") if s_m >= s_f else (s_f, "fuzzy")
+    return scored
+
+
+def candidate_pairs(offers: Iterable[Offer], max_df_share: float = 0.3) -> list[Pair]:
+    """Tier-2 and tier-3 candidate pairs (best per offer and other retailer, both ways)."""
+    return best_pairs(scored_pairs(offers, max_df_share))
+
+
+def best_pairs(scored: Scored) -> list[Pair]:
+    """The best pair per offer and other retailer, and whether both sides agree on it."""
+    best: dict[tuple[tuple[str, int], str], list[tuple[float, tuple[str, int]]]] = defaultdict(list)
+    for (x, y), (s, _) in scored.items():
+        best[(x, y[0])].append((s, y))
+        best[(y, x[0])].append((s, x))
     tops: dict[tuple[tuple[str, int], str], tuple[float, tuple[str, int], bool]] = {}
     for k, lst in best.items():
-        lst.sort(key=lambda x: (-x[0], x[2]))
+        lst.sort(key=lambda x: (-x[0], x[1]))
         tie = len(lst) > 1 and lst[1][0] == lst[0][0]
-        tops[k] = (lst[0][0], lst[0][2], tie)
+        tops[k] = (lst[0][0], lst[0][1], tie)
     pairs: list[Pair] = []
     done: set[tuple[tuple[str, int], tuple[str, int]]] = set()
     for (akey, _), (s, bkey, tie) in tops.items():
@@ -540,6 +547,32 @@ class Thresholds:
 
     def get(self, tier: str) -> float | None:
         return {"gtin": 1.0, "mpn": self.mpn, "fuzzy": self.fuzzy}[tier]
+
+
+@dataclass(frozen=True)
+class Proposals:
+    """What the three matchers say about a set of listings."""
+
+    same: list[Pair]  # best score first; one pair may stand here for two matchers
+    held: list[Held]  # equal barcodes whose names do not state one product
+    refused: list[Pair]  # tier 2 and 3, with the reason or a score that is too low
+
+
+def proposals(
+    offers: list[Offer], thresholds: Thresholds, scored: Scored | None = None
+) -> Proposals:
+    """Every pair a matcher calls the same, before the pairs are joined to products."""
+    by_key = {o.key: o for o in offers}
+    kept, held = check_barcodes(gtin_pairs(offers)[0], offers)
+    apart = {h.pair.ordered for h in held}
+    same = list(kept)
+    refused: list[Pair] = []
+    for p in vet(best_pairs(scored_pairs(offers) if scored is None else scored), by_key):
+        good = p.ordered not in apart and accept(p, thresholds, by_key)
+        (same if good else refused).append(p)
+    same.sort(key=lambda p: (-p.score, p.ordered))
+    refused.sort(key=lambda p: (-p.score, p.ordered))
+    return Proposals(same, held, refused)
 
 
 @dataclass

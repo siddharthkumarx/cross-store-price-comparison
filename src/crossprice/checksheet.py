@@ -33,16 +33,7 @@ from typing import Any
 import yaml
 
 from crossprice.compare import display_name, dollars
-from crossprice.match import (
-    Offer,
-    Pair,
-    candidate_pairs,
-    check_barcodes,
-    gtin_pairs,
-    name_check,
-    to_offer,
-    vet,
-)
+from crossprice.match import Offer, Pair, Thresholds, name_check, proposals, to_offer
 from crossprice.models import OfferRow
 from crossprice.overlap import load_catalog
 from crossprice.passbar import DATE, MATCHERS, REASON, SAID_NO, SAID_SAME, VERDICT, rank_column
@@ -202,25 +193,14 @@ def judge(shelf: Shelf) -> tuple[list[Row], list[Row]]:
     """The pairs the matchers call the same, and those they refuse, closest first."""
     offers = [to_offer(r) for r in shelf.rows]
     by_key = {o.key: o for o in offers}
-    kept, held = check_barcodes(gtin_pairs(offers)[0], offers)
-    pairs = vet(candidate_pairs(offers), by_key)
-    apart = {h.pair.ordered for h in held}
+    said = proposals(offers, Thresholds(**MIN_THRESHOLD))
 
     def products(p: Pair) -> ProductPair:
         x, y = (by_key[k] for k in p.ordered)
         return (x.retailer_id, x.product_id), (y.retailer_id, y.product_id)
 
-    def proposed(p: Pair) -> bool:
-        ga, gb = by_key[p.a].gtin14, by_key[p.b].gtin14
-        return (
-            p.reason == "mutual best"
-            and p.score >= MIN_THRESHOLD[p.tier]
-            and not (ga and gb and ga != gb)
-            and p.ordered not in apart
-        )
-
     yes: dict[ProductPair, Row] = {}
-    for p in sorted([*kept, *filter(proposed, pairs)], key=lambda p: (-p.score, p.ordered)):
+    for p in said.same:
         why = {MATCHER_OF[p.tier]: _why(p, by_key[p.a], by_key[p.b])}
         row = yes.setdefault(products(p), Row(shelf, p, SAID_SAME, {}, products(p)))
         row.why = {**why, **row.why}
@@ -233,15 +213,14 @@ def judge(shelf: Shelf) -> tuple[list[Row], list[Row]]:
                 products(p), Row(shelf, p, SAID_NO, {MATCHER_OF[p.tier]: why}, products(p))
             )
 
-    for h in held:
+    for h in said.held:
         refuse(h.pair, f"same barcode, but {h.status}: {h.reason}")
-    for p in sorted(pairs, key=lambda p: (-p.score, p.ordered)):
-        if proposed(p):
-            ga, gb = by_key[p.a].gtin14, by_key[p.b].gtin14
-            if ga != gb:
+    for p in said.refused:
+        if p.reason == "mutual best":
+            if p.score < MIN_THRESHOLD[p.tier]:
+                refuse(p, f"score {p.score:.2f} is too low")
+            elif by_key[p.a].gtin14 != by_key[p.b].gtin14:
                 refuse(p, f"names agree (score {p.score:.2f}), but the barcodes differ")
-        elif p.reason == "mutual best":
-            refuse(p, f"score {p.score:.2f} is too low")
         elif p.reason.startswith("names: "):
             refuse(p, f"score {p.score:.2f}, but {p.reason.removeprefix('names: ')}")
         else:

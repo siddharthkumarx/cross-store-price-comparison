@@ -390,6 +390,8 @@ class NameFacts:
     # The option is named "Standard", which says that there are others.
     plain: bool
     picks: tuple[frozenset[str], ...]
+    # Two to four neighbours of ``words`` written as one ("hd 650" is "hd650").
+    runs: frozenset[str]
 
 
 def _plural(word: str) -> str:
@@ -569,9 +571,15 @@ def _plug(text: str) -> str:
     return {"f": "female", "m": "male", "socket": "female", "jack": "male"}.get(word, word)
 
 
+@lru_cache(maxsize=65536)
 def _sku_condition(sku: str) -> frozenset[str]:
     last = re.split(r"[^a-z\d]+", sku.lower().strip(" )"))[-1]
     return frozenset({_SKU_CONDITION[last]} if last in _SKU_CONDITION else ())
+
+
+@lru_cache(maxsize=65536)
+def _sku_text(sku: str) -> str:
+    return "".join(_TOKEN.findall(fold(sku)))
 
 
 _FAMILY = {"vol": "size", "oz": "size", "mass": "size"}
@@ -636,8 +644,9 @@ def read(title: str, options: tuple[str, ...], brands: tuple[str, ...]) -> NameF
     ]
     remarks = frozenset(noted) - STOP
     head = _TOKEN.findall(re.split(r"\b(?:with|includ\w+|featuring)\b", t.rest)[0])
+    words = (*title_words, *chosen)
     return NameFacts(
-        words=(*title_words, *chosen),
+        words=words,
         sizes=tuple(sizes),
         packs=frozenset(packs),
         strengths=frozenset(strengths),
@@ -656,10 +665,13 @@ def read(title: str, options: tuple[str, ...], brands: tuple[str, ...]) -> NameF
         plain=any(p.strip().lower() in {"standard", "regular", "basic"} for p in options),
         picks=tuple(frozenset(_TOKEN.findall(p)) for p in picked),
         order=tuple(_word(w) for w in _TOKEN.findall(choice) if w not in STOP),
+        runs=frozenset(
+            "".join(words[i : i + n]) for n in (2, 3, 4) for i in range(len(words) - n + 1)
+        ),
     )
 
 
-def _join(words: Sequence[str], other: Sequence[str]) -> list[str]:
+def _join(words: Sequence[str], other: Sequence[str]) -> Sequence[str]:
     """``words`` with neighbours joined where the other name writes them as one word.
 
     "HD 650" / "HD650", "leave in" / "leavein", "multi blender" / "multiblender".
@@ -678,6 +690,15 @@ def _join(words: Sequence[str], other: Sequence[str]) -> list[str]:
             out.append(words[i])
             i += 1
     return out
+
+
+def _joined(a: NameFacts, b: NameFacts) -> tuple[Sequence[str], Sequence[str]]:
+    """The words of both names, neighbours joined where the other name joins them."""
+    if a.runs.isdisjoint(b.words) and b.runs.isdisjoint(a.words):
+        return a.words, b.words
+    wa = _join(a.words, b.words)
+    wb = _join(b.words, wa)
+    return _join(wa, wb), wb
 
 
 def _initials(short: set[str], long: Sequence[str], missing: set[str]) -> set[str]:
@@ -739,17 +760,20 @@ _BRAND_NOISE = _w(
 )
 
 
+@lru_cache(maxsize=65536)
+def _brand_words(text: str) -> tuple[str, ...]:
+    return tuple(t for t in _TOKEN.findall(fold(text)) if t not in _BRAND_NOISE)
+
+
 def _other_brand(a: Listing, b: Listing) -> bool:
     """Both state a brand, the brands share no word, and neither is in the other's title."""
-
-    def words(text: str) -> list[str]:
-        return [t for t in _TOKEN.findall(fold(text)) if t not in _BRAND_NOISE]
-
-    wa, wb = words(a.brand), words(b.brand)
+    if a.brand == b.brand:
+        return False
+    wa, wb = _brand_words(a.brand), _brand_words(b.brand)
     ja, jb = "".join(wa), "".join(wb)
     if not ja or not jb or set(wa) & set(wb) or ja.startswith(jb) or jb.startswith(ja):
         return False
-    return ja not in "".join(words(b.title)) and jb not in "".join(words(a.title))
+    return ja not in "".join(_brand_words(b.title)) and jb not in "".join(_brand_words(a.title))
 
 
 @dataclass(frozen=True)
@@ -954,9 +978,7 @@ def check(a: Listing, b: Listing, evidence: Evidence = "identifier") -> Check:
     strengths = _strengths(fa, fb, evidence)
     if strengths:
         return strengths
-    wa = _join(fa.words, fb.words)
-    wb = _join(fb.words, wa)
-    wa = _join(wa, wb)
+    wa, wb = _joined(fa, fb)
     if plugs := _plugs(fa, fb, evidence):
         return plugs
     choices = _choices(fa, fb, set(wa) - set(wb), set(wb) - set(wa), evidence)
@@ -967,7 +989,7 @@ def check(a: Listing, b: Listing, evidence: Evidence = "identifier") -> Check:
     short = _initials(only_a, wb, only_b) | _initials(only_b, wa, only_a)
     only_a, only_b = only_a - short, only_b - short
     # A part number both stores publish is no extra information where one name prints it.
-    skus = {"".join(_TOKEN.findall(fold(s))) for s in (a.sku, b.sku)}
+    skus = {_sku_text(a.sku), _sku_text(b.sku)}
     if len(skus) == 1:
         only_a, only_b = only_a - skus, only_b - skus
     both_spf = all(any(k == "spf" for k, _ in f.strengths) for f in (fa, fb))
