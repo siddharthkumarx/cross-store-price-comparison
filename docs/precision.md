@@ -201,7 +201,10 @@ files as the check sheet, plus a price file of 158 stores that each sell their o
   of one shelf that the name check still calls the same, and 705 of the 831 under one code. No
   name tells those apart. On the way to a real pair a name that one store sells at two prices is
   held (D-024).
-- **It takes eight minutes** on two cores, so it can run after every change of a rule.
+- **It takes seven to eight minutes** on two cores, so it can run after every change of a rule. For names the
+  pairs of one shelf come from an index. Asked one by one without it (`--every-pair`, 33 minutes on
+  23 December 2026) the wrong ones were the same 386. Under one code a store with hundreds of
+  options is asked for one option of each product.
 
 The rules of 22 December 2026 ([`truth-2026-12-22.json`](../data/precision/truth-2026-12-22.json))
 → **the rules of today** ([`truth.json`](../data/precision/truth.json)):

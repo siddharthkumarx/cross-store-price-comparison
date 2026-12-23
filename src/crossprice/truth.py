@@ -30,7 +30,6 @@ import argparse
 import csv
 import json
 import re
-import threading
 import time
 import zlib
 from collections import Counter, defaultdict
@@ -38,7 +37,7 @@ from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from itertools import combinations
-from multiprocessing import get_all_start_methods, get_context
+from multiprocessing import get_context
 from pathlib import Path
 from random import Random
 
@@ -650,8 +649,10 @@ def run(sources: Path, workers: int, parts: Sequence[str] = PARTS, every: bool =
         for t in tasks:
             total.add(_work(t))
     else:
-        # A fork shares the files already read, but is safe only without other threads.
-        forks = "fork" in get_all_start_methods() and threading.active_count() == 1
+        # A fork shares the files already read, but is safe only in a process with one thread.
+        # Linux tells how many there are, those of the libraries too.
+        threads = Path("/proc/self/task")
+        forks = threads.is_dir() and len(list(threads.iterdir())) == 1
         context = get_context("fork" if forks else "spawn")
         with context.Pool(workers, _start, (sources, every)) as pool:
             for tally in pool.imap_unordered(_work, tasks, chunksize=1):
