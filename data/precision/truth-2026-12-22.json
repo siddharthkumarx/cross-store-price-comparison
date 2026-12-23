@@ -474,8 +474,8 @@
    },
    "tech accessories (own brands)": {
     "pairs": 2415,
-    "wrong": 0,
-    "doubles": 1
+    "wrong": 1,
+    "doubles": 0
    },
    "toys kids (own brands)": {
     "pairs": 2301,
@@ -507,8 +507,8 @@
   "name": {
    "apparel (own brands)": {
     "pairs": 4370,
-    "wrong": 29,
-    "doubles": 104
+    "wrong": 62,
+    "doubles": 71
    },
    "audio (own brands)": {
     "pairs": 1723,
@@ -517,8 +517,8 @@
    },
    "beauty (own brands)": {
     "pairs": 1015,
-    "wrong": 5,
-    "doubles": 9
+    "wrong": 12,
+    "doubles": 2
    },
    "coffee equipment": {
     "pairs": 180,
@@ -542,8 +542,8 @@
    },
    "home kitchen (own brands)": {
     "pairs": 1447,
-    "wrong": 40,
-    "doubles": 16
+    "wrong": 41,
+    "doubles": 15
    },
    "outdoor": {
     "pairs": 143,
@@ -552,8 +552,8 @@
    },
    "outdoor (own brands)": {
     "pairs": 2748,
-    "wrong": 1,
-    "doubles": 32
+    "wrong": 2,
+    "doubles": 31
    },
    "pet (own brands)": {
     "pairs": 1566,
@@ -567,8 +567,8 @@
    },
    "tech accessories (own brands)": {
     "pairs": 2415,
-    "wrong": 78,
-    "doubles": 22
+    "wrong": 86,
+    "doubles": 14
    },
    "toys kids (own brands)": {
     "pairs": 2301,
@@ -847,18 +847,18 @@
   "barcode or part number": {
    "apparel (own brands)": {
     "pairs": 1392500,
-    "wrong": 330,
-    "doubles": 2957
+    "wrong": 489,
+    "doubles": 2798
    },
    "audio (own brands)": {
     "pairs": 700526,
-    "wrong": 78,
-    "doubles": 63
+    "wrong": 138,
+    "doubles": 3
    },
    "beauty (own brands)": {
     "pairs": 194566,
-    "wrong": 158,
-    "doubles": 438
+    "wrong": 591,
+    "doubles": 5
    },
    "coffee equipment": {
     "pairs": 4671,
@@ -867,8 +867,8 @@
    },
    "coffee tea (own brands)": {
     "pairs": 175410,
-    "wrong": 23,
-    "doubles": 14
+    "wrong": 35,
+    "doubles": 2
    },
    "fitness (own brands)": {
     "pairs": 382294,
@@ -882,8 +882,8 @@
    },
    "home kitchen (own brands)": {
     "pairs": 609967,
-    "wrong": 251,
-    "doubles": 469
+    "wrong": 697,
+    "doubles": 23
    },
    "outdoor": {
     "pairs": 1421,
@@ -892,8 +892,8 @@
    },
    "outdoor (own brands)": {
     "pairs": 554955,
-    "wrong": 160,
-    "doubles": 507
+    "wrong": 630,
+    "doubles": 37
    },
    "pet (own brands)": {
     "pairs": 676241,
@@ -902,35 +902,35 @@
    },
    "skincare and beauty": {
     "pairs": 911823,
-    "wrong": 40,
-    "doubles": 37
+    "wrong": 70,
+    "doubles": 7
    },
    "tech accessories (own brands)": {
     "pairs": 1013215,
-    "wrong": 501,
-    "doubles": 70
+    "wrong": 540,
+    "doubles": 31
    },
    "toys kids (own brands)": {
     "pairs": 1470816,
-    "wrong": 818,
-    "doubles": 87
+    "wrong": 822,
+    "doubles": 83
    }
   },
   "name": {
    "apparel (own brands)": {
     "pairs": 46365831,
-    "wrong": 381,
-    "doubles": 3013
+    "wrong": 548,
+    "doubles": 2846
    },
    "audio (own brands)": {
     "pairs": 4596842,
-    "wrong": 63,
-    "doubles": 79
+    "wrong": 123,
+    "doubles": 19
    },
    "beauty (own brands)": {
     "pairs": 1581514,
-    "wrong": 148,
-    "doubles": 448
+    "wrong": 591,
+    "doubles": 5
    },
    "coffee equipment": {
     "pairs": 4671,
@@ -939,13 +939,13 @@
    },
    "coffee tea (own brands)": {
     "pairs": 1603354,
-    "wrong": 41,
-    "doubles": 16
+    "wrong": 53,
+    "doubles": 4
    },
    "fitness (own brands)": {
     "pairs": 4751703,
-    "wrong": 11,
-    "doubles": 151
+    "wrong": 31,
+    "doubles": 131
    },
    "headphones and audio": {
     "pairs": 3455252,
@@ -954,8 +954,8 @@
    },
    "home kitchen (own brands)": {
     "pairs": 16470320,
-    "wrong": 291,
-    "doubles": 472
+    "wrong": 737,
+    "doubles": 26
    },
    "outdoor": {
     "pairs": 1421,
@@ -964,28 +964,28 @@
    },
    "outdoor (own brands)": {
     "pairs": 9870926,
-    "wrong": 160,
-    "doubles": 566
+    "wrong": 630,
+    "doubles": 96
    },
    "pet (own brands)": {
     "pairs": 1567573,
-    "wrong": 33,
-    "doubles": 24
+    "wrong": 35,
+    "doubles": 22
    },
    "skincare and beauty": {
     "pairs": 911823,
-    "wrong": 20,
-    "doubles": 37
+    "wrong": 50,
+    "doubles": 7
    },
    "tech accessories (own brands)": {
     "pairs": 7344919,
-    "wrong": 469,
-    "doubles": 100
+    "wrong": 508,
+    "doubles": 61
    },
    "toys kids (own brands)": {
     "pairs": 14936405,
-    "wrong": 800,
-    "doubles": 93
+    "wrong": 810,
+    "doubles": 83
    }
   }
  }

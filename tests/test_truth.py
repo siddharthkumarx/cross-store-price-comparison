@@ -145,6 +145,29 @@ def test_doubles_are_judged_by_plain_words(
     assert truth.double(x, y) is same
 
 
+def test_two_options_of_one_product_are_never_a_double() -> None:
+    def variant(n: int, product: int, *options: str) -> OfferRow:
+        row = offer_row("a", n, "Quillon Bay", "Reef Bundle", options=options)
+        return row.model_copy(update={"product_id": product})
+
+    one, other = variant(1, 7, "S", "XL", "S"), variant(2, 7, "S", "S", "XL")
+    assert not truth.double(one, other)
+    assert truth.double(one, variant(2, 8, "S", "S", "XL"))  # two pages: nobody can tell
+    assert truth.double(one, variant(2, 7, "s", "xl", "s"))
+
+
+def test_two_pages_whose_addresses_say_two_things_are_no_double() -> None:
+    def page(product: int, handle: str) -> OfferRow:
+        row = offer_row("a", product, "Quillon Bay", "Reef Wallet")
+        return row.model_copy(update={"product_id": product, "handle": handle})
+
+    black = page(7, "reef-wallet-black")
+    assert not truth.double(black, page(8, "reef-wallet-natural"))
+    assert truth.double(black, page(8, "reef-wallet"))  # an old address, or another product?
+    assert truth.double(black, page(8, "quillon-bay-reef-wallet-1"))
+    assert truth.double(black, page(8, "copy-of-reef-wallet-natural"))
+
+
 def test_a_second_page_on_sale_is_no_proof_of_another_product() -> None:
     full = offer_row("a", 1, "Quillon Bay", "Reef Bag", price_cents=9000)
     sale = offer_row("a", 2, "Quillon Bay", "Reef Bag", price_cents=6000)

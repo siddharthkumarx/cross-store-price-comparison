@@ -86,7 +86,7 @@ SERVICE = re.compile(
     r"gift ?card|\bgift certificate|protection|warranty|insurance|store credit|\bplan\b",
     re.IGNORECASE,
 )
-CHUNK = 60  # listings of a shelf that one task compares with those after them
+SHARE = 40_000  # pairs of one shelf that one task asks about, more or less
 PER_STORE = 400  # listings of a store that parts 3 and 4 rewrite
 PER_FACT = 40  # pairs of one kind from one store
 TWIN = 1500  # listings of a store that get a twin store
@@ -94,7 +94,7 @@ OPTIONS = 6  # variants of one product in a twin store
 
 Key = tuple[str, str, str, str]  # part, matcher, category, fact
 Numbers = dict[str, dict[str, dict[str, dict[str, int]]]]  # part, matcher, category, count
-Task = tuple[str, int, int, int]  # part, source, unit, first listing
+Task = tuple[str, int, int, int, int]  # part, source, unit, its listings from .. to
 
 
 @dataclass
@@ -233,12 +233,34 @@ def _said(row: OfferRow) -> tuple[list[str], str]:
     return sorted(words), "".join(words)
 
 
+def _page_says(row: OfferRow, other: OfferRow) -> set[str]:
+    """The words that only this page's address has: no name, no brand and not the other address.
+
+    A page that was made as a copy keeps "copy" in its address, and often the words of the
+    first one: that says nothing.
+    """
+    address = plain(row.handle)
+    if "copy" in address:
+        return set()
+    texts = [t for r in (row, other) for t in (r.product_title, *r.options, r.brand, r.retailer_id)]
+    known = "".join(re.findall(r"[a-z\d]+", plain(" ".join([*texts, other.handle]))))
+    return {w for w in re.findall(r"[a-z]{3,}", address) if w not in known}
+
+
 def double(a: OfferRow, b: OfferRow) -> bool:
     """One item listed twice by its store: the same words and sizes at the same price.
 
     Or at the same list price: nobody can tell from names and prices whether a second page
-    with a sale price is another product, so it is no pair that is different for sure.
+    with a sale price is another product, so it is no pair that is different for sure. Two
+    options of one product are: "S / XL / S" and "S / S / XL" say the same words. So are two
+    pages whose addresses each say another word: "card-wallet-black", "card-wallet-natural".
     """
+    options_a, options_b = ([plain(o) for o in r.options] for r in (a, b))
+    if (a.retailer_id, a.product_id) == (b.retailer_id, b.product_id):
+        if options_a != options_b:
+            return False
+    elif _page_says(a, b) and _page_says(b, a):
+        return False
     full_a, full_b = (max(r.price_cents, r.compare_at_cents or 0) for r in (a, b))
     if a.price_cents != b.price_cents and full_a != full_b:
         return False
@@ -271,7 +293,29 @@ def _judge(tally: Tally, key: Key, source: Source, a: Offer, b: Offer) -> None:
         tally.note(key, x, y, "double" if double(x, y) else "wrong", "")
 
 
-def one_shelf(source: Source, unit: int, first: int, every: bool) -> Tally:
+def _heads(shelf: Sequence[Offer]) -> set[OfferKey]:
+    """The first listing of each product."""
+    return set({o.product_id: o.key for o in reversed(shelf)}.values())
+
+
+def _shares(shelf: Sequence[Offer], one_store: bool) -> Iterator[tuple[int, int]]:
+    """A shelf in parts of about the same work: listings to compare with all after them."""
+    heads, left = _heads(shelf), Counter(o.product_id for o in shelf)
+    first = asked = 0
+    behind = len(heads)
+    for i, o in enumerate(shelf):
+        left[o.product_id] -= 1
+        behind -= o.key in heads
+        options = left[o.product_id] + (behind if o.key in heads else 0)
+        asked += options if one_store else len(shelf) - i - 1
+        if asked >= SHARE:
+            yield first, i + 1
+            first, asked = i + 1, 0
+    if first < len(shelf):
+        yield first, len(shelf)
+
+
+def one_shelf(source: Source, unit: int, first: int, last: int, every: bool) -> Tally:
     """Two listings of one store and brand, by the strict and by the lenient check."""
     tally = Tally()
     shelf = source.shelves[unit]
@@ -281,8 +325,8 @@ def one_shelf(source: Source, unit: int, first: int, every: bool) -> Tally:
         tally.asked[strict] += len(shelf) * (len(shelf) - 1) // 2
         for a, b in _close(shelf):
             _judge(tally, strict, source, a, b)
-    heads = set({o.product_id: o.key for o in reversed(shelf)}.values())
-    for i in range(first, min(first + CHUNK, len(shelf))):
+    heads = _heads(shelf)
+    for i in range(first, last):
         a = shelf[i]
         for b in shelf[i + 1 :]:
             if every:
@@ -561,23 +605,23 @@ def _tasks(parts: Sequence[str]) -> Iterator[Task]:
     for s, source in enumerate(_world):
         if SHELF in parts:
             for u, shelf in enumerate(source.shelves):
-                for i in range(0, len(shelf), CHUNK):
-                    yield SHELF, s, u, i
+                for first, last in _shares(shelf, source.one_store and not _every):
+                    yield SHELF, s, u, first, last
         if {GONE, ALONE} & set(parts) and not source.one_store:
             for u in range(len(_brand_groups(source))):
-                yield GONE, s, u, 0
+                yield GONE, s, u, 0, 0
         for part, also in ((CHANGED, (HAND,)), (PATH, (LACKS, LONELY))):
             if {part, *also} & set(parts):
                 for u in range(len(source.stores)):
-                    yield part, s, u, 0
+                    yield part, s, u, 0, 0
 
 
 def _work(task: Task) -> Tally:
     began = time.process_time()
-    part, s, unit, first = task
+    part, s, unit, first, last = task
     source = _world[s]
     if part == SHELF:
-        tally = one_shelf(source, unit, first, _every)
+        tally = one_shelf(source, unit, first, last, _every)
     elif part == GONE:
         tally = answer_gone(source, _brand_groups(source)[unit])
     elif part == CHANGED:
@@ -590,9 +634,17 @@ def _work(task: Task) -> Tally:
 
 def run(sources: Path, workers: int, parts: Sequence[str] = PARTS, every: bool = False) -> Tally:
     _start(sources, every)
-    # Long tasks first, the rest in a fixed mixed order.
+    # Long tasks first, in a fixed mixed order. Then the shelves, the long ones first, each with
+    # its parts in a row: a worker reads the names of a shelf once.
     order = {GONE: 0, PATH: 1, CHANGED: 2, SHELF: 3}
-    tasks = sorted(_tasks(parts), key=lambda t: (order[t[0]], zlib.crc32(repr(t).encode())))
+
+    def turn(t: Task) -> tuple[int, ...]:
+        part, s, unit, first, _ = t
+        if part == SHELF:
+            return order[part], -len(_world[s].shelves[unit]), s, unit, first
+        return order[part], zlib.crc32(repr(t).encode())
+
+    tasks = sorted(_tasks(parts), key=turn)
     total = Tally()
     if workers == 1:
         for t in tasks:

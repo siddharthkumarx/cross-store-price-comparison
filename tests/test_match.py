@@ -369,7 +369,7 @@ def test_equal_names_at_far_apart_prices_are_held() -> None:
     assert not held(11_500, "fuzzy", "Night Serum 30 ml")
     assert held(12_500, "fuzzy", "Night Serum 30 ml")
     # A plug is no size: "4.4mm" does not say how long the cable is.
-    assert held(11_500, "fuzzy", "Fox Cable 4.4mm")
+    assert held(11_500, "fuzzy", "Heron Cable 4.4mm")
 
 
 def test_a_sale_is_measured_by_the_closest_of_price_and_list_price() -> None:
@@ -420,7 +420,7 @@ def test_names_that_agree_are_found_whatever_words_they_share() -> None:
     """The score counts words as they stand; these two share too few (D-024)."""
     for a, b in (
         ("Night Serum 50 ml", "Night Serum 1.7 fl oz"),
-        ("HD 800S Headphones", "HD 800 S Headphones"),
+        ("KR 800S Headphones", "KR 800 S Headphones"),
         ("Leave-In Mist", "Leavein Mist"),
     ):
         rows = [row("a", 10, a), row("b", 20, b)]
@@ -507,26 +507,26 @@ def test_a_part_number_without_a_digit_counts_when_the_name_does_not_say_it() ->
     def pads(retailer: str, vid: int, code: str, title: str = "Ear Pads for the Axon") -> OfferRow:
         return row(retailer, vid, title, sku=code)
 
-    here = pads("a", 10, "EPZ-AXON-SK")
-    assert by_part_number(here, pads("b", 20, "epz axon sk")) == [(10, 20)]
+    here = pads("a", 10, "QPZ-AXON-SK")
+    assert by_part_number(here, pads("b", 20, "qpz axon sk")) == [(10, 20)]
     # One title prints the number: that is no other name.
-    printed = pads("b", 20, "EPZ-AXON-SK", "EPZ-AXON-SK Replacement Ear Pads for the Axon")
+    printed = pads("b", 20, "QPZ-AXON-SK", "QPZ-AXON-SK Replacement Ear Pads for the Axon")
     assert by_part_number(here, printed) == [(10, 20)]
     # "EAR-PADS" only repeats the name: every store may come to that by itself.
     assert by_part_number(pads("a", 10, "EAR-PADS"), pads("b", 20, "EAR-PADS")) == []
     # A store that prints it on two products uses it for something else.
-    assert by_part_number(here, pads("b", 20, "EPZ-AXON-SK"), pads("b", 30, "EPZ-AXON-SK")) == []
+    assert by_part_number(here, pads("b", 20, "QPZ-AXON-SK"), pads("b", 30, "QPZ-AXON-SK")) == []
     # And the names still have to agree.
-    assert by_part_number(here, pads("b", 20, "EPZ-AXON-SK", "Ear Pads for the Bexon")) == []
+    assert by_part_number(here, pads("b", 20, "QPZ-AXON-SK", "Ear Pads for the Bexon")) == []
 
 
 def test_what_kind_of_device_it_is_may_stand_in_one_name_only() -> None:
     """At one price, and while no store sells both names (``Check.only``)."""
-    here = row("a", 10, "MP-1 Flagship Preamplifier")
-    there = row("b", 20, "MP-1 Preamplifier")
+    here = row("a", 10, "QP-1 Flagship Preamplifier")
+    there = row("b", 20, "QP-1 Preamplifier")
     assert proposed(here, there)[0] == [(10, 20)]
-    assert proposed(here, row("b", 20, "MP-1 Preamplifier", price_cents=17900))[0] == []
-    names = {30: "MP-1 Flagship Preamplifier", 40: "MP-1 Preamplifier"}
+    assert proposed(here, row("b", 20, "QP-1 Preamplifier", price_cents=17900))[0] == []
+    names = {30: "QP-1 Flagship Preamplifier", 40: "QP-1 Preamplifier"}
     for codes in ({}, {30: "300-AX-4016-00", 40: "300-AX-4017-00"}):  # two products, two numbers
         both = [row("c", vid, name, sku=codes.get(vid, "")) for vid, name in names.items()]
         a, b = (
@@ -535,14 +535,76 @@ def test_what_kind_of_device_it_is_may_stand_in_one_name_only() -> None:
         assert (10, 20) not in proposed(a, b, *both)[0]
     # Any other word may name another product, and so may a word that an option picks.
     for title, more in (
-        ("MP-1 Pro Preamplifier", {}),
-        ("MP-1 Preamplifier with Balanced Cable", {}),
-        ("MP-1 Preamplifier", {"variant_title": "Balanced", "options": ("Balanced",)}),
+        ("QP-1 Pro Preamplifier", {}),
+        ("QP-1 Preamplifier with Balanced Cable", {}),
+        ("QP-1 Preamplifier", {"variant_title": "Balanced", "options": ("Balanced",)}),
     ):
         assert proposed(row("a", 10, title, **more), there)[0] == [], title
     # Two espresso machines of one name, and one store says how the boiler works.
     plain, dual = "Lucia X Espresso Machine", "Lucia X Dual Boiler Espresso Machine"
     assert proposed(row("a", 10, plain), row("b", 20, dual))[0] == [(10, 20)]
+
+
+def test_a_word_on_how_a_thing_is_built_needs_one_price() -> None:
+    """Under one code a name may leave out "Wireless", a colour or the model, as long as the
+    other store asks the same price (D-027)."""
+    names = ("Zephyr II Wireless", "Zephyr II Black", "Zephyr II ZP1000 Reference")
+    for name in names:
+        for code in ({"gtin14": G}, {"sku": "300-ZP-4018-00"}):
+            here = row("a", 10, "Zephyr II", price_cents=6000, **code)
+            same = row("b", 20, name, price_cents=6100, **code)
+            assert proposed(here, same)[0] == [(10, 20)], name
+            assert proposed(here, same.model_copy(update={"price_cents": 9000}))[0] == [], name
+    # What a cream does for the skin says nothing about its price.
+    plain, praised = row("a", 10, "Body Cream", gtin14=G), row("b", 20, "Smoothing Body Cream")
+    dear = praised.model_copy(update={"gtin14": G, "price_cents": 19000})
+    assert proposed(plain, dear)[0] == [(10, 20)]
+
+
+def test_a_spelling_mistake_needs_one_price_and_no_shelf_with_both_names() -> None:
+    here = row("a", 10, "Saemori Matcha", gtin14=G)
+    there = row("b", 20, "Samori Matcha", gtin14=G)
+    assert proposed(here, there)[0] == [(10, 20)]
+    assert proposed(here, there.model_copy(update={"price_cents": 14000}))[0] == []
+    both = row("c", 30, "Saemori Matcha"), row("c", 40, "Samori Matcha")
+    assert (10, 20) not in proposed(here, there, *both)[0]
+
+
+def test_a_note_on_one_option_only_tells_it_from_the_others() -> None:
+    """A store that describes its shades describes them all (D-027)."""
+
+    def powder(retailer: str, vid: int, *options: str, **kw: Any) -> list[OfferRow]:
+        kw = {"product_id": vid, "gtin14": G, **kw}
+        first = [row(retailer, vid, "Setting Powder", options=(options[0],), **kw)]
+        kw["gtin14"] = None
+        rest = enumerate(options[1:], start=vid + 1)
+        return first + [row(retailer, n, "Setting Powder", options=(o,), **kw) for n, o in rest]
+
+    here = powder("a", 10, "Translucent")
+    for more in ((), ("Honey",), ("Honey", "Deep (Warm)", "Rose")):
+        said, _ = proposed(*here, *powder("b", 20, "Translucent (Luminous)", *more))
+        assert (10, 20) not in said, more
+    shades = ("Translucent (Luminous)", "Honey (Warm)", "Rose (Cool)", "Deep")
+    assert (10, 20) in proposed(*here, *powder("b", 20, *shades))[0]
+    # A phrase on the shade tells nothing apart, and neither does a badge.
+    for note in ("Translucent (a warm, sheer champagne glow)", "Translucent (New)"):
+        assert (10, 20) in proposed(*here, *powder("b", 20, note))[0], note
+
+
+def test_two_pages_of_one_store_that_say_two_things_are_a_tie() -> None:
+    """One name and one price, but the page addresses tell two products (D-027)."""
+    here = row("a", 10, "Leather Kit", handle="kit")
+    first = row("b", 20, "Leather Kit", handle="leather-kit")
+    for more, tie in (
+        ({"handle": "leather-kit-1"}, False),  # the same page twice
+        ({"handle": "leather-kit-corporate"}, False),
+        ({"handle": "leather-kit-black"}, True),
+        # a part number that names a colour leaves only the page that names none
+        ({"handle": "leather-kit", "sku": "LEATHER-KIT-BLACK"}, False),
+    ):
+        said, refused = proposed(here, first, row("b", 30, "Leather Kit", **more))
+        assert said == ([] if tie else [(10, 20)]), more
+        assert ("tied candidates" in refused) == tie, more
 
 
 def test_a_part_number_of_the_maker_lets_one_name_say_more() -> None:

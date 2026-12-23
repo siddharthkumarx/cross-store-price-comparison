@@ -51,6 +51,8 @@ from crossprice.identity import (
     Verdict,
     check,
     color_letters,
+    has_note,
+    own_note,
     read,
 )
 from crossprice.models import OfferRow
@@ -429,7 +431,7 @@ def _code(x: Listing) -> str:
 def _says_more(code: str, x: Listing) -> bool:
     """Whether a part number says something that the name does not: three characters or more.
 
-    Two stores that both print "EPZ-MAXWELL-SK" have it from the maker. "SUSVARA" only
+    Two stores that both print "QPZ-MERIDIAN-SK" have it from the maker. "MERIDIAN" only
     repeats the name, and every store may come to that by itself.
     """
     words = _TOKEN.findall(fold(" ".join([x.brand, x.title, *x.options])))
@@ -477,12 +479,16 @@ def ranked_pairs(offers: list[Offer], scored: Scored | None = None) -> Ranked:
 
 
 def _listed_twice(x: Offer, y: Offer) -> bool:
-    """Two listings of one store that nobody can tell apart: one name, one price."""
+    """Two listings of one store that nobody can tell apart: one name, one price, and nothing
+    in the part numbers or the page addresses ("dopp-kit", "dopp-kit-black")."""
     a, b = (
         (fold(o.title), [fold(v) for v in o.listing.options], o.price_cents, o.list_price_cents)
         for o in (x, y)
     )
-    return a == b and (not x.gtin14 or not y.gtin14 or x.gtin14 == y.gtin14)
+    if a != b or (x.gtin14 and y.gtin14 and x.gtin14 != y.gtin14):
+        return False
+    c = check(x.listing, y.listing, "name")
+    return c.verdict != CONFLICT and not c.doubt
 
 
 def best_pairs(ranked: Ranked, offers: Mapping[OfferKey, Offer] | None = None) -> list[Pair]:
@@ -678,6 +684,23 @@ def _name_at_two_prices(x: Offer, shelf: Shelf) -> bool:
     )
 
 
+def _marked_out(x: Offer, y: Offer, shelf: Shelf) -> str:
+    """The note that this store puts on one option of the product, and the other store on none.
+
+    A store that describes its shades describes them all. A note on one of them, or on the only
+    one there, tells it from another: "Translucent (Luminous)".
+    """
+    if note := own_note(x.listing, y.listing):
+        others = [
+            has_note(o.listing)
+            for o in shelf.get((x.retailer_id, x.brand_key), ())
+            if o.product_id == x.product_id and o.key != x.key
+        ]
+        if not others or 2 * sum(others) < len(others):
+            return note
+    return ""
+
+
 def _bare(listing: Listing) -> Listing:
     return replace(listing, sku="", address="")
 
@@ -706,6 +729,10 @@ def shelf_check(a: Offer, b: Offer, tier: str, shelf: Shelf) -> Check:
     """The priced check, and what the shelves of the stores say: about a word in one name only,
     about a name that a store gives to two products, and about its short letters for a colour."""
     c = priced_check(a, b, tier)
+    if c.ok:
+        for x, y in ((a, b), (b, a)):
+            if note := _marked_out(x, y, shelf):
+                return Check(CONFLICT, f"a note on one option only: {note}")
     if c.ok and tier == "fuzzy":
         if any(_name_at_two_prices(x, shelf) for x in (a, b)):
             return Check(NO_SIZE, "a store sells this name at two prices")

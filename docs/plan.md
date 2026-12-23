@@ -56,10 +56,11 @@ Numbered build items. Status: `done`, `in progress`, `next`, `later`.
 22. `done` Name check on every pair, `held.csv`, the check sheet and the pass bar
     (D-022, 2026-12-22).
 23. `done` The rules tried on pairs whose answer is known without a person: the
-    [truth set](precision.md#the-truth-set), and what it found (D-023 to D-026, 2026-12-23).
+    [truth set](precision.md#the-truth-set), what it found, and what a fresh reviewer got past
+    the rules (D-023 to D-027, 2026-12-23).
 24. `open` A person reads the check sheet of 23 Dec 2026, 200 pairs a matcher;
     `data/precision/checked.json` is written from it. Each of the three matchers has enough
-    pairs on it (barcode 206, part number 248, name 1,054). Until all three have passed, no
+    pairs on it (barcode 206, part number 243, name 1,051). Until all three have passed, no
     claim about the matches.
 25. `open` The second category: [second-category.md](second-category.md). Starts with the
     owner's choice and terms check.

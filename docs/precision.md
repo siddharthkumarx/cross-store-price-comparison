@@ -1,7 +1,7 @@
 # Matching precision
 
 How this project measures whether two stores' listings it compares are really the
-same item, and how anyone can reproduce the number. Decisions: D-011 and D-022 to D-026 in
+same item, and how anyone can reproduce the number. Decisions: D-011 and D-022 to D-027 in
 [decisions.md](decisions.md).
 
 **Where it stands (23 Dec 2026):** no matcher has passed [the bar](#the-pass-bar) yet.
@@ -46,9 +46,10 @@ agree ([`src/crossprice/identity.py`](../src/crossprice/identity.py)):
 | size not stated | everything else agrees, but only one store states a size or a count | shown apart, never with a price gap |
 
 - A word that only one store adds is allowed under an equal barcode or part number only
-  when it is on a short list of words that describe ("hydrating", "wireless"). Any other
-  word, "premium" included, may name another product and holds the pair. For the name matcher every such word
-  is a conflict, because there the names are all the proof.
+  when it is on a short list of words that describe ("hydrating"). Any other word, "premium"
+  included, may name another product and holds the pair. A word on how a thing is built
+  ("wireless", "steel"), a colour or a model code is allowed there only at one price (D-027).
+  For the name matcher every such word is a conflict, because there the names are all the proof.
 - **What one name says more** (D-025) can be answered in two cases, and only when the prices are
   equal within 2 % and no store sells both names. For the name matcher: a word for the kind of
   device ("flagship", "integrated"). Under one part number of the maker: a year, the pins of a
@@ -56,6 +57,9 @@ agree ([`src/crossprice/identity.py`](../src/crossprice/identity.py)):
   count that only one name states always holds the pair.
 - An allowed word is still a conflict when some store sells both names as two products, or
   sells the product in several versions and the other store does not say which.
+- **Options** are compared one by one, and a choice that stands at the end of a title is one of
+  them. A note on one option only ("Translucent (Luminous)") is another shade when the product's
+  other options have none (D-027).
 - **Equal names at two prices are no proof** (D-023). One store sells a small and a large jar
   under one name, and nothing but the price tells them apart. So a pair whose names agree is
   still held as "size not stated" when its prices are further apart than this. Today's prices
@@ -70,15 +74,17 @@ agree ([`src/crossprice/identity.py`](../src/crossprice/identity.py)):
 
 - **The condition** (open box, B-stock, refurbished, display piece) has to agree. Stores
   often put it only in the part number or the page address, so it is read there too.
-- **For the name matcher the page address speaks where both names are silent:** two sizes or
-  two model codes that differ, or "women" on one side only, are a conflict. Any other word or
-  size that only one address has counts when the prices differ by more than 2 %, because a page
-  keeps the address it was born with.
+- **The page address speaks where both names are silent:** two sizes or two model codes that
+  differ, or a word on each side that the other does not have, are a conflict for every matcher;
+  "women" on one side only is one for the name matcher. Any other word, size or model that only
+  one address has counts for the name matcher, and only when the prices differ by more than 2 %,
+  because a page keeps the address it was born with.
 - **For the name matcher the part numbers speak too** (D-026): "wireless", another plug or
   another generation there is a conflict. So is a colour or a finish that only one of them
   names ("-SILVER", "-BLK", or "-SL" where the store writes "Silver" beside it on its other
   products), and so are two different numbers of one maker's form ("300-AX-4016-00" and
-  "300-AX-4017-00").
+  "300-AX-4017-00"). Two numbers that each name another colour, or two of one maker's form, are
+  a conflict under one barcode too (D-027).
 - **One name at two prices in one store** (D-024) is held for the name matcher, whatever the
   other store asks: one of the two is another product, and nothing says which.
 - A barcode that carries two different products is no proof for the rest: under it only
@@ -117,8 +123,13 @@ On 13 Dec ten stores were compared; since 16 Dec it has been four, while the oth
 On 20 Dec too few stores were read to compare anything.
 
 **What it cannot see:** two products whose names say the same, or too little, at prices that
-are close. If neither store states a size, or, under one barcode, only one states the shade
-or "wireless" and no store sells both versions, the pair is compared.
+are close. The pair is compared when
+
+- neither store states a size, a shade or a version, in the name, the part number or the address;
+- only one page address says it ("…-lens-kit"), and both prices are equal; under one barcode or
+  part number also when they are not;
+- under one barcode or part number, only one name states a colour, a model code or how the thing
+  is built ("wireless"), both prices are equal, and no store sells both versions.
 
 ## The blind test, every run
 
@@ -170,7 +181,7 @@ files as the check sheet, plus a price file of 158 stores that each sell their o
 
 | part | the pair | right answer |
 |---|---|---|
-| one shelf | two listings of one store under one brand | different. A store's own doubles (the same words and sizes at the same price or the same list price) are counted apart |
+| one shelf | two listings of one store under one brand | different. A store's own doubles are counted apart: two pages with the same words and sizes at the same price or the same list price, unless each of their addresses says another word |
 | answer gone | a listing whose partner was taken out of the other store, against everything that is left there | different, whatever is proposed. The whole path runs: candidates, scores, shelf check, threshold |
 | one fact changed | a real name with one other fact: size, count, strength, shade, scent, material, generation, year, plug, condition, set, refill, left or right, men or women, model | different |
 | another hand | a real name as another store in the data writes: brand in front, capitals, marks, units, word order, place of the size | the same |
@@ -183,52 +194,56 @@ files as the check sheet, plus a price file of 158 stores that each sell their o
   third of its listings.
 - **What it cannot show:** mistakes nobody thought of, and names that state too little on
   both sides. It is a test of the rules and never counts for the pass bar.
-- **It takes seven minutes** on two cores, so it can run after every change of a rule.
+- **What is left** is mostly one text at two prices inside the limits above: 312 of the 386 pairs
+  of one shelf that the name check still calls the same, and 724 of the 851 under one code. No
+  name tells those apart. On the way to a real pair a name that one store sells at two prices is
+  held (D-024).
+- **It takes eight minutes** on two cores, so it can run after every change of a rule.
 
 The rules of 22 December 2026 ([`truth-2026-12-22.json`](../data/precision/truth-2026-12-22.json))
 → **the rules of today** ([`truth.json`](../data/precision/truth.json)):
 
 | part | matcher | the mistake | how often |
 |---|---|---|---:|
-| one shelf | barcode or part number | called the same | 2,580 → **1,028** of 11,543,657 |
-| one shelf | name | called the same | 2,433 → **358** of 113,462,554 |
-| answer gone | barcode | called the same | 0 → **0** of 4,534 |
-| answer gone | name | called the same | 0 → **0** of 4,534 |
-| answer gone | part number | called the same | 0 → **0** of 4,534 |
-| answer gone, nothing else sold | barcode | called the same | 0 → **0** of 4,534 |
-| answer gone, nothing else sold | name | called the same | 0 → **0** of 4,534 |
-| answer gone, nothing else sold | part number | called the same | 0 → **0** of 4,534 |
+| one shelf | barcode or part number | called the same | 4,233 → **851** of 11,543,657 |
+| one shelf | name | called the same | 4,132 → **386** of 113,462,554 |
+| answer gone | barcode | called the same | 0 → **0** of 4,514 |
+| answer gone | name | called the same | 0 → **0** of 4,514 |
+| answer gone | part number | called the same | 0 → **0** of 4,514 |
+| answer gone, nothing else sold | barcode | called the same | 0 → **0** of 4,514 |
+| answer gone, nothing else sold | name | called the same | 0 → **0** of 4,514 |
+| answer gone, nothing else sold | part number | called the same | 0 → **0** of 4,514 |
 | answer gone, twin store | barcode | called the same | 0 → **0** of 480 |
-| answer gone, twin store | name | called the same | 0 → **0** of 28,132 |
+| answer gone, twin store | name | called the same | 1 → **1** of 28,132 |
 | answer gone, twin store | part number | called the same | 0 → **0** of 4,535 |
 | answer gone, twin store, nothing else sold | barcode | called the same | 0 → **0** of 480 |
-| answer gone, twin store, nothing else sold | name | called the same | 189 → **54** of 28,132 |
+| answer gone, twin store, nothing else sold | name | called the same | 239 → **85** of 28,132 |
 | answer gone, twin store, nothing else sold | part number | called the same | 1 → **0** of 4,535 |
-| one fact changed | barcode or part number | called the same | 785 → **21** of 76,427 |
+| one fact changed | barcode or part number | called the same | 785 → **19** of 76,427 |
 | one fact changed | name | called the same | 399 → **11** of 76,427 |
-| another hand | barcode or part number | refused | 1,065 → **395** of 41,277 |
-| another hand | name | refused | 1,592 → **710** of 41,277 |
-| another hand, full shelf | barcode | refused | 41 → **42** of 943 |
-| another hand, full shelf | name | refused | 5,565 → **1,903** of 52,608 |
-| another hand, full shelf | part number | refused | 475 → **99** of 8,550 |
+| another hand | barcode or part number | refused | 1,065 → **285** of 41,277 |
+| another hand | name | refused | 1,592 → **708** of 41,277 |
+| another hand, full shelf | barcode | refused | 41 → **30** of 943 |
+| another hand, full shelf | name | refused | 5,565 → **1,889** of 52,608 |
+| another hand, full shelf | part number | refused | 475 → **53** of 8,550 |
 
 | category | barcode: wrong | barcode: missed | part number: wrong | part number: missed | name: wrong | name: missed |
 |---|---:|---:|---:|---:|---:|---:|
-| apparel (own brands) | 380 → **190** of 1,399,652 | 129 → **47** of 3,221 | 380 → **190** of 1,399,652 | 129 → **47** of 3,221 | 422 → **248** of 46,381,723 | 1,056 → **500** of 11,312 |
-| audio (own brands) | 115 → **10** of 706,688 | 19 → **10** of 3,136 | 115 → **10** of 706,688 | 19 → **10** of 3,136 | 79 → **4** of 4,606,450 | 152 → **54** of 6,474 |
-| beauty (own brands) | 208 → **14** of 201,123 | 44 → **40** of 3,776 | 208 → **14** of 201,123 | 44 → **40** of 3,776 | 155 → **2** of 1,590,101 | 283 → **109** of 5,831 |
+| apparel (own brands) | 539 → **189** of 1,399,652 | 129 → **43** of 3,221 | 539 → **189** of 1,399,652 | 129 → **43** of 3,221 | 622 → **271** of 46,381,723 | 1,056 → **504** of 11,312 |
+| audio (own brands) | 175 → **39** of 706,688 | 19 → **10** of 3,136 | 175 → **39** of 706,688 | 19 → **10** of 3,136 | 139 → **40** of 4,606,450 | 152 → **53** of 6,474 |
+| beauty (own brands) | 641 → **7** of 201,123 | 44 → **14** of 3,776 | 641 → **7** of 201,123 | 44 → **14** of 3,776 | 605 → **9** of 1,590,101 | 283 → **106** of 5,831 |
 | coffee equipment | 17 → **7** of 5,981 | 11 → **0** of 717 | 17 → **7** of 5,981 | 11 → **0** of 717 | 1 → **0** of 6,341 | 32 → **2** of 1,027 |
-| coffee tea (own brands) | 71 → **16** of 183,812 | 62 → **34** of 4,364 | 71 → **16** of 183,812 | 62 → **34** of 4,364 | 64 → **51** of 1,614,836 | 560 → **131** of 7,164 |
-| fitness (own brands) | 51 → **11** of 387,652 | 137 → **28** of 2,865 | 51 → **11** of 387,652 | 137 → **28** of 2,865 | 19 → **4** of 4,760,469 | 463 → **153** of 6,182 |
-| headphones and audio | 233 → **41** of 3,464,189 | 65 → **13** of 2,491 | 234 → **41** of 3,469,105 | 377 → **32** of 7,073 | 120 → **4** of 3,470,983 | 728 → **362** of 8,804 |
-| home kitchen (own brands) | 270 → **32** of 613,266 | 72 → **31** of 1,704 | 270 → **32** of 613,266 | 72 → **31** of 1,704 | 337 → **2** of 16,476,513 | 438 → **171** of 4,356 |
-| outdoor | 4 → **0** of 2,633 | 60 → **0** of 591 | 4 → **0** of 2,633 | 60 → **0** of 591 | 0 → **0** of 2,919 | 77 → **2** of 808 |
-| outdoor (own brands) | 229 → **15** of 564,077 | 179 → **70** of 4,600 | 229 → **15** of 564,077 | 179 → **70** of 4,600 | 181 → **16** of 9,885,544 | 711 → **248** of 9,438 |
-| pet (own brands) | 108 → **29** of 681,948 | 176 → **44** of 3,286 | 108 → **29** of 681,948 | 176 → **44** of 3,286 | 47 → **5** of 1,576,412 | 549 → **180** of 6,239 |
-| skincare and beauty | 252 → **27** of 922,472 | 97 → **78** of 4,894 | 252 → **27** of 925,666 | 219 → **116** of 7,919 | 204 → **1** of 928,678 | 1,406 → **224** of 10,644 |
-| tech accessories (own brands) | 552 → **188** of 1,019,305 | 19 → **13** of 3,092 | 552 → **188** of 1,019,305 | 19 → **13** of 3,092 | 569 → **46** of 7,355,839 | 449 → **325** of 7,686 |
-| toys kids (own brands) | 875 → **469** of 1,477,314 | 36 → **29** of 3,483 | 875 → **469** of 1,477,314 | 36 → **29** of 3,483 | 823 → **40** of 14,947,505 | 253 → **152** of 7,920 |
-| **all** | 3,365 → **1,049** of 11,630,112 | 1,106 → **437** of 42,220 | 3,366 → **1,049** of 11,638,222 | 1,540 → **494** of 49,827 | 3,021 → **423** of 113,604,313 | 7,157 → **2,613** of 93,885 |
+| coffee tea (own brands) | 83 → **8** of 183,812 | 62 → **24** of 4,364 | 83 → **8** of 183,812 | 62 → **24** of 4,364 | 76 → **46** of 1,614,836 | 560 → **131** of 7,164 |
+| fitness (own brands) | 51 → **11** of 387,652 | 137 → **8** of 2,865 | 51 → **11** of 387,652 | 137 → **8** of 2,865 | 39 → **3** of 4,760,469 | 463 → **153** of 6,182 |
+| headphones and audio | 233 → **18** of 3,464,149 | 65 → **12** of 2,491 | 234 → **18** of 3,469,065 | 377 → **21** of 7,073 | 120 → **6** of 3,470,943 | 728 → **357** of 8,804 |
+| home kitchen (own brands) | 716 → **32** of 613,266 | 72 → **30** of 1,704 | 716 → **32** of 613,266 | 72 → **30** of 1,704 | 784 → **2** of 16,476,513 | 438 → **172** of 4,356 |
+| outdoor | 4 → **0** of 2,633 | 60 → **0** of 591 | 4 → **0** of 2,633 | 60 → **0** of 591 | 0 → **0** of 2,919 | 77 → **1** of 808 |
+| outdoor (own brands) | 699 → **14** of 564,077 | 179 → **56** of 4,600 | 699 → **14** of 564,077 | 179 → **56** of 4,600 | 652 → **17** of 9,885,544 | 711 → **246** of 9,438 |
+| pet (own brands) | 108 → **26** of 681,948 | 176 → **38** of 3,286 | 108 → **26** of 681,948 | 176 → **38** of 3,286 | 49 → **4** of 1,576,412 | 549 → **179** of 6,239 |
+| skincare and beauty | 282 → **3** of 922,472 | 97 → **56** of 4,894 | 282 → **3** of 925,666 | 219 → **70** of 7,919 | 234 → **1** of 928,678 | 1,406 → **218** of 10,644 |
+| tech accessories (own brands) | 591 → **54** of 1,019,305 | 19 → **7** of 3,092 | 591 → **54** of 1,019,305 | 19 → **7** of 3,092 | 617 → **44** of 7,355,839 | 449 → **325** of 7,686 |
+| toys kids (own brands) | 879 → **462** of 1,477,314 | 36 → **17** of 3,483 | 879 → **462** of 1,477,314 | 36 → **17** of 3,483 | 833 → **40** of 14,947,505 | 253 → **150** of 7,920 |
+| **all** | 5,018 → **870** of 11,630,072 | 1,106 → **315** of 42,220 | 5,019 → **870** of 11,638,182 | 1,540 → **338** of 49,827 | 4,771 → **483** of 113,604,273 | 7,157 → **2,597** of 93,885 |
 
 A barcode and a part number share one check of the names, so "barcode or part number" counts
 for both. In the first part no barcode is really shared: the question there is what the names
@@ -263,8 +278,8 @@ Each of the three matchers passes on its own when, among the pairs it calls the 
 - **After a change** to the rules of a matcher, its sheet is drawn and read again.
 
 **The sheet of 23 Dec 2026** is drawn after the last change of a rule, from data already
-read, without a new request. It has 206 proposed pairs for the barcode matcher, 248 for the
-part-number matcher and 1,054 for the name matcher, so each of the three can reach its 200.
+read, without a new request. It has 206 proposed pairs for the barcode matcher, 243 for the
+part-number matcher and 1,051 for the name matcher, so each of the three can reach its 200.
 Read so far: 0. The first sheet, of 22 Dec 2026 (207, 155 and 733 pairs), is void: the rules
 have changed since.
 

@@ -400,7 +400,7 @@ dataset card state the overlap shortfall.
 - **A name that one store sells at two prices is held** by the name matcher, also when the
   other store asks exactly one of the two: a price is no proof.
 - **Why:** the score counts words as they stand. "50 ml" shares none with "1.7 fl oz", nor
-  "HD 800S" with "HD 800 S", so the right partner was never looked at, or a refill with the
+  "KR 800S" with "KR 800 S", so the right partner was never looked at, or a refill with the
   same words came first. In the [truth set](precision.md#the-truth-set) this was most of what
   the name matcher missed on a full shelf.
 - **What it costs:** pairs of a name that a store has at two prices, for example on sale and
@@ -440,7 +440,7 @@ dataset card state the overlap shortfall.
 
 - **Rule, for the name matcher:** two listings of one name are a conflict when
   - one part number names a colour or a finish, in full or in short ("-SILVER", "-BLK",
-    "-JadeGlow"), and no name, no option, no page address and not the other part number says it;
+    "-MintGlow"), and no name, no option, no page address and not the other part number says it;
   - both part numbers are of one maker's form and differ: built alike, beginning alike, with
     another digit in one group ("300-AX-4016-00" and "300-AX-4017-00");
   - one part number has two letters that mean a colour to its store. "-SL" says nothing by
@@ -461,5 +461,46 @@ dataset card state the overlap shortfall.
   store has its own, and about 40 pairs that are right would go with them.
 - **A store's own shelf is asked by name only**, not by part number: its two products always
   have two numbers.
+- **Unchanged:** what is read from the stores, the pace, the rest rule, the pass bar (D-022)
+  and the daily switch of the matchers (D-011).
+
+## D-027 - What a fresh reviewer got past the rules (2026-12-23)
+
+A reviewer who had seen nothing of the work tried for an hour, with real names, to get two
+different products called the same. They brought 140 pairs of 28 causes, each made of two listings
+of one store. The causes, not the pairs, are rules now:
+
+- **How a thing is built, a colour, a model code** ("wireless", "reference", "steel") in one name
+  only, under one barcode or part number: only at one price (within 2 %). A headset for $60 and
+  the same name with "Wireless" for $90 are two products. So is a word that one of the two names
+  spells with one other letter.
+- **The kind of device** (D-025) describes only in front of the device's own word or behind a mark:
+  "Axon | Hybrid IEM". "Axon 5 Gaming" is another model than "Axon 5".
+- **A choice at the end of a title is an option:** "Axon Pad - King" and "Axon Pad [California
+  King]". Options are compared one by one, not as a bag of words.
+- **A note on one option only** ("Translucent (Luminous)") names another shade when the product's
+  other options have none. A store that describes its shades describes them all.
+- **Two part numbers can say two products whatever the barcode says:** each names another colour,
+  one adds a word that only its own name adds too, or the maker numbers both.
+- **Two page addresses that each say something else** ("base-round", "base-diamond"), two model
+  codes, or other letters at the end are a conflict for all three matchers. What only one address
+  says counts as before: for the name matcher, when the prices differ. A page that was made for
+  the model or the harvest before keeps its address, so that is no conflict either.
+- **What a thing comes with is not the thing:** "Headphones with Amplifier" and "Headphone
+  Amplifier". A "+" between two words that the other name writes side by side adds something.
+- **Brands:** a word of the trade ("audio", "coffee") does not make two makers one, and a brand
+  hides no word of the name: "Maple Checkers" by "Maple Harbor" is still a set of maple.
+- **Listed twice** (D-024) is a product only when the part numbers and the page addresses of its two
+  pages do not tell them apart either. Otherwise the two are a tie, and the pair is held.
+
+- **The truth set had the same blind spot.** It took two options of one product with the same
+  words in another order ("S / XL / S", "S / S / XL") for a store's own double, and so it did
+  with two pages of one name whose addresses each say another word ("card-wallet-black",
+  "card-wallet-natural"). They are different for sure and count as wrong now, in the numbers of
+  22 December too: 1,699 more by name, 1,653 more by barcode or part number.
+- **What it costs in the files we hold:** 5 of 248 pairs of the part number matcher, 3 of 1,054 of
+  the name matcher, none of the barcode matcher.
+- **What still gets through** stands in [precision.md](precision.md#the-name-check), under "What it
+  cannot see".
 - **Unchanged:** what is read from the stores, the pace, the rest rule, the pass bar (D-022)
   and the daily switch of the matchers (D-011).

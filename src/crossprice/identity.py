@@ -26,7 +26,7 @@ words, so that the caller can ask the prices and the shelves (D-025).
 
 Read are the names: brand, title and options. Two more texts of a listing speak where the
 name is silent: its page address ("salt-shaker-womens-polo") and its part number, for the
-condition, a plug, a generation or "wireless" ("HADENYS-OB"). No price and no barcode is
+condition, a plug, a generation or "wireless" ("MERIDEL-OB"). No price and no barcode is
 read here.
 """
 
@@ -37,8 +37,9 @@ import unicodedata
 from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from itertools import combinations, pairwise, permutations
+from operator import itemgetter
 from typing import Literal
 
 Verdict = Literal["same", "conflict", "size not stated"]
@@ -67,15 +68,19 @@ SOFT = _w(
 )
 # What only one store may say about a product under an equal barcode or part number. Every
 # word that is not here, or in ``SOFT`` or ``GENERIC``, may name another product.
-DESCRIBES = _w(
-    # beauty: what it does and how it feels
+_FEELS = _w(  # beauty: what it does and how it feels
     "hydrating hydration antioxidant nourishing moisturizing plumping volumizing detangling",
     "defining enhancing restorative reparative repairing smoothing smooth soothing calming relief",
     "clarifying purifying brightening illuminating radiant radiance glowing firming lifting",
     "strengthening protecting protective barrier blemish control treatment action finish",
     "lightweight weightless creamy comfy comfort daily everyday longwear lasting",
-    "natural organic clean gentle makeup shade size sheet jar pump bottle stainless steel",
-    # equipment: what it is or is made of
+    "organic clean gentle makeup shade size sheet jar pump bottle",
+)
+# Equipment: what it is or is made of, how it connects, which of a line it is. One name may
+# leave that out, as it may a colour, but only at one price: a headset for $60 and the same name
+# with "Wireless" for $90 are two products (``Check.doubt``).
+_BUILT = _w(
+    "stainless steel",
     "dac amplifier preamplifier phonostage phono stage streamer streaming server music",
     "network player digital audio integrated stereo usb noise cancelling reference",
     "carrying leather pu silicon silicone braided class module",
@@ -83,13 +88,25 @@ DESCRIBES = _w(
     "direct drive belt otl resolution end hifi audiophile desk disc",
     "boiler heatexchanger",
 )
+DESCRIBES = _FEELS | _BUILT
+_BUILT |= _w(  # of ``SOFT``
+    "closed balanced unbalanced wireless wired bluetooth universal desktop portable original",
+    "regular standard",
+)
+_BUILT -= {"audio"}
 # What kind of device it is. Between names alone one of them counts too, but the shelf may
-# answer (``Check.only``). Of the words that only one of two names says, these never told two
-# products of one store apart that cost the same.
+# answer (``Check.only``): behind a mark ("| Hybrid Universal IEMs"), or before the word for the
+# device ("Universal Monitors"). At the end of a name ("Axon 5 Gaming") it names another one, and
+# ``_MODELS`` are words that did so in a store before the device's word too.
 KIND = _w(
     "flagship universal hybrid tribrid quadbrid balanced desktop standalone transportable modular",
     "integrated reference gaming usb phono magnet semi tube dac preamplifier streamer network",
     "music dualboiler singleboiler heatexchanger",
+)
+_MODELS = _w("hybrid gaming")
+_DEVICE = _w(
+    "headphone amplifier preamplifier dac player streamer server monitor phonostage turntable",
+    "tonearm speaker machine grinder magnet",
 )
 # With one of these in both names, "replacement" says nothing new. A "filter" is another
 # matter: "Shower Filter" is the device, "Shower Filter Replacement" is not.
@@ -137,6 +154,7 @@ _CONDITIONS = {
     "open box": r"open[\s-]?box(?:ed)?|(?<=\()(?:open|ob)(?=\))",
     "refurbished": r"(?:(?:factory|manufacturer|certified)[\s-]+)?refurb(?:ished)?|renewed|"
     r"re-?conditioned|re-?manufactured",
+    "a-stock": r"a[\s-]?stock|grade[\s-]+a",
     "b-stock": r"b[\s-]?stock|factory seconds?|scratch(?:ed)?\s+(?:and|n|'n'?)\s+dent(?:ed)?|"
     r"blem(?:ished)?|dented box|damaged box|grade[\s-]+[b-d]|as[\s-]is|"
     r"(?:freight|shipping|box|cosmetic(?:ally)?|factory)[\s-]+(?:damaged?|defect(?:s|ive)?)",
@@ -152,7 +170,7 @@ _CONDITION = re.compile(
     + "|".join(f"(?P<c{i}>{p})" for i, p in enumerate(_CONDITIONS.values()))
     + r")\b"
 )
-# A part number or a page address can state the condition: "FOC-HADENYS-OB".
+# A part number or a page address can state the condition: "ACM-MERIDEL-OB".
 _CODE_CONDITION = {
     "ob": "open box", "openbox": "open box", "bstock": "b-stock", "blem": "b-stock",
     "refurb": "refurbished", "refurbished": "refurbished", "renewed": "refurbished",
@@ -355,8 +373,12 @@ _NO_OPTION = _w("default defaulttitle onesize os na none standard new fullsize")
 
 
 def _plus(sign: re.Match[str]) -> str:
-    """A last "+" is "plus", but "SPF 50+" and "PA++" say no more than without it."""
-    return " " if re.search(r"\b(?:spf|pa)\W*\d*$", sign.string[: sign.start()]) else " plus "
+    """A last "+" is "plus", but "SPF 50+", "PA++" and "ages 3+" say no more than without it."""
+    before, after = sign.string[: sign.start()], sign.string[sign.end() :]
+    if re.search(r"\b(?:spf|upf|pa|uv|ages?)\W*\d*$", before):
+        return " "
+    counted = re.match(r"\W*(?:spf|sunscreen|sunblock|years?|yrs?|months?|mos?)\b", after)
+    return " " if counted else " plus "
 
 
 Rules = tuple[tuple[re.Pattern[str], str | Callable[[re.Match[str]], str]], ...]
@@ -385,14 +407,16 @@ _FOLDED = _rules(
     (r"\bw/(?=\s|\w)", " with "),
     (r"(?<=\d),(?=\d{3}(?!\d))", ""),  # "$1,500" is one number
     (r"(?<![^\s(])-\s?(?=\d+\s*(?:\u00b0|deg))", " minus "),  # "-20 degrees"
-    # "Bello+", "Vario W+" and "Sling 4+" name another model; "Oil + Milk" is "and".
+    # "Nello+", "Cario W+" and "Sling 4+" name another model; "Oil + Milk" is "and".
     (r"(?<!spf)(?<=\w)\s?\+(?=\s*(?:$|[,|;()\[\]]|-\s))", _plus),
     (r"\b(?!spf|pa)([a-z]+\d+[a-z\d]*)\+(?![a-z\d])", r"\1 plus "),
+    (r"(?<=\d)\+(?=[\s/])", _plus),  # "16+/15+ Case"
     (r"(?<=[^\W\d_])\+(?!\w)", " plus "),
     (r"\s\+\s", " and "),
 )
 
 
+@lru_cache(maxsize=65536)
 def fold(text: str) -> str:
     """Lower case, accents and marks removed, fractions kept ("½" becomes "1/2").
 
@@ -476,8 +500,16 @@ class NameFacts:
     kinds: tuple[str, ...]  # what each of ``picks`` is: a length, a number, clothes, words
     # Words that the name says more than once: "Pro Glass for iPhone 17 Pro".
     twice: frozenset[tuple[str, int]]
-    # Two to four neighbours of ``words`` written as one ("hd 650" is "hd650").
+    # Two to four neighbours of ``words`` written as one ("kr 650" is "kr650").
     runs: frozenset[str]
+    lead: frozenset[str]  # words of the title before "with"
+    carried: frozenset[str]  # words that the title or an option says only behind "with"
+    kind: frozenset[str]  # words of ``KIND`` where they describe
+    parts: tuple[frozenset[str], ...]  # title parts behind a mark
+
+    @cached_property
+    def bag(self) -> frozenset[str]:
+        return frozenset(self.words)
 
 
 def _plural(word: str) -> str:
@@ -497,7 +529,7 @@ def _said(tokens: list[str], brand: list[str]) -> int:
     """How many tokens at the start spell the brand, in its own word order.
 
     "Focal Clear", "AudioTechnica AT2020" and "The Ordinary": 1, 1 and 2 tokens. "Black
-    Reserve" by "Jack Black" does not start with its brand.
+    Reserve" by "Otto Black" does not start with its brand.
     """
     at = 0
     while True:
@@ -522,10 +554,17 @@ def _said(tokens: list[str], brand: list[str]) -> int:
 
 @lru_cache(maxsize=4096)
 def _brand_spellings(brand: str) -> tuple[list[str], ...]:
-    """The words of a brand, as written and as :func:`_spell` leaves them: of "HiFi Rose" the
+    """The words of a brand, as written and as :func:`_spell` leaves them: of "HiFi Coral" the
     title keeps "rose"."""
     texts = {fold(brand), _spell(fold(brand))}
     return tuple([t for t in _TOKEN.findall(x) if t not in ("the", "and")] for x in texts)
+
+
+@lru_cache(maxsize=65536)
+def _maker(*brands: str) -> frozenset[str]:
+    """The words of the brands, and each brand written as one word."""
+    spelled = [words for brand in brands for words in _brand_spellings(brand)]
+    return frozenset(w for words in spelled for w in (*map(_word, words), "".join(words)))
 
 
 def _strip_brand(tokens: list[str], brands: Iterable[str]) -> list[str]:
@@ -668,12 +707,13 @@ _SPELLED = _rules(
     (_LETTERED + r"[\s-]+([a-z0-9])\b(?!\.\d)", r"\1\2"),
     (r"\bsize[\s-]+([a-z])\b", r"size\1"),
     (r"(?<=\s)-\s*([a-z])(?=\s*$)", r" letter\1 "),  # "Initial Necklace - W"
-    (r"\b([a-z]+\d[a-z\d]*)-([a-z])\b", r"\1\2"),  # "C3L-A"
+    (r"\b([a-z]+\d[a-z\d]*)-([a-z])\b", r"\1\2"),  # "K3L-A"
     (r"\b(\d+)[\s-]*pins?\b", r"\1pin"),
     (r"\bextra[\s-]+extra[\s-]+(large|small)\b", r"xx\1"),
     (r"\bextra[\s-]+(large|small)\b", r"x\1"),
     (r"\bph\b", " "),
-    (r"\b(?:a\.k\.a\.?|aka)\s[^,;(|\x1f]*", " "),  # another name of the same thing
+    # another name of the same thing, up to the next mark
+    (r"\b(?:a\.k\.a\.?|aka)\s(?:(?!\s-\s)[^,;()\[\]|\x1f])*", " "),
     (r"\b(headphone|earphone|iem|coffee|espresso)s?\s+edition\b", r" edition\1 "),
     (r"\bedt\b", " eau de toilette "),
     (r"\bedp\b", " eau de parfum "),
@@ -703,8 +743,16 @@ def _word(word: str) -> str:
     return _plural(word)
 
 
+# Sizes of baby clothes: "Newborn", "0-3 Months", "2T".
+_BABY = re.compile(
+    r"\b(?:newborn|preemie|nb|\d+\s?t|\d+\s*[-/]\s*\d+\s*(?:m|mos?|months?|y|yrs?|years?))\b"
+)
+
+
 def _kind(option: str) -> str:
     """What an option is about: "len" for "2 m", "number" for "34", "garment", or "words"."""
+    if _BABY.search(option):
+        return "garment"
     found = _measure(option)
     if found.sizes:
         return "+".join(sorted({s.dim for s in found.sizes}))
@@ -722,7 +770,7 @@ def _tells(word: str) -> bool:
 def _twice(parts: list[list[str]]) -> frozenset[tuple[str, int]]:
     """The words a name says more than once, and how often.
 
-    A part that only repeats what was said ("Green Leather Case for PB6 | Green Case") is
+    A part that only repeats what was said ("Green Leather Case for QB6 | Green Case") is
     no second mention. The longest part is read first: stores order the parts as they like.
     """
     if len(words := [w for part in parts for w in part]) == len(set(words)):
@@ -756,7 +804,7 @@ def _plug(text: str) -> str:
 
 @lru_cache(maxsize=65536)
 def _code_condition(code: str, named_open: bool) -> frozenset[str]:
-    """The condition in a part number ("FOC-HADENYS-OB") or a page address ("node-open-1").
+    """The condition in a part number ("ACM-MERIDEL-OB") or a page address ("node-open-1").
 
     The last word "open" says nothing when the name itself is of an "open" model.
     """
@@ -781,11 +829,22 @@ def _sku_text(sku: str) -> str:
 
 _FAMILY = {"vol": "size", "oz": "size", "mass": "size"}
 # Words of a shade's description: "Honey Blonde (warm golden blonde)".
-_SHADE = COLOR | _w(
+SHADE = COLOR | _w(
     "warm cool neutral light medium rich undertone undertones shimmer matte satin sheer metallic",
     "pearl mauve taupe cranberry terracotta caramel honey blonde brunette auburn chocolate cocoa",
     "plum wine nude rosy pinky soft bright muted dusty true skin tone tones",
 )
+
+
+def _describing(parts: Sequence[Sequence[str]]) -> frozenset[str]:
+    """The words of ``KIND`` that describe: before the device's own word, or behind a mark."""
+    name = parts[0] if parts else ()
+    device = max((i for i, w in enumerate(name) if w in _DEVICE), default=-1)
+    named = {w for w in name[: device + 1] if w not in _MODELS}
+    return KIND & (named | {w for part in parts[1:] for w in part})
+
+
+_WITH = re.compile(r"\b(?:with|includ\w+|featuring)\b")
 
 
 @lru_cache(maxsize=65536)
@@ -835,7 +894,7 @@ def read(title: str, options: tuple[str, ...], brands: tuple[str, ...]) -> NameF
     # The shade "O" is written "0" as well, "O.5" as "0.5".
     zero = re.sub(r"\bo(?=\.\d)", "0", o.rest)
     chosen_parts = [["0" if w == "o" else _word(w) for w in p] for p in _parts(zero, brands)]
-    # "X-R01 PLUS" of a title that says "X-R01/X-R01PLUS" is its "r01plus".
+    # "Y-T01 PLUS" of a title that says "Y-T01/Y-T01PLUS" is its "t01plus".
     chosen_parts = [list(_join(p, title_words)) for p in chosen_parts]
     chosen = [w for part in chosen_parts for w in part]
     noted = [_word(w) for w in _TOKEN.findall(n.rest)]
@@ -848,8 +907,13 @@ def read(title: str, options: tuple[str, ...], brands: tuple[str, ...]) -> NameF
         or (len(noted) == 1 and w in VARIANT)
     ]
     remarks = frozenset(noted) - STOP
-    head = _TOKEN.findall(re.split(r"\b(?:with|includ\w+|featuring)\b", t.rest)[0])
+    head = _TOKEN.findall(_WITH.split(t.rest)[0])
     words = (*title_words, *chosen)
+    pieces = [_WITH.split(x, maxsplit=1) for text in (t.rest, *picked) for x in _PART.split(text)]
+    first, behind = (
+        {_word(w) for piece in pieces for x in cut(piece) for w in _TOKEN.findall(x)}
+        for cut in (itemgetter(slice(0, 1)), itemgetter(slice(1, None)))
+    )
     return NameFacts(
         words=words,
         sizes=tuple(sizes),
@@ -866,7 +930,7 @@ def read(title: str, options: tuple[str, ...], brands: tuple[str, ...]) -> NameF
             for form in _FORMS
         ),
         plugs=tuple(_plug(m[0]) for m in _PLUG.finditer(whole)),
-        technical=any(c.isdigit() for c in choice) and not remarks & _SHADE,
+        technical=any(c.isdigit() for c in choice) and not remarks & SHADE,
         plain=any(p.strip().lower() in {"standard", "regular", "basic", "none"} for p in options),
         twice=_twice(titled_parts + chosen_parts),
         picks=tuple(
@@ -875,9 +939,11 @@ def read(title: str, options: tuple[str, ...], brands: tuple[str, ...]) -> NameF
         ),
         kinds=tuple(map(_kind, picked)),
         order=tuple(_word(w) for p in _parts(choice, brands) for w in p if w not in STOP),
-        runs=frozenset(
-            "".join(words[i : i + n]) for n in (2, 3, 4) for i in range(len(words) - n + 1)
-        ),
+        runs=_runs(words),
+        lead=frozenset(map(_word, head)),
+        carried=frozenset(behind - first),
+        kind=_describing(titled_parts),
+        parts=tuple(frozenset(part) - STOP for part in titled_parts[1:]),
     )
 
 
@@ -916,11 +982,12 @@ def _initials(short: set[str], long: Sequence[str], missing: set[str]) -> set[st
     out: set[str] = set()
     for word in short:
         n = len(word)
-        if 2 <= n <= 4 and word.isalpha():
+        if 2 <= n <= 4 and word.isalpha() and word not in _GARMENT:
             for i in range(len(long) - n + 1):
                 run = long[i : i + n]
                 if (
                     run[0][0] == word[0]
+                    and _GARMENT.isdisjoint(run)
                     and all(len(w) > 2 and w in missing | STOP for w in run)
                     and "".join(w[0] for w in run) == word
                 ):
@@ -979,8 +1046,9 @@ class _Address:
     """What a page address says: "seville-orange-perfume-oil-30ml", "salt-shaker-womens-polo"."""
 
     sizes: tuple[Size, ...] = ()
-    telling: frozenset[str] = frozenset()
+    words: frozenset[str] = frozenset()
     codes: frozenset[str] = frozenset()
+    models: frozenset[str] = frozenset()  # ``codes``, and neighbours as one: "srx-750" is "srx750"
     text: str = ""
 
 
@@ -995,40 +1063,92 @@ def _address(address: str) -> _Address:
         return _Address(text=words)
     # "8-5-oz" is 8.5 oz
     words = re.sub(r"(?<!\d)(\d)-(\d{1,2})(?=-?(?:oz|fl|ml|mm|ft|in|inch|m)\b)", r"\1.\2", words)
-    words = re.sub(r"(?<=\d)tm\b", "", words)  # "sfb-500-4tm" is "SFB-500.4(TM)"
+    words = re.sub(r"(?<=[a-z\d])(?:tm)+\b|(?<=-)tm(?=\d)", "", words)  # "sock-readytm": (TM)
     found = _measure(_spell(fold(words.replace("-", " "))))
-    said = {_word(w) for w in _TOKEN.findall(found.rest)}
+    said = [_word(w) for w in _TOKEN.findall(found.rest)]
     codes = frozenset(w for w in said if _mixed(w) and not _NO_CODE.fullmatch(w))
-    return _Address(tuple(found.sizes), frozenset(said & (VARIANT | COLOR)), codes, words)
+    models = codes | _models(_runs(said))
+    return _Address(tuple(found.sizes), frozenset(said), codes, models, words)
 
 
 # Whom a thing is made for: the men's and the women's polo of one print, at one price.
 _WEARER = _w("men women")
 
 
-def _addresses(a: Listing, b: Listing, fa: NameFacts, fb: NameFacts) -> tuple[Check | None, str]:
+def _runs(words: Sequence[str]) -> frozenset[str]:
+    """Two to four neighbours written as one word."""
+    return frozenset(
+        "".join(words[i : i + n]) for n in (2, 3, 4) for i in range(len(words) - n + 1)
+    )
+
+
+_MODEL = re.compile(r"[a-z]{1,8}\d{2,}[a-z]{0,3}")
+
+
+def _models(words: Iterable[str]) -> frozenset[str]:
+    """Those that look like a model: letters first, two digits or more ("srx750")."""
+    return frozenset(w for w in words if _MODEL.fullmatch(w) and not _NO_CODE.fullmatch(w))
+
+
+def _frame(code: str) -> str:
+    return re.sub(r"\d", "0", code)
+
+
+def _addresses(
+    a: Listing, b: Listing, fa: NameFacts, fb: NameFacts, evidence: Evidence
+) -> tuple[Check | None, str]:
     """What only the page addresses say, where both names are silent: a conflict, or a doubt.
 
-    A page keeps the address it was born with, so most of what only an address says (a
-    colour, "bundle", "8-5-oz") describes the same thing. It counts when the prices differ
-    too, which is for the caller to see.
+    A page keeps the address it was born with, so most of what only one address says (a
+    colour, "bundle", "8-5-oz", the model or the year before) describes the same thing. It
+    counts when the prices differ too, which is for the caller to see. Two addresses that each
+    say another word ("mounting-base-round", "mounting-base-diamond") are two pages for two
+    things.
     """
     xa, xb = _address(a.address), _address(b.address)
-    if not (xa.sizes or xb.sizes or xa.telling or xb.telling or (xa.codes and xb.codes)):
+    if xa == xb:
         return None, ""
-    named = {w for f in (fa, fb) for w in (*f.words, *f.runs, *f.note)}
+    named = _maker(a.brand, b.brand).union(
+        *(x for f in (fa, fb) for x in (f.words, f.runs, f.note))
+    )
+    before: set[str] = set()  # "srx-750dj" on the page of the "SRX-550DJ"
+    for x, facts in ((xa, fa), (xb, fb)):
+        codes = {w for w in facts.words if _mixed(w) and not _NO_CODE.fullmatch(w)}
+        frames = {_frame(w) for w in codes | _models(facts.runs)}
+        before |= {w for w in x.models - named if _frame(w) in frames}
 
-    def hidden(said: frozenset[str], other: _Address) -> set[str]:
+    def hidden(said: Iterable[str], other: _Address) -> set[str]:
         spelled = "".join(_TOKEN.findall(other.text))
-        return {w for w in said - named if w not in spelled}
+        return {w for w in said if w not in named | other.words and w not in spelled}
 
+    # Next to "h101" the address "p-4711" is a number of the store, and says nothing: neither
+    # has a word of the names, or one of the other address.
+    about = any(len(w) > 1 for w in xa.words & xb.words) or not any(
+        x.words.isdisjoint(named - STOP) for x in (xa, xb)
+    )
     code_a, code_b = hidden(xa.codes - xb.codes, xb), hidden(xb.codes - xa.codes, xa)
-    if code_a and code_b:  # one name, and the pages "4-port-hub-mc3g" and "4-port-hub-mac3"
+    if about and code_a and code_b:  # one name, the pages "6-port-hub-qd3g", "6-port-hub-qad3"
         both = f"{_show(code_a)} / {_show(code_b)}"
         return Check(CONFLICT, f"the page addresses state other models: {both}"), ""
-    words = hidden(xa.telling, xb) | hidden(xb.telling, xa)
-    if words & _WEARER:
+    end_a, end_b = (re.fullmatch(r"(.+)-([a-z]{1,2})", x.text) for x in (xa, xb))
+    if about and end_a and end_b and end_a[1] == end_b[1]:  # "wireless-mouse-pw", "…-mouse-bb"
+        both = f"{_show([end_a[2]])} / {_show([end_b[2]])}"
+        return Check(CONFLICT, f"the page addresses end in other letters: {both}"), ""
+    own_a, own_b = hidden(xa.words, xb), hidden(xb.words, xa)
+    words = (own_a | own_b) & (VARIANT | COLOR) | before
+    if words & _WEARER and evidence == "name":
         return Check(CONFLICT, f"in one page address only: {_show(words)}"), ""
+    # What a name may leave out, an address may add, and it may spell the name its own way.
+    spelled = "".join(_words_of(replace(a, address="")) + _words_of(replace(b, address="")))
+    small = STOP | SOFT | DESCRIBES | GENERIC | KIND | _LOOSE | {"new"}
+    said_a, said_b = (
+        {w for w in own if len(w) > 2 and w not in small and w not in spelled
+         and not any(_typo(w, n) for n in named)}
+        for own in (own_a, own_b)
+    )  # fmt: skip
+    if about and said_a and said_b:
+        both = f"{_show(said_a)} / {_show(said_b)}"
+        return Check(CONFLICT, f"each page address says something else: {both}"), ""
     if not fa.sizes and not fb.sizes and xa.sizes and xb.sizes:
         if not any(same_size(s, t) for s in xa.sizes for t in xb.sizes):
             both = f"{xa.sizes[0].text} / {xb.sizes[0].text}"
@@ -1038,7 +1158,7 @@ def _addresses(a: Listing, b: Listing, fa: NameFacts, fb: NameFacts) -> tuple[Ch
     return None, f"in one page address only: {_show(words)}" if words else ""
 
 
-_AND = re.compile(r"\w\s+\+\s+\w")
+_AND = re.compile(r"([^\W_]+)\s+\+\s+(?=([^\W_]+))")
 _JOINS = re.compile(r"[+&/|,]|\s-\s|\band\b|\bw(?:ith)?\b", re.IGNORECASE)
 
 
@@ -1049,13 +1169,19 @@ def _added(a: Listing, b: Listing) -> Check | None:
         for x in (a, b)
     ]
     for x, y in (texts, reversed(texts)):
-        if _AND.search(x) and not _JOINS.search(y):
+        pairs = [(re.escape(m[1]), re.escape(m[2])) for m in _AND.finditer(x)]
+        beside = any(
+            re.search(rf"\b{one}\s+{two}\b", y, re.IGNORECASE)
+            and not re.search(rf"\b{one}\s+\+\s+{two}\b", y, re.IGNORECASE)
+            for one, two in pairs
+        )
+        if beside or (pairs and not _JOINS.search(y)):
             return Check(CONFLICT, 'only one name has a "+"')
     return None
 
 
-# What a part number may state while the names are silent: "HE-R10D Wireless", "Mojo 2 (4.4mm)",
-# "LCD5-XLR", "CFA-AXN-II". The generation is asked by its number, however it is written.
+# What a part number may state while the names are silent: "AX-R20D Wireless", "Bongo 2 (4.4mm)",
+# "KRD5-XLR", "QFA-AXN-II". The generation is asked by its number, however it is written.
 _CODE_TELLS = (
     re.compile(r"wireless|bluetooth"),
     re.compile(r"(?<![\d.])(?:2\.5|3\.5|4\.4|6\.3)(?=5?\s?mm|[^\w.]|$)"),
@@ -1115,7 +1241,7 @@ def _finish(mine: Listing, other: Listing, names: str) -> set[str]:
     """The colour, or the last words, of a part number that nothing else explains.
 
     "AXON-PRO-SILVER" and "AXON-PRO" may be two finishes of one name, and so may
-    "Axon4-MKII-JadeGlow" and "AXON-4-MKII". Codes that end in a number ("-RSTC-60418") are
+    "Axon4-MKII-MintGlow" and "AXON-4-MKII". Codes that end in a number ("-QSTC-50327") are
     every store's own, and what two letters mean ("-SB") only its shelf tells
     (:func:`color_letters`).
     """
@@ -1219,19 +1345,47 @@ def _part_numbers(a: Listing, b: Listing, named: set[str]) -> Check | None:
     return Check(CONFLICT, f"only the part numbers say {_show(said)}") if said else None
 
 
+def _codes_apart(a: Listing, b: Listing, only: set[str]) -> Check | None:
+    """Two part numbers that name two products, whatever the barcode says.
+
+    Each one names its own colour ("AXON-NVY-PNK", "AXON-NVY-RED"), or one is the other and a
+    word that only its own name has too ("LUM-CAN", "LUM-CAN-KT88"), or the maker numbers both.
+    """
+    if not a.sku or not b.sku or fold(a.sku) == fold(b.sku):
+        return None
+    names = " ".join(_name_text(replace(x, address="")) for x in (a, b))
+    said_a, said_b = _finish(a, b, names), _finish(b, a, names)
+    if said_a and said_b:
+        both = f"{_show(said_a)} / {_show(said_b)}"
+        return Check(CONFLICT, f"the part numbers say other things: {both}")
+    short, long = sorted((_sku_words(x.sku) for x in (a, b)), key=len)
+    added = (
+        {_word(w) for w in long[len(short) :]} if short and long[: len(short)] == short else {""}
+    )
+    if added <= only and long != short:
+        return Check(CONFLICT, f"one part number and its name add {_show(added)}")
+    if _one_form(a.sku, b.sku):
+        both = f"{_show([a.sku])} / {_show([b.sku])}"
+        return Check(CONFLICT, f"two part numbers of one maker: {both}")
+    return None
+
+
 def _marked(a: Listing, b: Listing) -> str:
-    """One part number is the other one and a word for the condition: "Anser", "Anser-OPEN"."""
+    """One part number is the other one and a word for the condition: "Lander", "Lander-OPEN"."""
     short, long = sorted((_sku_words(x.sku) for x in (a, b)), key=len)
     rest = long[len(short) :] if short and long[: len(short)] == short else []
     return "".join(rest) if "".join(rest) in _CODE_CONDITION.keys() | {"open"} else ""
 
 
+@lru_cache(maxsize=65536)
+def _coded_state(title: str, sku: str, address: str) -> frozenset[str]:
+    named_open = bool(re.search(r"\bopen\b", title, re.IGNORECASE))
+    return _code_condition(sku, named_open) | _code_condition(address, named_open)
+
+
 def _state(x: Listing, facts: NameFacts) -> frozenset[str]:
     """New, or the condition: as the name states it, else the part number or the address."""
-    if facts.condition:
-        return facts.condition
-    named_open = bool(re.search(r"\bopen\b", x.title, re.IGNORECASE))
-    return _code_condition(x.sku, named_open) | _code_condition(x.address, named_open)
+    return facts.condition or _coded_state(x.title, x.sku, x.address)
 
 
 _BRAND_NOISE = _w(
@@ -1240,9 +1394,24 @@ _BRAND_NOISE = _w(
 )
 
 
+# Words of a trade, in the names of many makers: one of them does not make two brands one.
+_TRADE = _w(
+    "audio acoustic acoustics sound hifi electronics electric headphones cables systems",
+    "coffee tea espresso roasters roasting kitchen home living goods products supply design",
+    "designs research science apothecary botanicals essentials natural naturals organic parfum",
+    "parfums fragrance fragrances makeup candle gear outdoor outdoors sports fitness pet pets toys",
+)
+
+
 @lru_cache(maxsize=65536)
 def _brand_words(text: str) -> tuple[str, ...]:
     return tuple(t for t in _TOKEN.findall(fold(text)) if t not in _BRAND_NOISE)
+
+
+@lru_cache(maxsize=65536)
+def _brand_rest(brand: str) -> frozenset[str]:
+    """The words of a brand that are no word of its trade: "maple" of "Maple Toys"."""
+    return frozenset(_word(w) for w in _brand_words(brand) if w not in _TRADE)
 
 
 def _other_brand(a: Listing, b: Listing) -> bool:
@@ -1251,7 +1420,9 @@ def _other_brand(a: Listing, b: Listing) -> bool:
         return False
     wa, wb = _brand_words(a.brand), _brand_words(b.brand)
     ja, jb = "".join(wa), "".join(wb)
-    if not ja or not jb or set(wa) & set(wb) or ja.startswith(jb) or jb.startswith(ja):
+    if not ja or not jb or ja.startswith(jb) or jb.startswith(ja):
+        return False
+    if (set(wa) & set(wb)) - _TRADE or set(wa) <= _TRADE or set(wb) <= _TRADE:
         return False
     return ja not in "".join(_brand_words(b.title)) and jb not in "".join(_brand_words(a.title))
 
@@ -1261,7 +1432,7 @@ class Check:
     verdict: Verdict
     reason: str
     sized: bool = False  # both names state a size or a count, and the same one
-    doubt: str = ""  # what only one page address says: it counts when the prices differ
+    doubt: str = ""  # what only one name or page address says: it counts when the prices differ
     # The words of one name that alone speak against the pair, where a price and the shelves
     # of the stores can answer them: "flagship", "2024".
     only: frozenset[str] = frozenset()
@@ -1269,6 +1440,21 @@ class Check:
     @property
     def ok(self) -> bool:
         return self.verdict == SAME
+
+
+def own_note(x: Listing, y: Listing) -> str:
+    """What only one option says in brackets, when that is no phrase on a shade, or "".
+
+    "Translucent (Luminous)" may be another powder than "Translucent"; "Fizz (a warm, champagne
+    glow)" is "Fizz".
+    """
+    mine, other = (read(o.title, o.options, (x.brand, y.brand)) for o in (x, y))
+    extra = mine.note - other.note - set(other.words) - {"new"}
+    return "" if len(extra) > 2 and extra & SHADE else _show(extra)
+
+
+def has_note(x: Listing) -> bool:
+    return bool(read(x.title, x.options, (x.brand, x.brand)).note)
 
 
 def _show(words: Iterable[str]) -> str:
@@ -1382,7 +1568,7 @@ def _moved(a: NameFacts, b: NameFacts) -> Check | None:
         found = Check(CONFLICT, f"options in another order: {_show(crossed[0])}")
     if found:
         return found
-    # "Black/Silver" and "Silver/Black", "12 x 24" and "24 x 12"; "145 Entice" is "Entice 145".
+    # "Black/Silver" and "Silver/Black", "12 x 24" and "24 x 12"; "145 Enchant" is "Enchant 145".
     swapped = [x for x, y in zip(a.order, b.order, strict=True) if x != y]
     if len([w for w in swapped if w.isdigit()]) > 1 or set(swapped) <= COLOR:
         return Check(CONFLICT, f"options in another order: {_show(swapped)}")
@@ -1392,19 +1578,36 @@ def _moved(a: NameFacts, b: NameFacts) -> Check | None:
 def _written_out(x: NameFacts, y: NameFacts) -> set[str]:
     """Options of one name that the other title writes out, and more than its own title does.
 
-    "Foot Kit [Kit with Spacers]" and "Foot Kit (Kit with Spacers)".
+    "Axle Kit [Kit with Spacers]" and "Axle Kit (Kit with Spacers)".
     """
     return {w for p in x.picks if y.title.issuperset(p) and not x.title.issuperset(p) for w in p}
 
 
 def _choices(
-    a: NameFacts, b: NameFacts, only_a: set[str], only_b: set[str], evidence: Evidence
+    a: NameFacts,
+    b: NameFacts,
+    only_a: frozenset[str],
+    only_b: frozenset[str],
+    evidence: Evidence,
 ) -> Check | None:
     """Options that pick differently: "Red" / "Rose", or "MC01" / "MC01SE" of one list."""
-    differ = Check(CONFLICT, f"options differ: {_show(a.chosen)} / {_show(b.chosen)}")
-    own_a, own_b = only_a & a.chosen, only_b & b.chosen
-    if own_a and own_b:
-        return differ
+
+    def differ() -> Check:
+        return Check(CONFLICT, f"options differ: {_show(a.chosen)} / {_show(b.chosen)}")
+
+    if only_a & a.chosen and only_b & b.chosen:
+        return differ()
+    if len(a.picks) == len(b.picks) > 1:
+        # "Contour / Contour" and "Contour / Highlighter": one of two options is another one.
+        left, right = Counter(a.picks) - Counter(b.picks), Counter(b.picks) - Counter(a.picks)
+        if left.total() == right.total() == 1:
+            one, other = next(iter(left)), next(iter(right))
+            kinds = {a.kinds[a.picks.index(one)], b.kinds[b.picks.index(other)]}
+            if one and other and kinds == {"words"} and set(one).isdisjoint(other):
+                return differ()
+        # "Chalk/Black / Chalk" and "Chalk / Black/Chalk"
+        if a.order == b.order and a.picks != b.picks:
+            return Check(CONFLICT, "options pair the same words differently")
     # "Tracer (Black)" and "Tracer (Silver)", whatever colours the other options have.
     if (a.note - b.note) & COLOR and (b.note - a.note) & COLOR:
         return Check(CONFLICT, f"option notes differ: {_show(a.note)} / {_show(b.note)}")
@@ -1433,15 +1636,15 @@ def _choices(
         return None
     if a.chosen and b.chosen:
         both = a.chosen - b.chosen and b.chosen - a.chosen
-        telling = any(w in VARIANT or any(c.isdigit() for c in w) for w in pick_a | pick_b)
-        return differ if both or telling or evidence == "name" else None
+        telling = (pick_a | pick_b) - SOFT - DESCRIBES - GENERIC
+        return differ() if both or telling or evidence == "name" else None
     if evidence == "name" or a.plain or b.plain:
         return Check(CONFLICT, f"only one name states the option: {_show(pick_a | pick_b)}")
     return None
 
 
 def _led(x: NameFacts) -> set[str]:
-    """Words at the start of an option that the title repeats: "Concealer Atelier [Atelier 1]"."""
+    """Words at the start of an option that the title repeats: "Concealer Studio [Studio 1]"."""
     out: set[str] = set()
     for pick in x.picks:
         for word in pick:
@@ -1455,7 +1658,7 @@ def _titles(
     a: NameFacts, b: NameFacts, evidence: Evidence, printed: frozenset[str]
 ) -> Check | None:
     """What the titles say on their own, where the options of both cannot explain it."""
-    both = (set(a.words) & set(b.words)) - printed
+    both = (a.bag & b.bag) - printed
     again = [{w for w, _ in x.twice - y.twice if w in both} for x, y in ((a, b), (b, a))]
     for w in sorted(again[0] | again[1]):
         more = a if w in dict(a.twice) else b
@@ -1465,11 +1668,13 @@ def _titles(
     if evidence == "name" and again[0] - again[1] and again[1] - again[0]:
         shown = f"{_show(again[0])} / {_show(again[1])}"
         return Check(CONFLICT, f"each name says another word twice: {shown}")
-    if evidence == "name" and a.chosen and a.chosen == b.chosen:
+    if a.chosen and a.chosen == b.chosen:
         # Both pick "Ground for Espresso": the title "Two Bags, Espresso" still says more.
+        small = STOP | DESCRIBES | (SOFT if evidence == "identifier" else frozenset())
         for x, y in ((a, b), (b, a)):
-            repeated = _led(x)
-            if extra := (x.title - y.title) & x.chosen - repeated - STOP - DESCRIBES:
+            extra = (x.title - y.title) & x.chosen - _led(x) - small
+            open_numbers = {w for w in extra if _OPEN_NUMBER.fullmatch(w)}
+            if extra - (open_numbers if evidence == "identifier" else set()):
                 return Check(CONFLICT, f"in one title only: {_show(extra)}")
     return None
 
@@ -1534,6 +1739,72 @@ def _unknown(words: set[str], own: NameFacts, other: NameFacts, spare: bool) -> 
     }
 
 
+@lru_cache(maxsize=65536)
+def _title_words(title: str) -> frozenset[str]:
+    return frozenset(_word(w) for w in _TOKEN.findall(fold(title)))
+
+
+@lru_cache(maxsize=65536)
+def _neighbours(title: str, options: tuple[str, ...]) -> tuple[tuple[str, str], ...]:
+    """The words on both sides of an "and" or "/", each way round."""
+    pairs = re.findall(r"([^\W_]+) +(?:and|/) +(?=([^\W_]+))", fold(" | ".join([title, *options])))
+    both = [(_word(one), _word(other)) for one, other in pairs]
+    return tuple(p for one, other in both for p in ((one, other), (other, one)))
+
+
+def _names_more(a: Listing, b: Listing, fa: NameFacts, fb: NameFacts) -> Check | None:
+    """Words that describe elsewhere, and here name another product, whatever the code.
+
+    "Sticks & Rings" next to "Rings", "The Duo - Weightless" next to "The Duo", a "Magnetic
+    Rower" next to a "Water Rower", and "Maple Checkers" by "Maple Toys" next to "Cherry
+    Checkers", where the brand has taken a word of the name.
+    """
+    brands = (a.brand, b.brand)
+    own = [set(x.words) - set(y.words) - STOP for x, y in ((fa, fb), (fb, fa))]
+    for i, (x, fy) in enumerate(((a, fb), (b, fa))):
+        for w, beside in _neighbours(x.title, x.options):
+            if w in own[i] and w in _KINDS and beside in fy.words:
+                return Check(CONFLICT, f"only one name adds {_show([w])}")
+        for part in (fa, fb)[i].parts:
+            if part and part <= _FEELS and part <= own[i]:
+                return Check(CONFLICT, f"only one name states the option: {_show(part)}")
+    if own[0] and own[1] and (own[0] | own[1]) & TYPE:
+        return Check(CONFLICT, f"names differ: {_show(own[0])} / {_show(own[1])}")
+    said = [_title_words(x.title) for x in (a, b)]
+    for i, facts in enumerate((fa, fb)):
+        rest = _brand_rest(brands[i])
+        if not own[1 - i] or said[i] >= rest:
+            continue
+        if cut := (said[i] & rest) - said[1 - i] - set(facts.words) - facts.runs - STOP:
+            return Check(CONFLICT, f"names differ: {_show(cut)} / {_show(own[1 - i])}")
+    return None
+
+
+# What one name adds to the other one with "and" or "/": a product, a part or a colour.
+_KINDS = TYPE | ACCESSORY | COLOR
+# What a store may add to a name under the maker's own part number, besides a year.
+_REVISED = _BUILT | _w("revision professional anc inline mic wood")
+
+
+def _describes_only(words: set[str], a: NameFacts, b: NameFacts) -> bool:
+    """Whether words of one name may all describe: a year, "Revision", how it is built.
+
+    Where both names state an option, its words are a choice; only a colour may be told more
+    closely ("Moonlight Beige" next to "Beige").
+    """
+    if words & (a.carried | b.carried) & (_DEVICE | TYPE | ACCESSORY):
+        return False  # "with Headphone Amplifier"
+    for x, y in ((a, b), (b, a)):
+        others = {w for p in y.picks for w in p}
+        for pick in x.picks if y.chosen or y.plain else ():
+            if (more := set(pick) & words) and not (
+                len(more) == 1 and set(pick) - more <= others and others & set(pick) & COLOR
+            ):
+                return False
+            words = words - more
+    return all(w in _REVISED or _OPEN_NUMBER.fullmatch(w) for w in words)
+
+
 def _numbers(words: Iterable[str]) -> set[str]:
     return {w for w in words if any(c.isdigit() for c in w)}
 
@@ -1542,7 +1813,7 @@ def _numbers(words: Iterable[str]) -> set[str]:
 def _printed_code(title: str, sku: str) -> frozenset[str]:
     """The words of a title that only spell out its own part number.
 
-    "EPZ-X1-SK Ear Pads for the X1" says no more than "Ear Pads for the X1" next to a listing
+    "QPZ-X1-SK Ear Pads for the X1" says no more than "Ear Pads for the X1" next to a listing
     with the same part number. A word that means something by itself ("black") is no code.
     """
     parts = re.findall(r"[^\W_]+", sku)
@@ -1553,8 +1824,102 @@ def _printed_code(title: str, sku: str) -> frozenset[str]:
     return frozenset(words - VARIANT - COLOR - TYPE - ACCESSORY)
 
 
+# The marks of ``_PART`` in a title as it stands.
+_MARK = re.compile(r"([|()\[\]]|\s[-\u2013\u2014]\s)")
+
+
+@lru_cache(maxsize=65536)
+def _thoughts(title: str) -> tuple[tuple[int, tuple[str, ...]], ...]:
+    """The parts of a title: where each one begins, and its words."""
+    out: list[tuple[int, tuple[str, ...]]] = []
+    at = 0
+    for i, piece in enumerate(_MARK.split(title)):
+        if i % 2 == 0 and (words := tuple(_TOKEN.findall(fold(piece)))):
+            out.append((at, words))
+        at += len(piece)
+    return tuple(out)
+
+
+def _content(text: str) -> list[str]:
+    """The words of a text in their order, then its sizes, counts and strengths."""
+    m = _measure(_spell(fold(text)))
+    return [
+        *(_word(w) for w in _TOKEN.findall(m.rest)),
+        *(f"{s.dim} {s.value:.5g}" for s in m.sizes),
+        *(f"{n} pack" for n in sorted(m.packs)),
+        *(f"{kind} {value:g}" for kind, value in sorted(m.strengths)),
+    ]
+
+
+def _tail(title: str, at: int) -> str:
+    """The end of a title, without a badge ("(New)") or the end of a bracket that is cut open."""
+    tail = re.sub(r"[(\[]\s*new\s*!*\s*[)\]]\s*$", "", title[at:], flags=re.IGNORECASE).strip()
+    while tail.endswith((")", "]")) and len(re.findall(r"[)\]]", tail)) > len(
+        re.findall(r"[(\[]", tail)
+    ):
+        tail = tail[:-1].rstrip()
+    return tail
+
+
+def _cut(x: Listing, at: int, options: tuple[str, ...] = ()) -> Listing:
+    """The listing with the end of its title as options."""
+    found = re.split(r"\s[-/\u2013\u2014]\s", _tail(x.title, at))
+    title = re.sub(r"[\s|(\[\u2013\u2014-]+$", "", x.title[:at])
+    split = tuple(o.strip() for o in found if o.strip())
+    return replace(x, title=title, options=(*(options or split), *x.options))
+
+
+def _lifted(a: Listing, b: Listing) -> tuple[Listing, Listing] | None:
+    """Both listings, with a choice that stands at the end of a title among the options.
+
+    "Axon Pad - King" next to "Axon Pad [California King]", or "Axon 20/40 A - 20 A" next to
+    "Axon 20/40 A - 40 A": two titles that begin alike, and what follows is what is picked.
+    """
+    brands = (a.brand, b.brand)
+    parts = [_thoughts(x.title) for x in (a, b)]
+    words = [[tuple(_strip_brand(list(ws), brands)) if not i else ws
+              for i, (_, ws) in enumerate(p)] for p in parts]  # fmt: skip
+    alike = 0
+    while alike < min(map(len, words)) and words[0][alike] == words[1][alike]:
+        alike += 1
+    ends = [p[alike][0] if alike < len(p) else -1 for p in parts]
+    # "Fluted Pail - Matte White Fluted" and "Pail - Matte White Fluted": one choice at the end.
+    if not alike and all(len(ws) > 1 for ws in words) and words[0][1:] == words[1][1:]:
+        return _cut(a, parts[0][1][0]), _cut(b, parts[1][1][0])
+    if alike and min(ends) >= 0:
+        # Words that the names say already, or a colour: a choice. Others may describe.
+        said = {*_content(a.title[: ends[0]]), *_maker(*brands), *COLOR, *STOP}
+        tail_a, tail_b = (_content(x.title[at:]) for x, at in zip((a, b), ends, strict=True))
+        apart = Counter(tail_a) - Counter(tail_b) | Counter(tail_b) - Counter(tail_a)
+        if tail_a != tail_b and said | set(tail_a) & set(tail_b) >= apart.keys():
+            return _cut(a, ends[0]), _cut(b, ends[1])
+    for x, y, at_x, at_y, theirs in (
+        (a, b, ends[0], ends[1], parts[1]),
+        (b, a, ends[1], ends[0], parts[0]),
+    ):
+        if not x.options or y.options:
+            continue
+        # The same choice, and more in one title: "Tavi Espresso [Espresso]", "Tavi - Espresso".
+        chosen = _content(" / ".join(x.options))
+        ends_so = [at for at, _ in theirs[1:] if chosen and _content(_tail(y.title, at)) == chosen]
+        cut = _cut(y, ends_so[0], x.options) if ends_so else None
+        if alike and at_x < 0 <= at_y and at_y not in ends_so:
+            cut = _cut(y, at_y)
+        if cut:
+            return (x, cut) if x is a else (cut, x)
+    return None
+
+
 def check(a: Listing, b: Listing, evidence: Evidence = "identifier") -> Check:
     """Whether the names of two listings state the same product."""
+    said = _check(a, b, evidence)
+    if (said.ok or said.only) and (lifted := _lifted(a, b)):
+        again = _check(*lifted, evidence)
+        return said if again.ok else again
+    return said
+
+
+def _check(a: Listing, b: Listing, evidence: Evidence) -> Check:
     brands = (a.brand, b.brand)
     if _other_brand(a, b):
         return Check(CONFLICT, f"brands differ: {a.brand} / {b.brand}")
@@ -1565,11 +1930,20 @@ def check(a: Listing, b: Listing, evidence: Evidence = "identifier") -> Check:
     if not fa.words or not fb.words:
         return Check(CONFLICT, "a listing without a name")
     state_a, state_b = _state(a, fa), _state(b, fb)
-    if state_a != state_b and (evidence == "name" or not state_a & state_b):
+    # "Open Box [A-Stock]" and "Open Box [B-Stock]" are two; a second word may be left out.
+    nested = bool(state_a and state_b) and (state_a <= state_b or state_b <= state_a)
+    if state_a != state_b and (evidence == "name" or not nested):
         shown = " / ".join(", ".join(sorted(c)) or "new" for c in (state_a, state_b))
         return Check(CONFLICT, f"conditions differ: {shown}")
     if not state_a | state_b and (mark := _marked(a, b)):
         return Check(CONFLICT, f"conditions differ: one part number adds {_show([mark])}")
+    # "Headphones [With Amplifier]" and "Headphone Amplifier"
+    goes_with = (fa.carried & fb.lead | fb.carried & fa.lead) - STOP - _maker(*brands)
+    if evidence == "identifier":
+        goes_with &= TYPE | ACCESSORY | _DEVICE
+    if goes_with:
+        shown = _show(goes_with)
+        return Check(CONFLICT, f"one name comes with what the other one is: {shown}")
     if forms := _forms(fa, fb) or _fits(fa, fb, evidence):
         return forms
     sizes = _sizes(fa, fb)
@@ -1579,31 +1953,36 @@ def check(a: Listing, b: Listing, evidence: Evidence = "identifier") -> Check:
     if strengths:
         return strengths
     wa, wb = _joined(fa, fb)
+    all_a = fa.bag if wa is fa.words else frozenset(wa)
+    all_b = fb.bag if wb is fb.words else frozenset(wb)
     if plugs := _plugs(fa, fb, evidence):
         return plugs
     # A part number that both stores publish is no extra information where one title prints it.
     printed: frozenset[str] = frozenset()
     if a.sku and b.sku and _sku_text(a.sku) == _sku_text(b.sku):
         printed = _printed_code(a.title, a.sku) ^ _printed_code(b.title, b.sku)
-    choices = _choices(fa, fb, set(wa) - set(wb), set(wb) - set(wa), evidence)
+    choices = _choices(fa, fb, all_a - all_b, all_b - all_a, evidence)
     if choices := choices or _titles(fa, fb, evidence, printed):
         return choices
-    only_a = set(wa) - set(wb) - STOP
-    only_b = set(wb) - set(wa) - STOP
+    only_a = set(all_a - all_b - STOP)
+    only_b = set(all_b - all_a - STOP)
     short = _initials(only_a, wb, only_b) | _initials(only_b, wa, only_a)
     only_a, only_b = only_a - short, only_b - short
-    if printed:  # "U12t" in place of "U13t" is no printed part number, but another model
+    if printed:  # "W12t" in place of "W13t" is no printed part number, but another model
         only_a, only_b = (
             x if _numbers(y) else x - printed for x, y in ((only_a, only_b), (only_b, only_a))
         )
     both_spf = all(any(k == "spf" for k, _ in f.strengths) for f in (fa, fb))
     if both_spf:  # "SPF 50" says sunscreen already
         only_a, only_b = only_a - {"sunscreen"}, only_b - {"sunscreen"}
+    respelled = ""
+    added = only_a | only_b
     if evidence == "identifier":
         for x in sorted(only_a):
             y = next((y for y in sorted(only_b) if _typo(x, y)), None)
             if y:
                 only_a, only_b = only_a - {x}, only_b - {y}
+                respelled = f"{_show([x])} is spelled {_show([y])}"
 
     numbers_a, numbers_b = _numbers(only_a), _numbers(only_b)
     # "V3" / "3", "Mark II" / "2"
@@ -1617,7 +1996,7 @@ def check(a: Listing, b: Listing, evidence: Evidence = "identifier") -> Check:
     if one and evidence == "name":
         return Check(CONFLICT, f"a number or model code in one name only: {_show(one)}")
     # A store may leave a model code out of the title; an option or a second code tells.
-    coded = any(_is_code(w) for w in set(wa) & set(wb))
+    coded = any(_is_code(w) for w in all_a & all_b)
     if plain := {w for w in one if coded or not _is_code(w) or w not in fa.title | fb.title}:
         differ = Check(
             CONFLICT, f"a number in one name only: {_show(plain)}", only=frozenset(plain)
@@ -1627,27 +2006,27 @@ def check(a: Listing, b: Listing, evidence: Evidence = "identifier") -> Check:
     else:
         differ = None
     only_a, only_b = only_a - numbers_a, only_b - numbers_b
-    # "Zen Signature MZ99" and "Zen Signature Balanced": each one says what the other does not.
+    # "Lum Signature KT88" and "Lum Signature Balanced": each one says what the other does not.
     if one and (own := (only_b - _generic(fb) if numbers_a else only_a - _generic(fa)) - _LOOSE):
         return Check(CONFLICT, f"names differ: {_show(one)} / {_show(own)}")
 
     variants = {w for w in only_a | only_b if w in VARIANT or w.startswith("sans")}
     if variants:
         return Check(CONFLICT, f"in one name only: {_show(variants)}")
-    colors_a, colors_b = set(wa) & COLOR, set(wb) & COLOR
+    colors_a, colors_b = all_a & COLOR, all_b & COLOR
     if colors_a and colors_b and colors_a != colors_b:
         return Check(CONFLICT, f"colours differ: {_show(colors_a)} / {_show(colors_b)}")
     extras = (only_a & fa.head | only_b & fb.head) & ACCESSORY
     if extras:
         return Check(CONFLICT, f"in one name only: {_show(extras)}")
-    types_a, types_b = set(wa) & TYPE & fa.head, set(wb) & TYPE & fb.head
+    types_a, types_b = all_a & TYPE & fa.head, all_b & TYPE & fb.head
     if both_spf:
         types_a, types_b = types_a - {"sunscreen"}, types_b - {"sunscreen"}
     if types_a and types_b and types_a != types_b:
         left, right = _show(types_a - types_b) or "-", _show(types_b - types_a) or "-"
         return Check(CONFLICT, f"product types differ: {left} / {right}")
     ground = {"espresso", "coffee"}
-    if "grinder" in set(wa) & set(wb) and only_a & ground and only_b & ground:
+    if "grinder" in all_a & all_b and only_a & ground and only_b & ground:
         return Check(CONFLICT, f"names differ: {_show(only_a)} / {_show(only_b)}")
     only_a, only_b = only_a - _generic(fa), only_b - _generic(fb)
     if evidence == "identifier":
@@ -1665,32 +2044,40 @@ def check(a: Listing, b: Listing, evidence: Evidence = "identifier") -> Check:
         return Check(CONFLICT, f"names differ: {_show(only_a)} / {_show(only_b)}")
     if evidence == "name" and (only_a or only_b):
         differ = Check(CONFLICT, f"in one name only: {_show(only_a | only_b)}")
-        if not (only_a <= KIND & fa.head - fa.chosen and only_b <= KIND & fb.head - fb.chosen):
+        if not (
+            only_a <= fa.kind & fa.head - fa.chosen and only_b <= fb.kind & fb.head - fb.chosen
+        ):
             return differ
         differ = replace(differ, only=frozenset(only_a | only_b))
     if evidence == "identifier":
-        spare = bool(set(wa) & set(wb) & _ALWAYS_SPARE)
-        unknown = _unknown(only_a | (soft & set(wa)), fa, fb, spare)
-        unknown |= _unknown(only_b | (soft & set(wb)), fb, fa, spare)
+        # Asked here because it costs the most: only of names that nothing else tells apart.
+        if apart := _codes_apart(a, b, added) or _names_more(a, b, fa, fb):
+            return apart
+        spare = bool(all_a & all_b & _ALWAYS_SPARE)
+        unknown = _unknown(only_a | (soft & all_a), fa, fb, spare) - (fb.note - fa.note)
+        unknown |= _unknown(only_b | (soft & all_b), fb, fa, spare) - (fa.note - fb.note)
         if unknown:
             unknown |= differ.only if differ else set()
-            open_words = frozenset() if unknown & _TELLING else frozenset(unknown)
-            differ = Check(CONFLICT, f"in one name only: {_show(unknown)}", only=open_words)
+            only = frozenset(unknown if _describes_only(unknown - _maker(*brands), fa, fb) else ())
+            differ = Check(CONFLICT, f"in one name only: {_show(unknown)}", only=only)
     if sizes:
         return replace(differ, only=frozenset()) if differ else sizes
-    doubt = ""
+    hidden, doubt = _addresses(a, b, fa, fb, evidence)
     if evidence == "name":
-        hidden, doubt = _addresses(a, b, fa, fb)
-        named = {w for f in (fa, fb) for w in f.words}
-        if hidden := hidden or _part_numbers(a, b, named) or _added(a, b):
-            return hidden
+        hidden = hidden or _part_numbers(a, b, {w for f in (fa, fb) for w in f.words})
+    else:  # under one code an address that only adds something describes
+        doubt = ""
+    if hidden := hidden or _added(a, b):
+        return hidden
     if differ:
         return differ
-    extra = only_a | only_b | soft
-    if evidence == "identifier" and extra & COLOR:
-        doubt = f"only one name says {_show(extra & COLOR)}"
+    extra = only_a | only_b | soft | one
+    if stated := one | extra & (COLOR | _BUILT):
+        doubt = f"only one name says {_show(stated)}"
+    elif respelled:
+        doubt = respelled
     sized = bool(fa.packs and fb.packs) or all(
         any(s.dim != "plug" for s in f.sizes) for f in (fa, fb)
     )
-    reason = f"only one name says {_show(extra)}" if extra else "names agree"
+    reason = f"only one name says {_show(extra)}" if extra else respelled or "names agree"
     return Check(SAME, reason, sized, doubt)
