@@ -382,9 +382,29 @@ dataset card state the overlap shortfall.
   real sales among them. A sale is measured against the price before it where the store
   states one.
 - **Where only the page address or the part number tells:** the condition is read there too.
-  For the name matcher another size in both addresses, or "women" in one, is a conflict;
-  other words in one address only count when the prices differ.
+  For the name matcher another size or another model code in both addresses, "women" in one, or
+  a plug, a generation or "wireless" that only the part numbers state, is a conflict; other
+  words in one address only count when the prices differ.
 - **Open to the owner:** the limits are set on the careful side. A wider one brings pairs
   back; the truth set says how many wrong ones come with them.
 - **Unchanged:** what is read from the stores, the pace, the rest rule, the pass bar (D-022)
   and the daily switch of the matchers (D-011).
+
+## D-024 - Names that agree are looked for, not only scored (2026-12-23)
+
+- **Rule, for the part number and the name matcher:** every two listings of two stores and one
+  brand whose names agree when they are read are candidates, with a score of 0.9 or more before
+  the price counts. They come before any pair whose names do not agree, whatever its score.
+  Between two that agree the closer price decides. A product that a store lists twice, with the
+  same words at the same price, is one candidate and no tie.
+- **A name that one store sells at two prices is held** by the name matcher, also when the
+  other store asks exactly one of the two: a price is no proof.
+- **Why:** the score counts words as they stand. "50 ml" shares none with "1.7 fl oz", nor
+  "HD 800S" with "HD 800 S", so the right partner was never looked at, or a refill with the
+  same words came first. In the [truth set](precision.md#the-truth-set) this was most of what
+  the name matcher missed on a full shelf.
+- **What it costs:** pairs of a name that a store has at two prices, for example on sale and
+  at full price with no price before the sale stated.
+- **Unchanged:** the product pages read each day for a barcode are still planned from the score
+  alone (`candidate_pairs`), so no store sees a difference. The daily switch of the matchers
+  (D-011) and the pass bar (D-022) stay as they are.

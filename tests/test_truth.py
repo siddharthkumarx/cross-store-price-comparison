@@ -179,7 +179,7 @@ def sources(tmp_path: Path) -> Path:
             ],
             "two.example": [
                 ("Quillon Bay", "Quillon Bay Reef 5 Headphones", 100),
-                ("Quillon Bay", "Quillon Bay Reef 5 Stereo Headphones", 105),
+                ("Quillon Bay", "Quillon Bay Reef 5 Stereo Headphones", 101),
                 ("Quillon Bay", "Quillon Bay Gull Balm", 12),
             ],
         },

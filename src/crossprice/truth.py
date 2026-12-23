@@ -45,19 +45,20 @@ from random import Random
 import yaml
 
 from crossprice.checksheet import load
-from crossprice.identity import GENERIC, STOP, read
 from crossprice.match import (
     Offer,
+    OfferKey,
     Pair,
-    Scored,
+    Ranked,
     Thresholds,
     accept,
     best_pairs,
     check_barcodes,
     gtin_pairs,
     name_check,
+    name_keys,
     proposals,
-    scored_pairs,
+    ranked_pairs,
     to_offer,
     vet,
 )
@@ -250,39 +251,11 @@ def double(a: OfferRow, b: OfferRow) -> bool:
 # --- 1: one shelf ----------------------------------------------------------------------------
 
 
-def _keys(o: Offer) -> set[str]:
-    """What two names must share before the strict check can call them the same.
-
-    The letters of all words that count, sorted: another order, and words written in one or
-    in two, change nothing. A run of words may also stand there as its initials.
-    """
-    listing = o.listing
-    facts = read(listing.title, listing.options, (listing.brand, listing.brand))
-    words = list(dict.fromkeys(w.removeprefix("gen") for w in facts.words))
-
-    def key(kept: Iterable[str]) -> str:
-        skip = STOP | GENERIC | {"sunscreen"}
-        return "".join(sorted("".join(w for w in kept if w not in skip)))
-
-    out = {key(words)}
-    small = STOP | GENERIC
-    for n in (2, 3, 4):
-        for i in range(len(words) - n + 1):
-            run = words[i : i + n]
-            if not small.isdisjoint(run):  # "leave in" may be one word elsewhere
-                out.add(key([*words[:i], "".join(run), *words[i + n :]]))
-            if all(len(w) > 2 for w in run):
-                out.add(key([*words[:i], "".join(w[0] for w in run), *words[i + n :]]))
-    if o.listing.sku:
-        out.add(f"sku {o.listing.sku.lower()}")
-    return out
-
-
 def _close(shelf: Sequence[Offer]) -> list[tuple[Offer, Offer]]:
     """The pairs of a shelf that the strict check could call the same."""
     buckets: dict[str, list[int]] = defaultdict(list)
     for i, o in enumerate(shelf):
-        for k in _keys(o):
+        for k in name_keys(o.listing):
             buckets[k].append(i)
     found = {pair for members in buckets.values() for pair in combinations(members, 2)}
     return [(shelf[i], shelf[j]) for i, j in sorted(found)]
@@ -321,17 +294,16 @@ def one_shelf(source: Source, unit: int, first: int, every: bool) -> Tally:
 
 # --- 2: the right answer taken away ------------------------------------------------------------
 
-OfferKey = tuple[str, int]
 LIMITS = Thresholds(**MIN_THRESHOLD)
 
 
-def _alone(mine: Offer, own: Scored, rivals: Mapping[OfferKey, Offer]) -> list[Pair]:
+def _alone(mine: Offer, own: Ranked, rivals: Mapping[OfferKey, Offer]) -> list[Pair]:
     """What is accepted for a listing whose store sells nothing else of the brand.
 
     Each neighbour in the other store is asked by itself, as if it were the best one.
     """
     shelf = {**rivals, mine.key: mine}
-    pairs = vet([Pair(*q, tier, s, "mutual best") for q, (s, tier) in own.items()], shelf)
+    pairs = vet([Pair(*q, tier, s, "mutual best") for q, (_, s, tier) in own.items()], shelf)
     return [p for p in pairs if accept(p, LIMITS, shelf)]
 
 
@@ -339,8 +311,8 @@ def answer_gone(source: Source, brands: Sequence[str]) -> Tally:
     """Each right answer taken out of its store, listing by listing: what is proposed then?"""
     tally = Tally()
     shelf = {o.key: o for o in source.offers if o.brand_key in brands}
-    near: dict[tuple[OfferKey, str], Scored] = defaultdict(dict)
-    for pair, score in scored_pairs(shelf.values()).items():
+    near: dict[tuple[OfferKey, str], Ranked] = defaultdict(dict)
+    for pair, score in ranked_pairs(list(shelf.values())).items():
         near[(pair[0], pair[1][0])][pair] = score
         near[(pair[1], pair[0][0])][pair] = score
 
@@ -363,7 +335,7 @@ def answer_gone(source: Source, brands: Sequence[str]) -> Tally:
             around = dict(own)
             for q in own:
                 around |= near[(q[0] if q[1] == mine else q[1], mine[0])]
-            found = vet((q for q in best_pairs(around) if mine in (q.a, q.b)), rest)
+            found = vet((q for q in best_pairs(around, rest) if mine in (q.a, q.b)), rest)
             said = [q for q in found if accept(q, LIMITS, rest) and gone[0] in (q.a[0], q.b[0])]
             code = shelf[mine].gtin14
             if code and any(o.gtin14 == code and k[0] == gone[0] for k, o in rest.items()):
@@ -508,15 +480,15 @@ def full_shelf(source: Source, unit: int) -> Tally:
         if not usable:
             continue
         both = sorted([*offers.values(), *twins.values()], key=lambda o: o.key)
-        scored = scored_pairs(both)
-        said = proposals(both, LIMITS, scored)
+        ranked = ranked_pairs(both)
+        said = proposals(both, LIMITS, ranked)
         met: dict[OfferKey, set[int]] = defaultdict(set)
         for p in said.same:
             mine, other = sorted((p.a, p.b), key=lambda k: k[0] == "twin")
             if other[0] == "twin":
                 met[mine].add(other[1])
-        near: dict[OfferKey, Scored] = defaultdict(dict)
-        for q, score in scored.items():
+        near: dict[OfferKey, Ranked] = defaultdict(dict)
+        for q, score in ranked.items():
             if (q[0][0] == "twin") != (q[1][0] == "twin"):
                 near[q[1] if q[0][0] == "twin" else q[0]][q] = score
         why = {p.ordered: f"score {p.score:.2f}, {p.reason}" for p in said.refused}

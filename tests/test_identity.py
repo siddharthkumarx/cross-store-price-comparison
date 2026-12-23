@@ -231,6 +231,8 @@ TOLD_APART = [
     ("Pro Glass for Fonix 17", "", "Pro Glass for Fonix 17 Pro", ""),
     ("Shield 2 for Pixo", "", "Shield 2 for Pixo 2", ""),
     ("Dora Set - Tan/Gold", "", "Dora Tan Set - Tan/Gold", ""),
+    ("Filter Sets", "High", "Filter Sets Set", "High"),
+    ("Cat and Dog Print - Ruffle Tee Cat", "", "Cat and Dog Print - Ruffle Tee Dog", ""),
     # small words and marks that are part of a name
     ("Breakfast Tea Gift Box", "", "New Breakfast Tea Gift Box", ""),
     ("CVX Aura", "CVX Aura", "CVX Aura", "CVX Aura New"),
@@ -238,6 +240,8 @@ TOLD_APART = [
     ("Tonearm Cable", "1 m", "Tonearm Cable +", "1 m"),
     ("Hydra Mist\u2122", "", "Hydra Mist\u2122+", ""),
     ("Day Sling 4", "Navy", "Day Sling 4+", "Navy"),
+    ("Starter Case 5", "", "Starter Case 5+ - Pre-Order", ""),
+    ("Cellular Mist (1 oz)", "", "Cellular + Mist (1 oz)", ""),
     ("Elk Ridge 20\u00b0 Quilt", "", "Elk Ridge -20\u00b0 Quilt", ""),
     ("2 Year Repair under $3,000", "", "3 Year Repair under $2,000", ""),
     ("Rose Necklace", "Silver", "Rose Necklace", "Silver Set 2"),
@@ -249,6 +253,7 @@ TOLD_APART = [
     ("Robot Class Pack", "Class Pack (16 robots)", "Robot Class Pack", "Class Pack (12 robots)"),
     ("Fire Pit", "Fire Pit", "Fire Pit", "Fire Pit (+ Extra Mesh)"),
     ("Tank Shirt", "Large (Gold-Annual)", "Tank Shirt", "Large (Gold-Tetra)"),
+    ("Toe Sock", "Small (4.5-7.5M, 6-9W)", "Toe Sock", "Small (4.5-9.5M, 6-9W)"),
     # custom fit, finish, and what an accessory fits
     ("Vesper II (Custom Design) IEM", "", "Vesper II (Default Design) IEM", ""),
     ("Indigo Backpack in Onyx", "", "Indigo Backpack in Onyx Satin", ""),
@@ -292,6 +297,10 @@ def test_what_the_truth_set_found(title_a: str, option_a: str, title_b: str, opt
         (("Foot Kit", "Kit w/ Large Spacers"), ("Foot Kit (Kit w/ Large Spacers)",)),
         (("003 - Hydrating 3-in-1 Balm",), ("Hydrating 3-in-1 Balm - 003",)),
         (("Leather Earpads for Elite", "Vegan Leather"), ("Elite Earpads", "Vegan Leather")),
+        # stores put the brand where they like
+        (("Harbor - Acme",), ("Acme Harbor",)),
+        (("Harbor | Acme",), ("Harbor",)),
+        (("Lid", "Acme Lid - Clear"), ("Lid", "Lid - Clear")),
         # the title names the line that the option belongs to
         (("Concealer Atelier", "Atelier T1"), ("Concealer", "Atelier T1")),
     ],
@@ -312,6 +321,9 @@ def test_a_brand_is_taken_off_only_in_its_own_word_order() -> None:
     assert check(
         Listing("Audio-Technica", "AudioTechnica X20"), Listing("Audio-Technica", "X20")
     ).ok
+    # An option may be nothing but the brand: coffee ground for the brand's own press.
+    ground = Listing("Acme", "Harbor Blend 12 oz", ("Acme",))
+    assert not check(ground, Listing("Acme", "Harbor Blend 12 oz", ("Whole Bean",)), "name").ok
     # "HiFi" says nothing about an item, but it is half of this brand.
     rose = Listing("HiFi Rose", "HiFi Rose RS520", ("Black",))
     assert check(rose, Listing("HiFi Rose", "RS520", ("Black",)), "name").ok
@@ -368,11 +380,60 @@ def test_the_page_address_speaks_where_both_names_are_silent() -> None:
     assert check(bare, oil("copy-of-womens-orange-perfume-oil"), "name").ok
 
 
-def test_only_one_part_number_says_wireless() -> None:
-    plain = Listing("Acme", "R10 Headphones", sku="R10")
-    radio = Listing("Acme", "R10 Headphones", sku="R10 Wireless")
-    assert check(plain, radio, "name").verdict == CONFLICT
-    assert check(Listing("Acme", "R10 Wireless Headphones", sku="R10W"), radio, "name").verdict
+def test_two_page_addresses_can_state_two_models() -> None:
+    def hub(address: str, title: str = "4 Port USB 3.0 Hub") -> Listing:
+        return Listing("Acme", title, address=address)
+
+    assert check(hub("hb-mc3g"), hub("hb-mac3"), "name").verdict == CONFLICT
+    for other in ("4-port-usb-3-0-hub", "hb-mc3g-1", "usb3-hub-4x"):  # no other model there
+        assert check(hub("hb-mc3g"), hub(other), "name").ok
+    # A mark stands in the address as letters: "K7(TM)" is "k7tm".
+    assert check(hub("hub-k7tm", "K7 Hub"), hub("hb-mc3g", "K7 Hub"), "name").ok
+
+
+def test_two_notes_that_differ_count_under_one_barcode_too() -> None:
+    def kit(option: str) -> Listing:
+        return Listing("Acme", "Glow Kit", (option,))
+
+    assert check(kit("Pearls (Classic)"), kit("Pearls (Bold)")).verdict == CONFLICT
+    assert check(kit("Pearls (Classic)"), kit("Pearls")).ok  # a note may be left out
+
+
+def test_a_spare_part_is_no_stylus() -> None:
+    stylus = Listing("Acme", "Stylus 8MZ")
+    assert check(stylus, Listing("Acme", "Replacement Stylus 8MZ")).ok
+    assert not check(stylus, Listing("Acme", "Stylus 8MZ Spare Parts")).ok
+
+
+def test_part_numbers_speak_where_the_names_are_silent() -> None:
+    def says(name: str, code_a: str, code_b: str, evidence: Evidence = "name") -> bool:
+        a, b = (Listing("Acme", name, sku=code) for code in (code_a, code_b))
+        assert check(a, b, evidence).verdict == check(b, a, evidence).verdict
+        return check(a, b, evidence).ok
+
+    assert not says("R10 Headphones", "R10", "R10 Wireless")
+    assert says("R10 Wireless Headphones", "R10W", "R10 Wireless")  # the names say it already
+    # a plug, in one part number or another one in each
+    assert not says("Mojo Cable", "MOJO", "MOJO (4.4mm)")
+    assert not says("Mojo Cable", "MOJO-3.5", "MOJO (4.4mm)")
+    assert not says("Mojo Cable", "MOJO-RCA", "MOJO-XLR")
+    assert says("Mojo Cable 4.4mm", "MOJO", "MOJO (4.4mm)")
+    # a generation, however it is written
+    assert not says("Axon Dac", "AXN", "AXN-II")
+    assert says("Axon Dac 2", "AXN", "AXN-II")
+    assert says("Axon Dac", "AXN2", "AXN-II")
+    # one part number is the other one and a word for the condition
+    assert not says("Anser Amp", "Anser", "Anser-OPEN")
+    assert not says("Anser Amp", "Anser", "Anser-OPEN", "identifier")
+    assert says("Anser Amp (Open Box)", "Anser", "Anser-OPEN")
+    assert says("Anser Amp", "ANS-1", "7001-22")  # each store has a number of its own
+
+
+def test_an_option_is_read_the_way_the_title_spells_it() -> None:
+    both = "X-R01/X-R01PLUS Cable"
+    small, plus = Listing("Acme", both, ("X-R01",)), Listing("Acme", both, ("X-R01 PLUS",))
+    assert check(small, plus, "name").verdict == CONFLICT
+    assert check(plus, Listing("Acme", both, ("X-R01PLUS",)), "name").ok
 
 
 def test_high_fidelity_may_be_a_model_of_its_own() -> None:

@@ -16,11 +16,12 @@ different products is held as a conflict; one where a single store states the si
 is held as "size not stated". Held pairs are listed apart and never compared.
 
 Tiers 2 and 3 never look at GTINs, so their output can be scored against GTIN
-truth (:mod:`crossprice.precision`). A tier-2/3 pair is compared only when its
-names agree, its score reaches the tier's threshold, it is the best candidate in
-both directions, and known GTINs do not disagree. Accepted pairs are joined into
-products with at most one offer per retailer; everything else above
-``POSSIBLE_MIN`` is a possible match, written out but never compared.
+truth (:mod:`crossprice.precision`). Their candidates are the pairs with a score, and
+every pair whose names agree when they are read, which come first (D-024). A tier-2/3
+pair is compared only when its names agree, its score reaches the tier's threshold, it
+is the best candidate in both directions, and known GTINs do not disagree. Accepted
+pairs are joined into products with at most one offer per retailer; everything else
+above ``POSSIBLE_MIN`` is a possible match, written out but never compared.
 """
 
 from __future__ import annotations
@@ -32,10 +33,23 @@ import unicodedata
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
+from functools import lru_cache
+from itertools import combinations
 from typing import Literal
 
 from crossprice.gtin import normalize_gtin
-from crossprice.identity import CONFLICT, NO_SIZE, Check, Evidence, Listing, Verdict, check
+from crossprice.identity import (
+    CONFLICT,
+    GENERIC,
+    NO_SIZE,
+    STOP,
+    Check,
+    Evidence,
+    Listing,
+    Verdict,
+    check,
+    read,
+)
 from crossprice.models import OfferRow
 
 Tier = Literal["gtin", "mpn", "fuzzy"]
@@ -49,6 +63,9 @@ PRICE_RATIO_PENALTY = 1.5
 GAP_NO_SIZE: dict[str, float] = {"fuzzy": 1.1, "mpn": 1.25, "gtin": 1.5}
 GAP_SIZED: dict[str, float] = {"fuzzy": 1.2, "mpn": 1.25, "gtin": 1.5}
 GAP_NONE = 1.02  # rounding: 24.99 and 25
+# The score counts words as they stand, and "50 ml" shares none with "1.7 fl oz". Two names
+# that agree when they are read score at least this, before the price factor.
+AGREED = 0.9
 
 _LEGAL = {
     "inc", "llc", "ltd", "co", "corp", "corporation", "company", "gmbh", "srl", "spa",
@@ -298,8 +315,10 @@ def _unique_skus(offers: list[Offer]) -> set[tuple[str, int]]:
     }
 
 
-KeyPair = tuple[tuple[str, int], tuple[str, int]]
+OfferKey = tuple[str, int]
+KeyPair = tuple[OfferKey, OfferKey]
 Scored = dict[KeyPair, tuple[float, Tier]]
+Ranked = dict[KeyPair, tuple[bool, float, Tier]]  # do the names agree, then the score
 
 
 def scored_pairs(offers: Iterable[Offer], max_df_share: float = 0.3) -> Scored:
@@ -342,23 +361,105 @@ def scored_pairs(offers: Iterable[Offer], max_df_share: float = 0.3) -> Scored:
 
 
 def candidate_pairs(offers: Iterable[Offer], max_df_share: float = 0.3) -> list[Pair]:
-    """Tier-2 and tier-3 candidate pairs (best per offer and other retailer, both ways)."""
-    return best_pairs(scored_pairs(offers, max_df_share))
+    """The best pair per offer and other retailer by score alone, the names not read.
+
+    The daily run plans from these which product pages it reads for a barcode, so they do
+    not change with the rules on names.
+    """
+    scored = scored_pairs(offers, max_df_share)
+    return best_pairs({p: (False, s, tier) for p, (s, tier) in scored.items()})
 
 
-def best_pairs(scored: Scored) -> list[Pair]:
-    """The best pair per offer and other retailer, and whether both sides agree on it."""
-    best: dict[tuple[tuple[str, int], str], list[tuple[float, tuple[str, int]]]] = defaultdict(list)
-    for (x, y), (s, _) in scored.items():
-        best[(x, y[0])].append((s, y))
-        best[(y, x[0])].append((s, x))
-    tops: dict[tuple[tuple[str, int], str], tuple[float, tuple[str, int], bool]] = {}
+@lru_cache(maxsize=65536)
+def name_keys(listing: Listing) -> frozenset[str]:
+    """What two names must share before the strict check can call them the same.
+
+    The letters of all words that count, sorted: another order, and words written in one or
+    in two, change nothing. A run of words may also stand there as its initials.
+    """
+    facts = read(listing.title, listing.options, (listing.brand, listing.brand))
+    words = list(dict.fromkeys(w.removeprefix("gen") for w in facts.words))
+
+    def key(kept: Iterable[str]) -> str:
+        skip = STOP | GENERIC | {"sunscreen"}
+        return "".join(sorted("".join(w for w in kept if w not in skip)))
+
+    out = {key(words)}
+    small = STOP | GENERIC
+    for n in (2, 3, 4):
+        for i in range(len(words) - n + 1):
+            run = words[i : i + n]
+            if not small.isdisjoint(run):  # "leave in" may be one word elsewhere
+                out.add(key([*words[:i], "".join(run), *words[i + n :]]))
+            if all(len(w) > 2 for w in run):
+                out.add(key([*words[:i], "".join(w[0] for w in run), *words[i + n :]]))
+    if listing.sku:
+        out.add(f"sku {listing.sku.lower()}")
+    return frozenset(out)
+
+
+def agreeing_pairs(offers: Iterable[Offer]) -> set[KeyPair]:
+    """Every two listings of two stores and one brand whose names agree when they are read."""
+    groups: dict[tuple[str, str], list[Offer]] = defaultdict(list)
+    for o in offers:
+        if o.brand_key:
+            for key in name_keys(o.listing):
+                groups[(o.brand_key, key)].append(o)
+    pairs = {
+        (a, b) if a.key < b.key else (b, a)
+        for group in groups.values()
+        for a, b in combinations(group, 2)
+        if a.retailer_id != b.retailer_id
+    }
+    return {(a.key, b.key) for a, b in pairs if name_check(a, b, "fuzzy").ok}
+
+
+def ranked_pairs(offers: list[Offer], scored: Scored | None = None) -> Ranked:
+    """Every pair with a score, and every pair whose names agree in whatever words."""
+    by_key = {o.key: o for o in offers}
+    ranked: Ranked = {
+        (x, y): (tier == "mpn" and name_check(by_key[x], by_key[y], tier).ok, s, tier)
+        for (x, y), (s, tier) in (scored_pairs(offers) if scored is None else scored).items()
+    }
+    for x, y in agreeing_pairs(offers):
+        _, s, tier = ranked.get((x, y), (False, 0.0, "fuzzy"))
+        if s := max(s, AGREED * _price_factor(by_key[x], by_key[y])):
+            ranked[(x, y)] = (True, s, tier)
+    return ranked
+
+
+def _listed_twice(x: Offer, y: Offer) -> bool:
+    """Two listings of one store that nobody can tell apart: one name, one price."""
+    a, b = (
+        (fold(o.title), [fold(v) for v in o.listing.options], o.price_cents, o.list_price_cents)
+        for o in (x, y)
+    )
+    return a == b and (not x.gtin14 or not y.gtin14 or x.gtin14 == y.gtin14)
+
+
+def best_pairs(ranked: Ranked, offers: Mapping[OfferKey, Offer] | None = None) -> list[Pair]:
+    """The best pair per offer and other retailer, and whether both sides agree on it.
+
+    A pair whose names agree comes before any other, whatever the score. When ``offers`` are
+    given, the closest price decides between two candidates with one name, and of a product
+    that a store lists twice the first listing stands for both.
+    """
+    best: dict[tuple[OfferKey, str], list[tuple[bool, float, float, OfferKey]]] = defaultdict(list)
+    for (x, y), (agree, s, _) in ranked.items():
+        gap = round(price_gap(offers[x], offers[y]), 2) if offers and agree else 0.0
+        best[(x, y[0])].append((not agree, -s, gap, y))
+        best[(y, x[0])].append((not agree, -s, gap, x))
+    tops: dict[tuple[OfferKey, str], tuple[float, OfferKey, bool]] = {}
     for k, lst in best.items():
-        lst.sort(key=lambda x: (-x[0], x[1]))
-        tie = len(lst) > 1 and lst[1][0] == lst[0][0]
-        tops[k] = (lst[0][0], lst[0][1], tie)
+        lst.sort()
+        first = lst[0][3]
+        equal = [y for *rank, y in lst[1:] if rank == list(lst[0][:3])]
+        tie = bool(equal) and not (
+            offers and all(_listed_twice(offers[first], offers[y]) for y in equal)
+        )
+        tops[k] = (-lst[0][1], first, tie)
     pairs: list[Pair] = []
-    done: set[tuple[tuple[str, int], tuple[str, int]]] = set()
+    done: set[KeyPair] = set()
     for (akey, _), (s, bkey, tie) in tops.items():
         pk = (akey, bkey) if akey <= bkey else (bkey, akey)
         if pk in done:
@@ -366,7 +467,7 @@ def best_pairs(scored: Scored) -> list[Pair]:
         done.add(pk)
         back = tops.get((bkey, akey[0]))
         mutual = back is not None and back[1] == akey
-        tier = scored[pk][1]
+        tier = ranked[pk][2]
         if tie or (back is not None and back[2]):
             reason = "tied candidates"
         elif mutual:
@@ -417,11 +518,19 @@ NAMES = "names: "
 
 
 def price_gap(a: Offer, b: Offer) -> float:
-    """The ratio of the two prices that are closest, with or without a sale."""
-    prices_a, prices_b = (
-        (o.price_cents, max(o.price_cents, o.list_price_cents or 0)) for o in (a, b)
-    )
-    return min(max(x, y) / min(x, y) for x in prices_a for y in prices_b)
+    """How far apart the prices are: today's, or those before a sale if they are closer.
+
+    When both stores have a sale, the old price of one may be today's price of the other.
+    That says something only when the two are equal.
+    """
+
+    def ratio(x: int, y: int) -> float:
+        return max(x, y) / min(x, y)
+
+    full_a, full_b = (max(o.price_cents, o.list_price_cents or 0) for o in (a, b))
+    gap = min(ratio(a.price_cents, b.price_cents), ratio(full_a, full_b))
+    crossed = min(ratio(a.price_cents, full_b), ratio(full_a, b.price_cents))
+    return min(gap, crossed) if crossed <= GAP_NONE else gap
 
 
 def name_check(a: Offer, b: Offer, tier: str) -> Check:
@@ -499,9 +608,31 @@ def _open_choice(a: Offer, b: Offer, shelf: Shelf) -> bool:
     return False
 
 
+def _name_at_two_prices(x: Offer, shelf: Shelf) -> bool:
+    """Whether the store sells something else under this very name: one name, two prices.
+
+    Its page addresses and part numbers may tell the two apart ("salt-shaker-womens-polo").
+    The other store need not have them, so only the names are asked.
+    """
+    keys = name_keys(x.listing)
+    return any(
+        not keys.isdisjoint(name_keys(o.listing))
+        and price_gap(x, o) > GAP_NONE
+        and check(_bare(x.listing), _bare(o.listing), "name").ok
+        for o in shelf.get((x.retailer_id, x.brand_key), ())
+    )
+
+
+def _bare(listing: Listing) -> Listing:
+    return replace(listing, sku="", address="")
+
+
 def shelf_check(a: Offer, b: Offer, tier: str, shelf: Shelf) -> Check:
-    """The name check, and what the shelves of the stores say about a word in one name only."""
+    """The name check, and what the shelves of the stores say: about a word in one name only,
+    and about a name that a store gives to two products."""
     c = name_check(a, b, tier)
+    if c.ok and tier == "fuzzy" and any(_name_at_two_prices(x, shelf) for x in (a, b)):
+        return Check(NO_SIZE, "a store sells this name at two prices")
     if c.ok and c.reason != AGREE:
         if _sold_apart(a, b, shelf):
             return Check(CONFLICT, f"{c.reason}, {SOLD_APART}")
@@ -588,7 +719,7 @@ class Proposals:
 
 
 def proposals(
-    offers: list[Offer], thresholds: Thresholds, scored: Scored | None = None
+    offers: list[Offer], thresholds: Thresholds, ranked: Ranked | None = None
 ) -> Proposals:
     """Every pair a matcher calls the same, before the pairs are joined to products."""
     by_key = {o.key: o for o in offers}
@@ -596,7 +727,7 @@ def proposals(
     apart = {h.pair.ordered for h in held}
     same = list(kept)
     refused: list[Pair] = []
-    for p in vet(best_pairs(scored_pairs(offers) if scored is None else scored), by_key):
+    for p in vet(best_pairs(ranked_pairs(offers) if ranked is None else ranked, by_key), by_key):
         good = p.ordered not in apart and accept(p, thresholds, by_key)
         (same if good else refused).append(p)
     same.sort(key=lambda p: (-p.score, p.ordered))
@@ -648,7 +779,7 @@ def match(offers: list[Offer], thresholds: Thresholds) -> MatchResult:
     all_gpairs, dupes = gtin_pairs(offers)
     gpairs, held = check_barcodes(all_gpairs, offers)
     apart = {h.pair.ordered for h in held}
-    cands = vet(candidate_pairs(offers), by_key)
+    cands = vet(best_pairs(ranked_pairs(offers), by_key), by_key)
     accepted = gpairs + [p for p in cands if accept(p, thresholds, by_key)]
     possible = [p for p in cands if not accept(p, thresholds, by_key)]
     # Union-find with "one offer per retailer": strongest links first.
