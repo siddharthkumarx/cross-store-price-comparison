@@ -435,3 +435,29 @@ dataset card state the overlap shortfall.
   another model number.
 - **Unchanged:** what is read from the stores, the pace, the rest rule, the pass bar (D-022)
   and the daily switch of the matchers (D-011).
+
+## D-026 - What only the part numbers say, and "premium" (2026-12-23)
+
+- **Rule, for the name matcher:** two listings of one name are a conflict when
+  - one part number names a colour or a finish, in full or in short ("-SILVER", "-BLK",
+    "-JadeGlow"), and no name, no option, no page address and not the other part number says it;
+  - both part numbers are of one maker's form and differ: built alike, beginning alike, with
+    another digit in one group ("300-AX-4016-00" and "300-AX-4017-00").
+- **Rule, for the barcode and the part number matcher:** "premium" in one name only is no
+  longer a word that describes. It praises one product and names the better of two others.
+  Under a part number of the maker, one price and the shelves may still answer it (D-025).
+- **Why:** two readers who saw neither the matcher nor its reason read the pairs that came in
+  after the first sheet. They called none of them wrong, but most of those they could not
+  decide had one of the first two causes. Behind the second was a real mistake: the maker gives
+  a new revision a new number, and the stores print the old name. "Premium" was behind 348 of
+  the 368 pairs with one fact changed that still passed in the
+  [truth set](precision.md#the-truth-set).
+- **What it costs in the files we hold:** 33 of 1,090 pairs of the name matcher, many of them
+  probably right (a product sold in one colour only), and 6 of 254 pairs of the part number
+  matcher.
+- **Not a reason:** two or three letters at the end of a number ("-SB"). Every store has its
+  own, and about 40 pairs that are right would go with them.
+- **A store's own shelf is asked by name only**, not by part number: its two products always
+  have two numbers.
+- **Unchanged:** what is read from the stores, the pace, the rest rule, the pass bar (D-022)
+  and the daily switch of the matchers (D-011).

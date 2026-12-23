@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from itertools import product
 from typing import Any
 
 from crossprice.match import (
@@ -9,6 +10,7 @@ from crossprice.match import (
     candidate_pairs,
     match,
     name_check,
+    names_agree,
     price_gap,
     proposals,
     sku_key,
@@ -382,6 +384,19 @@ def test_a_sale_is_measured_by_the_closest_of_price_and_list_price() -> None:
     assert price_gap(offer(18_000, 24_000), offer(22_500, 30_000)) == 1.25
 
 
+def test_asking_the_prices_first_changes_no_answer() -> None:
+    names = ("Night Serum", "Night Serum 50 ml", "Night Serum 1.7 fl oz", "Day Serum")
+    for tier in ("gtin", "mpn", "fuzzy"):
+        said = set()
+        for title_a, title_b in product(names, repeat=2):
+            for cents in (10000, 10200, 10900, 11100, 11900, 12100, 12600, 14900, 15100, 21000):
+                a = to_offer(row("a", 10, title_a, price_cents=10000))
+                b = to_offer(row("b", 20, title_b, price_cents=cents))
+                said.add(names_agree(a, b, tier))
+                assert names_agree(a, b, tier) == name_check(a, b, tier).ok
+        assert said == {True, False}
+
+
 def test_what_only_a_page_address_says_counts_when_the_prices_differ() -> None:
     def bag(address: str, cents: int = 10_000) -> Any:
         return to_offer(row("a", 10, "Leather Bag", handle=address, price_cents=cents))
@@ -483,8 +498,13 @@ def test_what_kind_of_device_it_is_may_stand_in_one_name_only() -> None:
     there = row("b", 20, "MP-1 Preamplifier")
     assert proposed(here, there)[0] == [(10, 20)]
     assert proposed(here, row("b", 20, "MP-1 Preamplifier", price_cents=17900))[0] == []
-    both = row("c", 30, "MP-1 Flagship Preamplifier"), row("c", 40, "MP-1 Preamplifier")
-    assert (10, 20) not in proposed(here, there, *both)[0]
+    names = {30: "MP-1 Flagship Preamplifier", 40: "MP-1 Preamplifier"}
+    for codes in ({}, {30: "300-AX-4016-00", 40: "300-AX-4017-00"}):  # two products, two numbers
+        both = [row("c", vid, name, sku=codes.get(vid, "")) for vid, name in names.items()]
+        a, b = (
+            r.model_copy(update={"sku": "300-AX-4018-00"}) if codes else r for r in (here, there)
+        )
+        assert (10, 20) not in proposed(a, b, *both)[0]
     # Any other word may name another product, and so may a word that an option picks.
     for title, more in (
         ("MP-1 Pro Preamplifier", {}),
@@ -498,29 +518,29 @@ def test_what_kind_of_device_it_is_may_stand_in_one_name_only() -> None:
 
 
 def test_a_part_number_of_the_maker_lets_one_name_say_more() -> None:
-    code = "100-LX-1018-00"
-    here = row("a", 10, "LCD-X Headphones 2024 Revision", sku=code)
-    there = row("b", 20, "LCD-X Headphones", sku=code)
+    code = "300-AX-4018-00"
+    here = row("a", 10, "Axon Headphones 2024 Revision", sku=code)
+    there = row("b", 20, "Axon Headphones", sku=code)
     assert by_part_number(here, there) == [(10, 20)]
-    anc = row("a", 10, "LCD-X Noise-Cancelling Headphones", sku=code)
+    anc = row("a", 10, "Axon Noise-Cancelling Headphones", sku=code)
     assert by_part_number(anc, there) == [(10, 20)]
     # Not at another price, not when a store sells both, not with another year.
-    assert by_part_number(here, row("b", 20, "LCD-X Headphones", sku=code, price_cents=17900)) == []
-    both = row("b", 30, "LCD-X Headphones 2024 Revision", sku="100-LX-1019-00")
+    assert by_part_number(here, row("b", 20, "Axon Headphones", sku=code, price_cents=17900)) == []
+    both = row("b", 30, "Axon Headphones 2024 Revision", sku="300-AX-4019-00")
     assert by_part_number(here, there, both) == []
-    assert by_part_number(here, row("b", 20, "LCD-X Headphones 2021", sku=code)) == []
+    assert by_part_number(here, row("b", 20, "Axon Headphones 2021", sku=code)) == []
     # A number that only repeats the name may be each store's own.
     own = [
-        row("a", 10, "LCD-X 24 Headphones 2024 Revision", sku="LCD-X 24"),
-        row("b", 20, "LCD-X 24 Headphones", sku="LCD-X 24"),
+        row("a", 10, "Axon 24 Headphones 2024 Revision", sku="Axon 24"),
+        row("b", 20, "Axon 24 Headphones", sku="Axon 24"),
     ]
     assert by_part_number(*own) == []
     # Words that name another member of a line are never a description.
-    assert by_part_number(row("a", 10, "LCD-X Pro Headphones", sku=code), there) == []
+    assert by_part_number(row("a", 10, "Axon Pro Headphones", sku=code), there) == []
     # The same words under a barcode stay held: 1.0 is the price, not the proof.
     gtin = "00012345678905"
     coded = [
-        row("a", 10, "Skyros Body Lotion", gtin14=gtin),
+        row("a", 10, "Zephyr Body Lotion", gtin14=gtin),
         row("b", 20, "Body Lotion", gtin14=gtin),
     ]
     assert proposed(*coded)[0] == []

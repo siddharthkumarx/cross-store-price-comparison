@@ -35,7 +35,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections import Counter
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
 from functools import lru_cache
 from itertools import combinations, pairwise, permutations
@@ -59,9 +59,10 @@ STOP = _w(
     "edition version model serie style type aka discontinued past preorder us",
 )
 # What a store adds to describe an item. Without a barcode or part number even these count.
+# Not "premium": it praises one product and names the better of two others.
 SOFT = _w(
     "closed balanced unbalanced wireless wired bluetooth replacement spare part accessory",
-    "universal premium luxury flagship desktop portable original official exclusive",
+    "universal luxury flagship desktop portable original official exclusive",
     "bestseller sale clearance season regular standard",
 )
 # What only one store may say about a product under an equal barcode or part number. Every
@@ -358,27 +359,49 @@ def _plus(sign: re.Match[str]) -> str:
     return " " if re.search(r"\b(?:spf|pa)\W*\d*$", sign.string[: sign.start()]) else " plus "
 
 
+Rules = tuple[tuple[re.Pattern[str], str | Callable[[re.Match[str]], str]], ...]
+
+
+def _rules(*rules: tuple[str | re.Pattern[str], str | Callable[[re.Match[str]], str]]) -> Rules:
+    return tuple((re.compile(pattern), new) for pattern, new in rules)
+
+
+def _apply(rules: Rules, text: str) -> str:
+    for pattern, new in rules:
+        text = pattern.sub(new, text)
+    return text
+
+
+_AS_WRITTEN = _rules(
+    (r"(?<=[\u2122\u00ae\u00a9)\]])\+(?=[\s,|)]|$)", " plus "),  # "Hydra(TM)+"
+    (r"(?<=\d)[\u00ba\u02da]", "\u00b0"),
+)
+_FRACTION = re.compile(r"(?<=\d)(?=[\u00bc-\u00be\u2150-\u215e])")
+_FOLDED = _rules(
+    (r"(?<=\w)'s\b", "s"),  # "Men's" and "Mens", "70's" and "70s"
+    (r"(?<![a-z\d])([a-g])\s?[#\u266f]", r"\1 sharp"),  # keys of instruments
+    (r"(?<![a-z\d])([a-g])\u266d", r"\1 flat"),
+    (r"\bw/o\b(?!-)", " without "),  # not "w/O-Ring"
+    (r"\bw/(?=\s|\w)", " with "),
+    (r"(?<=\d),(?=\d{3}(?!\d))", ""),  # "$1,500" is one number
+    (r"(?<![^\s(])-\s?(?=\d+\s*(?:\u00b0|deg))", " minus "),  # "-20 degrees"
+    # "Bello+", "Vario W+" and "Sling 4+" name another model; "Oil + Milk" is "and".
+    (r"(?<!spf)(?<=\w)\s?\+(?=\s*(?:$|[,|;()\[\]]|-\s))", _plus),
+    (r"\b(?!spf|pa)([a-z]+\d+[a-z\d]*)\+(?![a-z\d])", r"\1 plus "),
+    (r"(?<=[^\W\d_])\+(?!\w)", " plus "),
+    (r"\s\+\s", " and "),
+)
+
+
 def fold(text: str) -> str:
     """Lower case, accents and marks removed, fractions kept ("½" becomes "1/2").
 
     Letters of other scripts are kept: a name that differs only in them must differ.
     """
-    text = re.sub(r"(?<=[\u2122\u00ae\u00a9)\]])\+(?=[\s,|)]|$)", " plus ", text)  # "Hydra(TM)+"
-    text = re.sub(r"(?<=\d)[\u00ba\u02da]", "\u00b0", text)
-    text = re.sub(r"(?<=\d)(?=[\u00bc-\u00be\u2150-\u215e])", " ", text.translate(_MARKS))
+    text = _FRACTION.sub(" ", _apply(_AS_WRITTEN, text).translate(_MARKS))
     text = unicodedata.normalize("NFKD", text)
     text = "".join(c for c in text if not unicodedata.combining(c)).translate(_MARKS)
-    text = text.lower().translate(_LETTERS).replace("&", " and ")
-    text = re.sub(r"(?<=\w)'s\b", "s", text)  # "Men's" and "Mens", "70's" and "70s"
-    text = re.sub(r"(?<![a-z\d])([a-g])\s?[#\u266f]", r"\1 sharp", text)  # keys of instruments
-    text = re.sub(r"(?<![a-z\d])([a-g])\u266d", r"\1 flat", text)
-    text = re.sub(r"\bw/o\b", " without ", re.sub(r"\bw/(?=\s|\w)", " with ", text))
-    text = re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", text)  # "$1,500" is one number
-    text = re.sub(r"(?<![^\s(])-\s?(?=\d+\s*(?:\u00b0|deg))", " minus ", text)  # "-20 degrees"
-    # "Bello+", "Vario W+" and "Sling 4+" name another model; "Oil + Milk" is "and".
-    text = re.sub(r"(?<!spf)(?<=\w)\s?\+(?=\s*(?:$|[|,;()\[\]]|-\s))", _plus, text)
-    text = re.sub(r"\b(?!spf|pa)([a-z]+\d+[a-z\d]*)\+(?![a-z\d])", r"\1 plus ", text)
-    return re.sub(r"\s\+\s", " and ", re.sub(r"(?<=[^\W\d_])\+(?!\w)", " plus ", text))
+    return _apply(_FOLDED, text.lower().translate(_LETTERS).replace("&", " and "))
 
 
 @dataclass(frozen=True)
@@ -497,15 +520,18 @@ def _said(tokens: list[str], brand: list[str]) -> int:
             return begin
 
 
+@lru_cache(maxsize=4096)
+def _brand_spellings(brand: str) -> tuple[list[str], ...]:
+    """The words of a brand, as written and as :func:`_spell` leaves them: of "HiFi Rose" the
+    title keeps "rose"."""
+    texts = {fold(brand), _spell(fold(brand))}
+    return tuple([t for t in _TOKEN.findall(x) if t not in ("the", "and")] for x in texts)
+
+
 def _strip_brand(tokens: list[str], brands: Iterable[str]) -> list[str]:
     """Without the brand at the start ("Focal Clear Mg") or after "by": maybe nothing."""
-    known: set[str] = set()
-    written: list[list[str]] = []
-    for brand in brands:
-        for text in {fold(brand), _spell(fold(brand))}:  # of "HiFi Rose" the title keeps "rose"
-            words = [t for t in _TOKEN.findall(text) if t not in ("the", "and")]
-            known |= set(words)
-            written.append(words)
+    written = [words for brand in brands for words in _brand_spellings(brand)]
+    known = {w for words in written for w in words}
     out = tokens[max((_said(tokens, words) for words in written), default=0) :]
     for i in range(len(out) - 1, 0, -1):
         if out[i - 1] == "by" and all(t in known for t in out[i:]):
@@ -627,43 +653,46 @@ _BADGE = re.compile(
 )
 
 
+_SPELLED = _rules(
+    (_BADGE, " "),
+    (r"\b(?:super|fully)[\s-]+automatic\b", " automatic "),
+    (r"\b(?:(?:active|adaptive)\s+)?noise[\s-]cancel\w*", " anc "),
+    (r"\bear[\s-](pad|tip|cushion)(?=s?\b)", r"ear\1"),
+    (r"\b(?:cushion )?ear(?:pad|cushion)(s?)(?: cushions?)?\b", r"earpad\1"),
+    (r"\bpre[\s-]amp", "preamp"),
+    (r"\b(?:dual|double)[\s-]boiler\b", " dualboiler "),
+    (r"\bsingle[\s-]boiler\b", " singleboiler "),
+    (r"\bheat[\s-]exchang(?:er|e)\b", " heatexchanger "),
+    (r"\bhigh[\s-]fidelity\b", "highfidelity"),
+    (r"\bgaming headset", "gaming headphone"),
+    (_LETTERED + r"[\s-]+([a-z0-9])\b(?!\.\d)", r"\1\2"),
+    (r"\bsize[\s-]+([a-z])\b", r"size\1"),
+    (r"(?<=\s)-\s*([a-z])(?=\s*$)", r" letter\1 "),  # "Initial Necklace - W"
+    (r"\b([a-z]+\d[a-z\d]*)-([a-z])\b", r"\1\2"),  # "C3L-A"
+    (r"\b(\d+)[\s-]*pins?\b", r"\1pin"),
+    (r"\bextra[\s-]+extra[\s-]+(large|small)\b", r"xx\1"),
+    (r"\bextra[\s-]+(large|small)\b", r"x\1"),
+    (r"\bph\b", " "),
+    (r"\b(?:a\.k\.a\.?|aka)\s[^,;(|\x1f]*", " "),  # another name of the same thing
+    (r"\b(headphone|earphone|iem|coffee|espresso)s?\s+edition\b", r" edition\1 "),
+    (r"\bedt\b", " eau de toilette "),
+    (r"\bedp\b", " eau de parfum "),
+    (r"\bvolume l\b", "volume i"),
+    (r"\bno\b[\s.]*(?=\d)", " "),  # "No. 28"
+    (r"\b(?:no|without)[\s-]+([a-z]+)", r" sans\1 "),
+    (r"\bnon[\s-]?([a-z]{3,})", r" sans\1 "),
+    (r"\b([a-z])-(?=\s*(?:$|[,/)\x1f]))", r"\1 minus "),  # "Formula M-"
+    (_NEUTRAL_PHRASE, lambda m: " headphone " if re.match(r"in[\s-]ear", m[0]) else " "),
+    (_GEN, lambda m: f" gen{_ROMAN.get(m[1] or '', m[1] or m[2] or m[3])} "),
+)
+
+
 def _spell(text: str) -> str:
     """Phrases every store spells its own way, made one."""
-    text = _BADGE.sub(" ", text)
-    text = re.sub(r"\b(?:super|fully)[\s-]+automatic\b", " automatic ", text)
-    text = re.sub(r"\b(?:(?:active|adaptive)\s+)?noise[\s-]cancel\w*", " anc ", text)
-    text = re.sub(r"\bear[\s-](pad|tip|cushion)(?=s?\b)", r"ear\1", text)
-    text = re.sub(r"\b(?:cushion )?ear(?:pad|cushion)(s?)(?: cushions?)?\b", r"earpad\1", text)
-    text = re.sub(r"\bpre[\s-]amp", "preamp", text)
-    text = re.sub(r"\b(?:dual|double)[\s-]boiler\b", " dualboiler ", text)
-    text = re.sub(r"\bsingle[\s-]boiler\b", " singleboiler ", text)
-    text = re.sub(r"\bheat[\s-]exchang(?:er|e)\b", " heatexchanger ", text)
-    text = re.sub(r"\bhigh[\s-]fidelity\b", "highfidelity", text)
-    text = re.sub(r"\bgaming headset", "gaming headphone", text)
-    text = re.sub(_LETTERED + r"[\s-]+([a-z0-9])\b(?!\.\d)", r"\1\2", text)
-    text = re.sub(r"\bsize[\s-]+([a-z])\b", r"size\1", text)
-    text = re.sub(r"(?<=\s)-\s*([a-z])(?=\s*$)", r" letter\1 ", text)  # "Initial Necklace - W"
-    text = re.sub(r"\b([a-z]+\d[a-z\d]*)-([a-z])\b", r"\1\2", text)  # "C3L-A"
-    text = re.sub(r"\b(\d+)[\s-]*pins?\b", r"\1pin", text)
-    text = re.sub(r"\bextra[\s-]+extra[\s-]+(large|small)\b", r"xx\1", text)
-    text = re.sub(r"\bextra[\s-]+(large|small)\b", r"x\1", text)
-    text = re.sub(r"\bph\b", " ", text)
-    text = re.sub(
-        r"\b(?:a\.k\.a\.?|aka)\s[^,;(|\x1f]*", " ", text
-    )  # another name of the same thing
-    text = re.sub(r"\b(headphone|earphone|iem|coffee|espresso)s?\s+edition\b", r" edition\1 ", text)
-    text = re.sub(r"\bedp\b", " eau de parfum ", re.sub(r"\bedt\b", " eau de toilette ", text))
-    text = re.sub(r"\bvolume l\b", "volume i", text)
-    text = re.sub(r"\bno\b[\s.]*(?=\d)", " ", text)  # "No. 28"
-    text = re.sub(r"\b(?:no|without)[\s-]+([a-z]+)", r" sans\1 ", text)
-    text = re.sub(r"\bnon[\s-]?([a-z]{3,})", r" sans\1 ", text)
-    text = re.sub(r"\b([a-z])-(?=\s*(?:$|[,/)\x1f]))", r"\1 minus ", text)  # "Formula M-"
-    text = _NEUTRAL_PHRASE.sub(
-        lambda m: " headphone " if re.match(r"in[\s-]ear", m[0]) else " ", text
-    )
-    return _GEN.sub(lambda m: f" gen{_ROMAN.get(m[1] or '', m[1] or m[2] or m[3])} ", text)
+    return _apply(_SPELLED, text)
 
 
+@lru_cache(maxsize=65536)
 def _word(word: str) -> str:
     if len(word) > 1 and word in _ROMAN:
         return "gen" + _ROMAN[word]
@@ -742,8 +771,12 @@ def _code_condition(code: str, named_open: bool) -> frozenset[str]:
 
 
 @lru_cache(maxsize=65536)
+def _sku_words(sku: str) -> tuple[str, ...]:
+    return tuple(_TOKEN.findall(fold(sku)))
+
+
 def _sku_text(sku: str) -> str:
-    return "".join(_TOKEN.findall(fold(sku)))
+    return "".join(_sku_words(sku))
 
 
 _FAMILY = {"vol": "size", "oz": "size", "mass": "size"}
@@ -887,7 +920,8 @@ def _initials(short: set[str], long: Sequence[str], missing: set[str]) -> set[st
             for i in range(len(long) - n + 1):
                 run = long[i : i + n]
                 if (
-                    all(len(w) > 2 and w in missing | STOP for w in run)
+                    run[0][0] == word[0]
+                    and all(len(w) > 2 and w in missing | STOP for w in run)
                     and "".join(w[0] for w in run) == word
                 ):
                     out |= {word, *run}
@@ -899,7 +933,7 @@ _ENDING = re.compile(r"(?:|e|s|es|y|er|ers|ed|ing|ings|ion|ions|al|or|ly|ish|en)
 
 def _typo(a: str, b: str) -> bool:
     """One letter apart, or one stem ("polish" / "polishing"); never for known words."""
-    if any(ch.isdigit() for ch in a + b) or a[0] != b[0]:
+    if a[0] != b[0] or any(ch.isdigit() for ch in a + b):
         return False
     if any(w in TYPE or w in VARIANT or w in COLOR or w in ACCESSORY for w in (a, b)):
         return False
@@ -1034,13 +1068,103 @@ def _generations(code: str) -> set[str]:
     return {w.removeprefix("gen") for w in map(_word, words) if re.fullmatch(r"gen\d+", w)}
 
 
+def _short_forms(word: str) -> set[str]:
+    """ "BLK", "SLV", "GRY": the first letter and two or more of the other consonants."""
+    rest = re.sub("[aeiou]", "", word[1:])
+    runs = (some for n in range(2, len(rest) + 1) for some in combinations(rest, n))
+    return {word[0] + "".join(some) for some in runs}
+
+
+_SHORT_COLOR = frozenset().union(
+    *map(
+        _short_forms,
+        _w(
+            "black white silver gold gray green brown pink purple orange yellow copper bronze",
+            "titanium",
+        ),
+    )
+)
+
+
+def _within(short: str, word: str) -> bool:
+    """The letters of one word in their order: "slv" in "silver", "catridge" in "cartridge"."""
+    letters = iter(word)
+    return short[:1] == word[:1] and all(c in letters for c in short)
+
+
+def _begins(code: str, words: Sequence[str]) -> bool:
+    """ "seqt": two letters or more from the beginning of words in a row, "Series QT"."""
+    return not code or any(
+        word.startswith(code[:n]) and _begins(code[n:], words[i + 1 :])
+        for i, word in enumerate(words)
+        for n in range(2, min(len(code), len(word)) + 1)
+    )
+
+
+def _finish(mine: Listing, other: Listing, names: str) -> set[str]:
+    """The colour, or the last words, of a part number that nothing else explains.
+
+    "AXON-PRO-SILVER" and "AXON-PRO" may be two finishes of one name, and so may
+    "Axon4-MKII-JadeGlow" and "AXON-4-MKII". Shorter ends ("-SB", "-GC") and codes that end
+    in a number ("-RSTC-60418") are every store's own: they are no reason.
+    """
+    parts, theirs = (
+        _TOKEN.findall(fold(re.sub(r"(?<=[a-z])(?=[A-Z])", " ", x.sku))) for x in (mine, other)
+    )
+    known = [_word(w) for w in _TOKEN.findall(names)]
+    letters = [w for x in theirs for w in re.findall("[a-z]{3,}", x)]
+
+    def explained(word: str) -> bool:
+        return (
+            any(_within(_word(word), w) or (len(w) > 3 and w in word) for w in known)
+            or any(_within(word, w) or _within(w, word) for w in letters)
+            or word in "".join(_TOKEN.findall(names))
+            or _begins(word, known)
+        )
+
+    colors = [w for x in parts for w in re.findall("[a-z]+", x)]
+    colors = [w for w in colors if _word(w) in COLOR or w in _SHORT_COLOR]
+    said = set() if any(explained(w) for w in colors) else set(colors)
+    while parts and (len(parts[-1]) == 1 or parts[-1] in _CODE_CONDITION or parts[-1] == "open"):
+        parts.pop()
+    end: set[str] = set()
+    while parts and re.fullmatch("[a-z]{4,}", parts[-1]) and parts[-1] not in _NO_OPTION:
+        if explained(parts[-1]):
+            break
+        end.add(parts.pop())
+    # The words of the model come first, else all of the code is the store's own.
+    return said | end if any(len(w) > 2 and explained(w) for w in parts) else said
+
+
+def _one_form(sku_a: str, sku_b: str) -> bool:
+    """Two numbers of one maker: "300-AX-4016-00" and "300-AX-4017-00".
+
+    They are built alike and begin alike, and a group with a digit differs. A barcode in
+    place of a part number counts too, but not one of a till ("2100000..."), and not a
+    store's own word ("-USED", "-OPEN").
+    """
+    a, b = (re.findall(r"[a-z\d]+", fold(sku)) for sku in (sku_a, sku_b))
+    form_a, form_b = (["".join("0" if c.isdigit() else "a" for c in g) for g in x] for x in (a, b))
+    code_a, code_b = "".join(a), "".join(b)
+    if form_a != form_b or len(code_a) < 6 or re.fullmatch(r"2\d{10,}", code_a):
+        return False
+    differ = [x for x, y in zip(a, b, strict=True) if x != y]
+    if not differ or not all(any(c.isdigit() for c in x) for x in differ):
+        return False
+    alike = next(i for i, (x, y) in enumerate(zip(code_a, code_b, strict=True)) if x != y)
+    return 2 * alike >= len(code_a)
+
+
 def _part_numbers(a: Listing, b: Listing, named: set[str]) -> Check | None:
     """What the part numbers say differently, and neither name nor page address says."""
     code_a, code_b = (fold(x.sku).replace("bluetooth", "wireless") for x in (a, b))
     if code_a == code_b:
         return None
-    names = " ".join(fold(" ".join([x.title, *x.options, x.address])) for x in (a, b))
-    said: set[str] = set()
+    if _one_form(a.sku, b.sku):
+        both = f"{_show([a.sku])} / {_show([b.sku])}"
+        return Check(CONFLICT, f"two part numbers of one maker: {both}")
+    names = " ".join(fold(" ".join([x.brand, x.title, *x.options, x.address])) for x in (a, b))
+    said: set[str] = _finish(a, b, names) | _finish(b, a, names)
     for tells in _CODE_TELLS:
         if not tells.search(names):
             said |= set(tells.findall(code_a)) ^ set(tells.findall(code_b))
@@ -1053,7 +1177,7 @@ def _part_numbers(a: Listing, b: Listing, named: set[str]) -> Check | None:
 
 def _marked(a: Listing, b: Listing) -> str:
     """One part number is the other one and a word for the condition: "Anser", "Anser-OPEN"."""
-    short, long = sorted((_TOKEN.findall(fold(x.sku)) for x in (a, b)), key=len)
+    short, long = sorted((_sku_words(x.sku) for x in (a, b)), key=len)
     rest = long[len(short) :] if short and long[: len(short)] == short else []
     return "".join(rest) if "".join(rest) in _CODE_CONDITION.keys() | {"open"} else ""
 

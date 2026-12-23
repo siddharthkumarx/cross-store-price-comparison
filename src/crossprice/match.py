@@ -269,9 +269,12 @@ class Idf:
             df.update(o.model | o.options)
         self.n = max(1, len(seen_products))
         self.df = df
+        self._weights: dict[str, float] = {}
 
     def w(self, tok: str) -> float:
-        return math.log(1 + self.n / (1 + self.df.get(tok, 0))) + 0.1
+        if tok not in self._weights:
+            self._weights[tok] = math.log(1 + self.n / (1 + self.df.get(tok, 0))) + 0.1
+        return self._weights[tok]
 
 
 def text_similarity(a: Offer, b: Offer, idf: Idf) -> float:
@@ -293,8 +296,10 @@ def text_similarity(a: Offer, b: Offer, idf: Idf) -> float:
 def fuzzy_score(a: Offer, b: Offer, idf: Idf) -> float:
     if a.brand_key != b.brand_key or not a.brand_key:
         return 0.0
-    base = text_similarity(a, b, idf)
-    return round(base * _number_factor(a, b) * _option_factor(a, b) * _price_factor(a, b), 4)
+    number, option, price = _number_factor(a, b), _option_factor(a, b), _price_factor(a, b)
+    if not (number and option and price):
+        return 0.0
+    return round(text_similarity(a, b, idf) * number * option * price, 4)
 
 
 def mpn_score(a: Offer, b: Offer, idf: Idf) -> float:
@@ -413,7 +418,7 @@ def agreeing_pairs(offers: Iterable[Offer]) -> set[KeyPair]:
         for a, b in combinations(group, 2)
         if a.retailer_id != b.retailer_id
     }
-    return {(a.key, b.key) for a, b in pairs if name_check(a, b, "fuzzy").ok}
+    return {(a.key, b.key) for a, b in pairs if names_agree(a, b, "fuzzy")}
 
 
 def _code(x: Listing) -> str:
@@ -451,7 +456,7 @@ def lettered_pairs(offers: Iterable[Offer]) -> set[KeyPair]:
         if a.retailer_id != b.retailer_id
         and all(len(products[(o.retailer_id, brand, code)]) == 1 for o in (a, b))
         and any(_says_more(code, o.listing) for o in (a, b))
-        and name_check(a, b, "mpn").ok
+        and names_agree(a, b, "mpn")
     }
 
 
@@ -459,7 +464,7 @@ def ranked_pairs(offers: list[Offer], scored: Scored | None = None) -> Ranked:
     """Every pair with a score, and every pair whose names agree in whatever words."""
     by_key = {o.key: o for o in offers}
     ranked: Ranked = {
-        (x, y): (tier == "mpn" and name_check(by_key[x], by_key[y], tier).ok, s, tier)
+        (x, y): (tier == "mpn" and names_agree(by_key[x], by_key[y], tier), s, tier)
         for (x, y), (s, tier) in (scored_pairs(offers) if scored is None else scored).items()
     }
     lettered = lettered_pairs(offers)
@@ -594,6 +599,12 @@ def name_check(a: Offer, b: Offer, tier: str) -> Check:
     return c
 
 
+def names_agree(a: Offer, b: Offer, tier: str) -> bool:
+    """``name_check(a, b, tier).ok``, but the prices are asked first: they refuse most pairs."""
+    limit = max(GAP_SIZED[tier], GAP_NO_SIZE[tier])
+    return price_gap(a, b) <= limit and name_check(a, b, tier).ok
+
+
 Shelf = Mapping[tuple[str, str], list[Offer]]
 SOLD_APART = "and a store sells the two names as two products"
 
@@ -622,11 +633,12 @@ def _sold_apart(a: Offer, b: Offer, shelf: Shelf) -> bool:
     """Whether some store sells the two names as two products, or two options of one.
 
     Asked when only one name carries a word: a store that lists both "The Cream" and "The
-    Ultimate Soothing Cream" shows that the word tells two products apart.
+    Ultimate Soothing Cream" shows that the word tells two products apart. Its two products
+    have two part numbers, so only the names are asked.
     """
 
     def named(x: Offer, o: Offer) -> bool:
-        return name_check(x, o, "fuzzy").verdict != CONFLICT
+        return check(_bare(x.listing), _bare(o.listing), "name").verdict != CONFLICT
 
     for (_, brand), listings in shelf.items():
         if brand not in (a.brand_key, b.brand_key):

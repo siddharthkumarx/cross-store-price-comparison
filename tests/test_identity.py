@@ -170,6 +170,15 @@ def test_only_known_describing_words_may_stand_in_one_name_alone() -> None:
     assert said("Rice Barrier Zanzibar Cream") == CONFLICT  # nobody told us what it means
 
 
+def test_praise_that_also_names_the_better_of_two_products() -> None:
+    """One store sells a cable and its better sister, "Premium", under two numbers."""
+    a, b = Listing("Acme", "Dragon USB Cable"), Listing("Acme", "Dragon Premium USB Cable")
+    said = check(a, b)
+    assert not said.ok
+    assert said.only == {"premium"}  # one price and the shelves may answer it
+    assert check(a, Listing("Acme", "Luxury Dragon USB Cable")).ok
+
+
 @pytest.mark.parametrize(("a", "b"), [("Dr. Jart+", "Dr. Barbara Sturm"), ("La Mer", "La Prairie")])
 def test_brands_that_share_a_title_are_two_brands(a: str, b: str) -> None:
     assert check(Listing(a, "Hydrating Serum"), Listing(b, "Hydrating Serum")).verdict == CONFLICT
@@ -429,6 +438,67 @@ def test_part_numbers_speak_where_the_names_are_silent() -> None:
     assert says("Anser Amp", "ANS-1", "7001-22")  # each store has a number of its own
 
 
+def _coded(
+    name: str, code_a: str, code_b: str, evidence: Evidence = "name", option: str = ""
+) -> bool:
+    """One name, two part numbers: is it called the same, asked either way?"""
+    a, b = (Listing("Acme", name, (option,) if option else (), sku=c) for c in (code_a, code_b))
+    assert check(a, b, evidence).verdict == check(b, a, evidence).verdict
+    return check(a, b, evidence).ok
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "AXON-SILVER",
+        "Axon Slv",
+        "AXON-BLK",
+        "AXON (Black)",
+        "Axon-JadeGlow",
+        "axon-padauk",
+        "AXON-GRY-OB",
+    ],
+)
+def test_a_finish_that_only_one_part_number_names(code: str) -> None:
+    name = "Axon Dac (Open Box)" if code.endswith("OB") else "Axon Dac"
+    assert not _coded(name, "AXON", code)
+    assert _coded(name, "AXON", code, "identifier")  # one barcode is stronger than that
+
+
+@pytest.mark.parametrize(
+    ("name", "code_a", "code_b", "option"),
+    [
+        ("Axon Dac", "AXON-SLV", "Axon (Silver)", ""),  # both name it
+        ("Axon Dac", "AXON", "AXON-SLV", "Silver"),  # the names name it
+        ("Axon Dac", "AXON-G", "Axon-BlackGrey", "Gray"),
+        ("Axon Dac", "AXON", "AXON-SB", ""),  # two letters are a store's own
+        ("Axon Dac", "AXON", "AXON-STANDARD", ""),
+        ("Axon Phono Cartridge", "AXON", "axon-catridge", ""),  # a slip of the pen
+        ("Axon Series QT Headphones", "AXON-15", "AXN-SEQT", ""),
+        ("Axon Restorative Cream", "60401-01", "ACME-RSTC-60418", ""),
+        ("Hard Shell Carrying Case", "HX-12", "ACME-FIRMCARRYINGCASE", ""),
+    ],
+)
+def test_a_part_number_that_says_nothing_new(
+    name: str, code_a: str, code_b: str, option: str
+) -> None:
+    assert _coded(name, code_a, code_b, option=option)
+
+
+def test_two_part_numbers_of_one_maker() -> None:
+    assert not _coded("Axon Classic Headphones", "300-AX-4016-00", "300-AX-4017-00")
+    assert not _coded("Axon Phono 3", "0724051", "0724057")
+    assert not _coded("Axon Player", "7KRT20-AXBL01", "7KRT20-AXBC01", option="Rich Gray")
+    assert not _coded("Axon Serum", "5000000906811", "5000000906859")  # two barcodes
+    assert _coded("Axon Classic Headphones", "300-AX-4016-00", "300-AX-4017-00", "identifier")
+    # The numbers of two stores: nothing in common, or only the till that made them.
+    assert _coded("Axon Headphones", "508001", "700902")
+    assert _coded("Axon Serum", "210000010001", "210000012345")
+    # A word of the store, and a letter for a colour that both names state.
+    assert _coded("Axon XS (Open Box)", "AXON-XS-USED", "AXON-XS-OPEN")
+    assert _coded("Axon R2000 Amplifier", "AX-R2000-B", "AX-R2000-K", option="Black")
+
+
 def test_an_option_is_read_the_way_the_title_spells_it() -> None:
     both = "X-R01/X-R01PLUS Cable"
     small, plus = Listing("Acme", both, ("X-R01",)), Listing("Acme", both, ("X-R01 PLUS",))
@@ -464,10 +534,18 @@ def test_a_title_may_print_the_part_number_that_both_listings_carry() -> None:
         ("Neo 3 | Ultra-Res Desktop DAC", "Neo 3 Desktop DAC"),
         ("Headphone Adapter | 2.5mm to 4.4mm Adapter", "2.5mm to 4.4mm Headphone Adapter"),
         ("Elisa Double Boiler Espresso Machine", "Elisa Dual-Boiler Espresso Machine"),
+        ("Trail Knife w/o Sheath", "Trail Knife without Sheath"),
+        ("Trail Knife w/ Sheath", "Trail Knife with Sheath"),
     ],
 )
 def test_two_spellings_of_one_thing(a: str, b: str) -> None:
     assert check(Listing("Acme", a), Listing("Acme", b), "name").ok
+
+
+def test_with_and_without_are_two_things() -> None:
+    a, b = Listing("Acme", "Trail Knife w/ Sheath"), Listing("Acme", "Trail Knife w/o Sheath")
+    assert not check(a, b, "name").ok
+    assert not check(a, b).ok
 
 
 def test_a_direction_and_a_boiler_are_no_spelling() -> None:

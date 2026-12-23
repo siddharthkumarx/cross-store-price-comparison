@@ -57,6 +57,7 @@ from crossprice.match import (
     gtin_pairs,
     name_check,
     name_keys,
+    names_agree,
     proposals,
     ranked_pairs,
     to_offer,
@@ -134,12 +135,15 @@ class Tally:
     bad: Counter[Key] = field(default_factory=Counter)
     doubles: Counter[Key] = field(default_factory=Counter)
     pairs: list[dict[str, str]] = field(default_factory=list)
+    seconds: dict[str, float] = field(default_factory=lambda: defaultdict(float))  # by part
 
     def add(self, other: Tally) -> None:
         self.asked += other.asked
         self.bad += other.bad
         self.doubles += other.doubles
         self.pairs += other.pairs
+        for part, seconds in other.seconds.items():
+            self.seconds[part] += seconds
 
     def note(self, key: Key, a: OfferRow, b: OfferRow, outcome: str, reason: str) -> None:
         """A wrong or missed pair, or a store's own double, for the private file."""
@@ -262,10 +266,9 @@ def _close(shelf: Sequence[Offer]) -> list[tuple[Offer, Offer]]:
 
 
 def _judge(tally: Tally, key: Key, source: Source, a: Offer, b: Offer) -> None:
-    c = name_check(a, b, EVIDENCE[key[1]])
-    if c.ok:
+    if names_agree(a, b, EVIDENCE[key[1]]):
         x, y = source.by_key[a.key], source.by_key[b.key]
-        tally.note(key, x, y, "double" if double(x, y) else "wrong", c.reason)
+        tally.note(key, x, y, "double" if double(x, y) else "wrong", "")
 
 
 def one_shelf(source: Source, unit: int, first: int, every: bool) -> Tally:
@@ -570,15 +573,19 @@ def _tasks(parts: Sequence[str]) -> Iterator[Task]:
 
 
 def _work(task: Task) -> Tally:
+    began = time.process_time()
     part, s, unit, first = task
     source = _world[s]
     if part == SHELF:
-        return one_shelf(source, unit, first, _every)
-    if part == GONE:
-        return answer_gone(source, _brand_groups(source)[unit])
-    if part == CHANGED:
-        return rewritten(source, unit)
-    return full_shelf(source, unit)
+        tally = one_shelf(source, unit, first, _every)
+    elif part == GONE:
+        tally = answer_gone(source, _brand_groups(source)[unit])
+    elif part == CHANGED:
+        tally = rewritten(source, unit)
+    else:
+        tally = full_shelf(source, unit)
+    tally.seconds[part] = time.process_time() - began
+    return tally
 
 
 def run(sources: Path, workers: int, parts: Sequence[str] = PARTS, every: bool = False) -> Tally:
@@ -708,7 +715,8 @@ def main(argv: list[str] | None = None) -> int:
     if a.out:
         a.out.parent.mkdir(parents=True, exist_ok=True)
         a.out.write_text(json.dumps(numbers, indent=1) + "\n", encoding="utf-8")
-    print(f"{time.monotonic() - began:.0f} s with {a.workers} workers")
+    by_part = ", ".join(f"{part} {s:.0f}" for part, s in tally.seconds.items())
+    print(f"{time.monotonic() - began:.0f} s with {a.workers} workers; CPU: {by_part}")
     return 0
 
 
