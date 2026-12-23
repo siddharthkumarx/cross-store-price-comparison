@@ -60,7 +60,7 @@ Numbered build items. Status: `done`, `in progress`, `next`, `later`.
     the rules (D-023 to D-027, 2026-12-23).
 24. `open` A person reads the check sheet of 23 Dec 2026, 200 pairs a matcher;
     `data/precision/checked.json` is written from it. Each of the three matchers has enough
-    pairs on it (barcode 206, part number 243, name 1,051). Until all three have passed, no
+    pairs on it (barcode 206, part number 243, name 1,050). Until all three have passed, no
     claim about the matches.
 25. `open` The second category: [second-category.md](second-category.md). Starts with the
     owner's choice and terms check.

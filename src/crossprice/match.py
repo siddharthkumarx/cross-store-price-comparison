@@ -669,19 +669,24 @@ def _open_choice(a: Offer, b: Offer, shelf: Shelf) -> bool:
     return False
 
 
-def _name_at_two_prices(x: Offer, shelf: Shelf) -> bool:
-    """Whether the store sells something else under this very name: one name, two prices.
+def _name_of_two(x: Offer, shelf: Shelf) -> str:
+    """How the store sells something else under this very name, or "".
 
-    Its page addresses and part numbers may tell the two apart ("salt-shaker-womens-polo").
-    The other store need not have them, so only the names are asked.
+    At another price, or on a page of its own: "card-wallet" and "card-wallet-dark-brown", or
+    two part numbers that name two colours. The other store need not say which of the two it
+    has, so a pair of names proves nothing.
     """
     keys = name_keys(x.listing)
-    return any(
-        not keys.isdisjoint(name_keys(o.listing))
-        and price_gap(x, o) > GAP_NONE
-        and check(_bare(x.listing), _bare(o.listing), "name").ok
-        for o in shelf.get((x.retailer_id, x.brand_key), ())
-    )
+    for o in shelf.get((x.retailer_id, x.brand_key), ()):
+        if keys.isdisjoint(name_keys(o.listing)):
+            continue
+        if check(_bare(x.listing), _bare(o.listing), "name").ok:
+            if price_gap(x, o) > GAP_NONE:
+                return "a store sells this name at two prices"
+            c = check(x.listing, o.listing, "name")
+            if not c.ok or c.doubt:
+                return "a store sells two things under this name"
+    return ""
 
 
 def _marked_out(x: Offer, y: Offer, shelf: Shelf) -> str:
@@ -734,8 +739,8 @@ def shelf_check(a: Offer, b: Offer, tier: str, shelf: Shelf) -> Check:
             if note := _marked_out(x, y, shelf):
                 return Check(CONFLICT, f"a note on one option only: {note}")
     if c.ok and tier == "fuzzy":
-        if any(_name_at_two_prices(x, shelf) for x in (a, b)):
-            return Check(NO_SIZE, "a store sells this name at two prices")
+        if two := _name_of_two(a, shelf) or _name_of_two(b, shelf):
+            return Check(NO_SIZE, two)
         for x, y in ((a, b), (b, a)):
             others = shelf.get((x.retailer_id, x.brand_key), ())
             products = [o.listing for o in others if o.product_id != x.product_id]

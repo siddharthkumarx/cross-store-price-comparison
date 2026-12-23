@@ -1071,8 +1071,9 @@ def _address(address: str) -> _Address:
     return _Address(tuple(found.sizes), frozenset(said), codes, models, words)
 
 
-# Whom a thing is made for: the men's and the women's polo of one print, at one price.
-_WEARER = _w("men women")
+# What two products of one name and one price differ in: whom they are made for, and the colour.
+# Another size, a set or the next model mostly has another price.
+_AT_ONE_PRICE = _w("men women") | COLOR
 
 
 def _runs(words: Sequence[str]) -> frozenset[str]:
@@ -1099,11 +1100,12 @@ def _addresses(
 ) -> tuple[Check | None, str]:
     """What only the page addresses say, where both names are silent: a conflict, or a doubt.
 
-    A page keeps the address it was born with, so most of what only one address says (a
-    colour, "bundle", "8-5-oz", the model or the year before) describes the same thing. It
-    counts when the prices differ too, which is for the caller to see. Two addresses that each
-    say another word ("mounting-base-round", "mounting-base-diamond") are two pages for two
-    things.
+    Two addresses that each say another word ("mounting-base-round", "mounting-base-diamond")
+    are two pages for two things. A colour in one address only ("card-wallet",
+    "card-wallet-dark-brown") says between names alone what one in a part number does. A size,
+    a set or another model there is a doubt, for a page keeps the address it was born with: it
+    counts when the prices differ, or when one store sells both pages, which is for the caller
+    to see. Any other word that only one address says may describe.
     """
     xa, xb = _address(a.address), _address(b.address)
     if xa == xb:
@@ -1136,7 +1138,7 @@ def _addresses(
         return Check(CONFLICT, f"the page addresses end in other letters: {both}"), ""
     own_a, own_b = hidden(xa.words, xb), hidden(xb.words, xa)
     words = (own_a | own_b) & (VARIANT | COLOR) | before
-    if words & _WEARER and evidence == "name":
+    if words & _AT_ONE_PRICE and evidence == "name":
         return Check(CONFLICT, f"in one page address only: {_show(words)}"), ""
     # What a name may leave out, an address may add, and it may spell the name its own way.
     spelled = "".join(_words_of(replace(a, address="")) + _words_of(replace(b, address="")))
@@ -2065,8 +2067,6 @@ def _check(a: Listing, b: Listing, evidence: Evidence) -> Check:
     hidden, doubt = _addresses(a, b, fa, fb, evidence)
     if evidence == "name":
         hidden = hidden or _part_numbers(a, b, {w for f in (fa, fb) for w in f.words})
-    else:  # under one code an address that only adds something describes
-        doubt = ""
     if hidden := hidden or _added(a, b):
         return hidden
     if differ:

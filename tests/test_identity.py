@@ -405,10 +405,10 @@ def test_a_page_that_still_has_the_address_of_the_model_before() -> None:
         Listing("Acme", "SRX-550DJ Headphones", address=f"{code}-headphones")
         for code in ("srx-750dj", "srx-550dj")
     )
-    said = check(x, y, "name")
-    assert said.ok
-    assert "srx750dj" in said.doubt
-    assert not check(x, y).doubt  # under one code an address that only adds something describes
+    for evidence in EVIDENCE:
+        said = check(x, y, evidence)
+        assert said.ok
+        assert "srx750dj" in said.doubt
 
 
 @pytest.mark.parametrize(
@@ -489,7 +489,6 @@ def test_one_product_that_two_stores_write_their_own_way(a: Listing, b: Listing)
         ("acme-thing-headphones", "acme-thing-monitors"),
         ("the-thing-by-acme", "thing-in-ear-headphones"),
         ("h101", "p-4711"),  # each store's own number: nothing about the name
-        ("ax-1010-black", "4711-sand"),
     ],
 )
 def test_two_page_addresses_of_one_thing(a: str, b: str) -> None:
@@ -590,9 +589,15 @@ def test_the_page_address_speaks_where_both_names_are_silent() -> None:
     small, large = oil("orange-perfume-oil-6ml"), oil("orange-perfume-oil-30ml")
     bare = oil("orange-perfume-oil")
     assert check(small, large, "name").verdict == CONFLICT
-    # What only one address says is a doubt: it counts once the prices differ (test_match.py).
+    # What only one address says is a doubt: it counts once the prices differ, or when one store
+    # sells both pages (test_match.py).
     assert check(bare, large, "name").doubt == "only one page address states 30ml"
-    assert check(bare, oil("black-orange-perfume-oil"), "name").doubt.endswith('"black"')
+    assert check(bare, oil("orange-perfume-oil-kit"), "name").doubt.endswith('"kit"')
+    # Two colours mostly have one price: between names alone that tells at any price.
+    black = oil("black-orange-perfume-oil")
+    assert check(bare, black, "name").verdict == CONFLICT
+    assert check(bare, black).doubt.endswith('"black"')
+    assert check(oil("ax-1010-black"), oil("4711-sand"), "name").verdict == CONFLICT
     assert check(bare, oil("orange-perfume-oil"), "name").doubt == ""
     assert check(oil("orange-candle-8-5-oz"), oil("orange-candle-8-oz"), "name").verdict == CONFLICT
     # The name wins over its address: a page keeps the address it was born with.

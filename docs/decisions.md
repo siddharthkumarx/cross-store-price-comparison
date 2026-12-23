@@ -382,9 +382,9 @@ dataset card state the overlap shortfall.
   real sales among them. A sale is measured against the price before it where the store
   states one.
 - **Where only the page address or the part number tells:** the condition is read there too.
-  For the name matcher another size or another model code in both addresses, "women" in one, or
-  a plug, a generation or "wireless" that only the part numbers state, is a conflict; other
-  words in one address only count when the prices differ.
+  For the name matcher another size or another model code in both addresses, "women" or a colour
+  in one, or a plug, a generation or "wireless" that only the part numbers state, is a conflict;
+  other words in one address only count when the prices differ.
 - **Open to the owner:** the limits are set on the careful side. A wider one brings pairs
   back; the truth set says how many wrong ones come with them.
 - **Unchanged:** what is read from the stores, the pace, the rest rule, the pass bar (D-022)
@@ -483,22 +483,27 @@ of one store. The causes, not the pairs, are rules now:
 - **Two part numbers can say two products whatever the barcode says:** each names another colour,
   one adds a word that only its own name adds too, or the maker numbers both.
 - **Two page addresses that each say something else** ("base-round", "base-diamond"), two model
-  codes, or other letters at the end are a conflict for all three matchers. What only one address
-  says counts as before: for the name matcher, when the prices differ. A page that was made for
-  the model or the harvest before keeps its address, so that is no conflict either.
+  codes, or other letters at the end are a conflict for all three matchers. A size, a set or
+  another model that only one address says counts when the prices differ, now under one barcode or
+  part number too. At one price it does not: a page that was made for the model or the harvest
+  before keeps its address. A colour there counts between names alone at one price as well, as it
+  does in a part number (D-026), because two colours of a thing mostly have one price.
 - **What a thing comes with is not the thing:** "Headphones with Amplifier" and "Headphone
   Amplifier". A "+" between two words that the other name writes side by side adds something.
 - **Brands:** a word of the trade ("audio", "coffee") does not make two makers one, and a brand
   hides no word of the name: "Maple Checkers" by "Maple Harbor" is still a set of maple.
 - **Listed twice** (D-024) is a product only when the part numbers and the page addresses of its two
-  pages do not tell them apart either. Otherwise the two are a tie, and the pair is held.
-
+  pages do not tell them apart either. Otherwise the store sells two things under one name
+  ("phone-case", "phone-case-lens-kit"), and between names alone the pair is held, whatever the
+  other store writes.
+- **Tried and taken back:** to hold a pair of names for a size, a set or a model in one address at
+  one price too. In the truth set that caught 3 more wrong pairs and refused 1,968 more right ones.
 - **The truth set had the same blind spot.** It took two options of one product with the same
   words in another order ("S / XL / S", "S / S / XL") for a store's own double, and so it did
   with two pages of one name whose addresses each say another word ("card-wallet-black",
   "card-wallet-natural"). They are different for sure and count as wrong now, in the numbers of
   22 December too: 1,699 more by name, 1,653 more by barcode or part number.
-- **What it costs in the files we hold:** 5 of 248 pairs of the part number matcher, 3 of 1,054 of
+- **What it costs in the files we hold:** 5 of 248 pairs of the part number matcher, 4 of 1,054 of
   the name matcher, none of the barcode matcher.
 - **What still gets through** stands in [precision.md](precision.md#the-name-check), under "What it
   cannot see".

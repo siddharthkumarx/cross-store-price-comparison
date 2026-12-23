@@ -402,11 +402,13 @@ def test_what_only_a_page_address_says_counts_when_the_prices_differ() -> None:
         return to_offer(row("a", 10, "Leather Bag", handle=address, price_cents=cents))
 
     here = bag("leather-bag")
-    assert name_check(here, bag("leather-bag-black"), "fuzzy").ok
-    assert name_check(here, bag("leather-bag-black", 10_100), "fuzzy").ok  # rounding
-    assert not name_check(here, bag("leather-bag-black", 10_500), "fuzzy").ok
-    assert name_check(here, bag("leather-bag", 10_500), "fuzzy").ok
-    assert name_check(here, bag("leather-bag-black", 10_500), "gtin").ok
+    for tier in ("fuzzy", "mpn", "gtin"):
+        for more in ("leather-bag-black", "leather-bag-kit", "leather-bag-40cm"):
+            colour = tier == "fuzzy" and more == "leather-bag-black"  # at one price too
+            assert name_check(here, bag(more), tier).ok != colour
+            assert name_check(here, bag(more, 10_100), tier).ok != colour  # rounding
+            assert not name_check(here, bag(more, 10_500), tier).ok
+        assert name_check(here, bag("leather-bag-1", 10_500), tier).ok
     assert not name_check(bag("leather-bag-mens"), bag("leather-bag-womens"), "fuzzy").ok
 
 
@@ -591,20 +593,32 @@ def test_a_note_on_one_option_only_tells_it_from_the_others() -> None:
         assert (10, 20) in proposed(*here, *powder("b", 20, note))[0], note
 
 
-def test_two_pages_of_one_store_that_say_two_things_are_a_tie() -> None:
-    """One name and one price, but the page addresses tell two products (D-027)."""
-    here = row("a", 10, "Leather Kit", handle="kit")
-    first = row("b", 20, "Leather Kit", handle="leather-kit")
-    for more, tie in (
-        ({"handle": "leather-kit-1"}, False),  # the same page twice
-        ({"handle": "leather-kit-corporate"}, False),
-        ({"handle": "leather-kit-black"}, True),
-        # a part number that names a colour leaves only the page that names none
-        ({"handle": "leather-kit", "sku": "LEATHER-KIT-BLACK"}, False),
+def test_a_name_that_a_store_gives_to_two_things_is_held() -> None:
+    """One name and one price, but its pages or part numbers tell two products (D-027)."""
+    first = row("b", 20, "Leather Case", handle="leather-case")
+    why = "names: a store sells two things under this name"
+    for more, two in (
+        ({"handle": "leather-case-1"}, False),  # the same page twice
+        ({"handle": "leather-case-corporate"}, False),
+        ({"handle": "leather-case-black"}, True),
+        ({"handle": "leather-case-lens-kit"}, True),
+        ({"handle": "leather-case", "sku": "LEATHER-CASE-BLACK"}, True),
     ):
-        said, refused = proposed(here, first, row("b", 30, "Leather Kit", **more))
-        assert said == ([] if tie else [(10, 20)]), more
-        assert ("tied candidates" in refused) == tie, more
+        # The other store has the one, or the other, and its page may say which or not.
+        for address in ("case", "leather-case", more["handle"]):
+            here = row("a", 10, "Leather Case", handle=address)
+            said, refused = proposed(here, first, row("b", 30, "Leather Case", **more))
+            assert bool(said) != two, (more, address)
+            assert bool(refused & {why, "tied candidates"}) == two, (more, address)
+    # Two dollars more, and the two are no tie, but they are still two things.
+    here = row("a", 10, "Leather Case", handle="case")
+    kit = row("b", 30, "Leather Case", handle="leather-case-lens-kit", price_cents=17200)
+    said, refused = proposed(here, first, kit)
+    assert (said, why in refused) == ([], True)
+    # A part number says which one it is.
+    coded = [row(s, v, "Leather Case", sku="LC-100") for s, v in (("a", 10), ("b", 20))]
+    other = row("b", 30, "Leather Case", handle="leather-case-black")
+    assert proposed(*coded, other)[0] == [(10, 20)]
 
 
 def test_a_part_number_of_the_maker_lets_one_name_say_more() -> None:
