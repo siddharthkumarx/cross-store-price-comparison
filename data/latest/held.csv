@@ -1,0 +1,17 @@
+status,reason,brand,store_a,product_a,store_b,product_b
+conflict,"in one name only: ""ultra""",EVOLVh,Beauty store A,EVOLVh UltraShine Ultra Hydrating Shampoo - 8.5 oz Full size,Beauty store J,Ultrashine Moisture Shampoo - 8.5 Fl. oz
+conflict,"in one name only: ""boosting"" ""volume""",EVOLVh,Beauty store A,EVOLVh SmartVolume Volume Boosting Leave-In Conditioner - 8.5 oz / 250 ml,Beauty store J,SmartVolume Leave-in Conditioner
+conflict,"in one name only: ""ultra""",EVOLVh,Beauty store A,EVOLVh UltraShine Ultra Hydrating Conditioner - 8.5 oz / 250 ml,Beauty store J,Ultrashine Moisture Conditioner
+conflict,sizes differ: 1.7 oz / 30 ml,Augustinus Bader,Beauty store A,Augustinus Bader The Rich Cream - 1.7 oz,Beauty store F,The Rich Cream - 30 ml
+conflict,"only one name says ""jar"", and the product comes in several",Cosrx,Beauty store E,Cosrx Advanced Snail 92 All In One Cream,Beauty store I,Advanced Snail 92 All In One Cream - Jar
+conflict,"product types differ: - / ""gel""",haruharu wonder,Beauty store E,haruharu wonder Centella 4% TXA Dark Spot Go Away Serum,Beauty store I,Centella 4% TXA Gel Serum
+conflict,"in one name only: ""intensive"" ""milky""",shaishaishai,Beauty store E,shaishaishai Liposome Repair Milky Cream - 50 ml / 1.69 fl oz,Beauty store I,Liposome Repair Intensive Cream
+size not stated,only one name states 30 ml,Le Prunier,Beauty store A,Le Prunier Plum Beauty Oil - 30 ml / 1 oz,Beauty store F,Plum Beauty Oil
+size not stated,only one name states 2 oz,Le Prunier,Beauty store A,Le Prunier Plumscreen SPF 31 - 2 oz full size,Beauty store F,Plumscreen Suncreen SPF 31
+size not stated,only one name states 350ml,Etude,Beauty store E,Etude SoonJung pH 5.5 Relief Toner,Beauty store I,SoonJung 5.5 Toner (350ml)
+size not stated,only one name states 150 ml,haruharu wonder,Beauty store E,haruharu wonder Black Rice Hyaluronic Toner - 150 ml / 5.07 fl oz,Beauty store I,Black Rice Hyaluronic Toner
+size not stated,only one name states 100ml,Olivarrier,Beauty store E,Olivarrier Comfort Barrier Cream,Beauty store I,Comfort Barrier Cream - 100ml
+size not stated,only one name states 4 fl oz.,DR ALKAITIS,Beauty store F,Organic Purifying Facial Cleanser,Beauty store J,Organic Purifying Facial Cleanser - 4 fl oz.
+size not stated,only one name states 4 fl oz.,DR ALKAITIS,Beauty store F,Organic Herbal Toner,Beauty store J,Organic Herbal Toner - 4 Fl oz.
+size not stated,only one name states 4 fl oz.,DR ALKAITIS,Beauty store F,Organic Soothing Gel,Beauty store J,Organic Soothing Gel - 4 Fl oz.
+size not stated,only one name states 4 oz.,DR ALKAITIS,Beauty store F,Organic Nourishing Treatment Oil,Beauty store J,Organic Nourishing Treatment Oil - Full size 4 oz.

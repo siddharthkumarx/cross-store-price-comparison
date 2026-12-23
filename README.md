@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="assets/hero-still.svg">
-    <img src="assets/hero.svg" width="820" alt="Same product, different price: Cream costs $16.90 at Beauty store E and up to $21.90 elsewhere (29.6% gap) on 2026-12-22. 46 products compared across 11 US skincare and beauty stores in that run.">
+    <img src="assets/hero.svg" width="820" alt="Same product, different price: Eye cream costs $17.00 at Beauty store I and up to $22.00 elsewhere (29.4% gap) on 2026-12-23. 51 products compared across 11 US skincare and beauty stores in that run.">
   </picture>
 </p>
 
@@ -19,58 +19,54 @@
 
 ## What does a daily cross-store price comparison give you?
 
-One row per product sold by at least two of the stores, with each store's price, stock and link, the lowest price and the gap between the highest and the lowest. Real rows from the run of 2026-12-22 ([run log](https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/51093873481)):
+One row per product sold by at least two of the stores, with each store's price, stock and link, the lowest price and the gap between the highest and the lowest. Real rows from the run of 2026-12-23 ([run log](https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/51365819743)):
 
 | product | lowest price | at | gap | stores in stock | matched by |
 |---|---:|---|---:|---:|---|
-| Cream | $16.90 | Beauty store E | 29.6% | 2 | barcode |
 | Eye cream | $17.00 | Beauty store I | 29.4% | 2 | barcode |
 | Toner | $17.00 | Beauty store I | 29.4% | 2 | barcode |
 | Face cleanser | $25.00 | Beauty store I | 28.0% | 2 | barcode |
 | Serum | $25.00 | Beauty store I | 28.0% | 2 | barcode |
+| Retinol serum | $22.00 | Beauty store E | 18.2% | 2 | barcode |
 
 
 ### What changed today
 
-4 new lowest-price stores, 4 back in stock at a store on the compared products since the previous run.
+1 new lowest-price store, 1 sold out at a store on the compared products since the previous run.
 
 
 | product | change | store | before | now |
 |---|---|---|---:|---:|
-| Toner | back in stock | Beauty store J | no | yes |
-| Toner | new lowest | Beauty store J | Beauty store F | Beauty store J |
-| Treatment oil | back in stock | Beauty store J | no | yes |
-| Treatment oil | new lowest | Beauty store J | Beauty store F, Beauty store J | Beauty store J |
-| Facial cleanser | back in stock | Beauty store J | no | yes |
-| Facial cleanser | new lowest | Beauty store J | Beauty store F | Beauty store J |
+| Essence | out of stock | Beauty store I | yes | no |
+| Essence | new lowest | Beauty store E | Beauty store E, Beauty store I | Beauty store E |
 
-Every change of the day: [`data/changes/2026/2026-12-22.csv`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/changes/2026/2026-12-22.csv).
+Every change of the day: [`data/changes/2026/2026-12-23.csv`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/changes/2026/2026-12-23.csv).
 
 
 ## Why can you trust these numbers?
 
-Every run checks its own data and publishes the result. Latest run, 2026-12-22:
+Every run checks its own data and publishes the result. Latest run, 2026-12-23:
 
 | check | result |
 |---|---|
-| Stores read completely | 5/6 |
+| Stores read completely | 6/6 |
 | Rows rejected by validation | 0 |
 | Prices proven to be US dollars | USD |
-| Prices confirmed by a second source | 63/63 |
-| Product options whose barcode has been read so far | 18.3% |
+| Prices confirmed by a second source | 153/153 |
+| Product options whose barcode has been read so far | 23.1% |
 | Matching precision (blind, against barcodes) | not measured yet |
 | Pairs read by a person | not passed yet: barcode 0 of 200 pairs, part number 0 of 200 pairs, name 0 of 200 pairs ([the bar](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/docs/precision.md#the-pass-bar)) |
 | Matching method | [published, with what it cannot see](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/docs/precision.md) |
 | Stores that block automated readers | left out, never worked around ([sources](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/docs/sources.md)) |
 
-Two listings are compared when they share a barcode and their names do not contradict it, or when a part-number or name matcher pairs them whose precision against barcodes reached 98% on at least 100 pairs on the previous run. A shared barcode is strong evidence, not the last word: stores do publish wrong ones. Until that bar is reached, only barcode matches are compared (46 barcode pairs in the run of 2026-12-22). Everything below the bar is listed in [`possible_matches.csv`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/latest/possible_matches.csv) and never compared.
+Two listings are compared when they share a barcode and their names do not contradict it, or when a part-number or name matcher pairs them whose precision against barcodes reached 98% on at least 100 pairs on the previous run. A shared barcode is strong evidence, not the last word: stores do publish wrong ones. In the run of 2026-12-23, 7 barcode pairs were left out because the names state different products, and 9 because only one store states the size; both are listed in [`held.csv`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/latest/held.csv) with the reason, never with a price gap. Until that bar is reached, only barcode matches are compared (51 barcode pairs in the run of 2026-12-23). Everything below the bar is listed in [`possible_matches.csv`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/latest/possible_matches.csv) and never compared.
 
 ## How does cross-store price matching work?
 
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="assets/pipeline-still.svg">
-    <img src="assets/pipeline.svg" width="760" alt="How it works: 1 Read 5 store catalogs (2,573 product options). 2 Match by barcode, part number and name. 3 Compare lowest price, gap and stock for 46 products. 4 Publish CSV, dashboard and feed, 8 changes on 2026-12-22.">
+    <img src="assets/pipeline.svg" width="760" alt="How it works: 1 Read 6 store catalogs (3,457 product options). 2 Match by barcode, part number and name. 3 Compare lowest price, gap and stock for 51 products. 4 Publish CSV, dashboard and feed, 2 changes on 2026-12-23.">
   </picture>
 </p>
 
@@ -133,22 +129,22 @@ The same pipeline works for your products and the stores you choose. You get a *
 
 ## Data dictionary
 
-`data/latest/comparison.csv`, one row per compared product. Real values are from the run of 2026-12-22.
+`data/latest/comparison.csv`, one row per compared product. Real values are from the run of 2026-12-23.
 
-| field | type | meaning | Real value (2026-12-22) |
+| field | type | meaning | Real value (2026-12-23) |
 |---|---|---|---|
-| `product_key` | text | The product's GTIN-14 barcode, or `M` + a stable id for a non-barcode match | 08809416470016 |
+| `product_key` | text | The product's GTIN-14 barcode, or `M` + a stable id for a non-barcode match | 05060552900802 |
 | `brand` | text | Brand, as the first store lists it | in the file only |
 | `product` | text | Product name and option (shade, size), as the first store lists it | in the file only |
-| `gtin` | 14 digits or empty | GTIN-14 barcode when the two stores share one | 08809416470016 |
+| `gtin` | 14 digits or empty | GTIN-14 barcode when the two stores share one | 05060552900802 |
 | `match_tier` | text | `gtin` (barcode), `mpn` (brand + part number) or `fuzzy` (brand + name) | gtin |
 | `match_confidence` | 0 to 1 | Score of the weakest link in the match; 1.00 for barcode | 1.00 |
 | `retailers` | integer | Stores that sell the product | 2 |
-| `retailers_in_stock` | integer | Stores that have it in stock | 2 |
-| `lowest_price_usd` | USD | Lowest in-stock price (lowest of all when none is in stock) | 16.90 |
+| `retailers_in_stock` | integer | Stores that have it in stock | 1 |
+| `lowest_price_usd` | USD | Lowest in-stock price (lowest of all when none is in stock) | 315.00 |
 | `lowest_price_retailers` | text | Store id(s) at the lowest price | in the file only |
-| `highest_price_usd` | USD | Highest in-stock price | 21.90 |
-| `spread_pct` | percent or empty | (highest - lowest) / lowest x 100, in-stock prices, 2+ stores | 29.6 |
+| `highest_price_usd` | USD | Highest in-stock price | 315.00 |
+| `spread_pct` | percent or empty | (highest - lowest) / lowest x 100, in-stock prices, 2+ stores | (empty) |
 | `<store>_price_usd` | USD or empty | That store's price (one column per store) | see the per-store columns |
 | `<store>_in_stock` | yes / no / empty | That store's stock | see the per-store columns |
 | `<store>_url` | URL or empty | The product page at that store | see the per-store columns |
@@ -156,7 +152,7 @@ The same pipeline works for your products and the stores you choose. You get a *
 
 The data files carry store ids (in `lowest_price_retailers`, the per-store columns and `offers.csv`), while this README and the dashboard show stores by category and letter and products by a generic name.
 
-Other files: [`offers.csv`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/latest/offers.csv) (every product option at every store), [`possible_matches.csv`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/latest/possible_matches.csv), [`price-index.json`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/latest/price-index.json) (the "your price vs competitors" view), the [change log](https://github.com/siddharthkumarx/cross-store-price-comparison/tree/main/data/changes), [`runs.jsonl`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/runs.jsonl) and the [dataset card](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/README.md).
+Other files: [`offers.csv`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/latest/offers.csv) (every product option at every store), [`possible_matches.csv`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/latest/possible_matches.csv), [`held.csv`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/latest/held.csv) (same barcode, not compared, and why), [`price-index.json`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/latest/price-index.json) (the "your price vs competitors" view), the [change log](https://github.com/siddharthkumarx/cross-store-price-comparison/tree/main/data/changes), [`runs.jsonl`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/runs.jsonl) and the [dataset card](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/README.md).
 
 <details>
 <summary><b>For engineers</b></summary>
