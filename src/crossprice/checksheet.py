@@ -33,7 +33,7 @@ from typing import Any
 import yaml
 
 from crossprice.compare import display_name, dollars
-from crossprice.match import Offer, Pair, Thresholds, name_check, proposals, to_offer
+from crossprice.match import Offer, Pair, Thresholds, priced_check, proposals, to_offer
 from crossprice.models import OfferRow
 from crossprice.overlap import load_catalog
 from crossprice.passbar import DATE, MATCHERS, REASON, SAID_NO, SAID_SAME, VERDICT, rank_column
@@ -192,7 +192,7 @@ class Row:
 
 
 def _why(p: Pair, a: Offer, b: Offer) -> str:
-    agree = name_check(a, b, p.tier).reason
+    agree = priced_check(a, b, p.tier).reason
     if p.tier == "gtin":
         return f"same barcode; {agree}"
     if p.tier == "mpn":

@@ -453,3 +453,74 @@ def test_a_name_that_a_store_sells_at_two_prices_is_held() -> None:
     # A part number says which one it is.
     coded = [row(s, v, "Night Serum", sku="NS-100") for s, v in (("a", 10), ("b", 20))]
     assert proposed(*coded, row("b", 30, "Night Serum", price_cents=19000))[0] == [(10, 20)]
+
+
+def by_part_number(*rows: OfferRow) -> list[tuple[int, int]]:
+    said = proposals([to_offer(r) for r in rows], Thresholds(**MIN_THRESHOLD))
+    return [(p.a[1], p.b[1]) for p in said.same if p.tier == "mpn"]
+
+
+def test_a_part_number_without_a_digit_counts_when_the_name_does_not_say_it() -> None:
+    def pads(retailer: str, vid: int, code: str, title: str = "Ear Pads for the Axon") -> OfferRow:
+        return row(retailer, vid, title, sku=code)
+
+    here = pads("a", 10, "EPZ-AXON-SK")
+    assert by_part_number(here, pads("b", 20, "epz axon sk")) == [(10, 20)]
+    # One title prints the number: that is no other name.
+    printed = pads("b", 20, "EPZ-AXON-SK", "EPZ-AXON-SK Replacement Ear Pads for the Axon")
+    assert by_part_number(here, printed) == [(10, 20)]
+    # "EAR-PADS" only repeats the name: every store may come to that by itself.
+    assert by_part_number(pads("a", 10, "EAR-PADS"), pads("b", 20, "EAR-PADS")) == []
+    # A store that prints it on two products uses it for something else.
+    assert by_part_number(here, pads("b", 20, "EPZ-AXON-SK"), pads("b", 30, "EPZ-AXON-SK")) == []
+    # And the names still have to agree.
+    assert by_part_number(here, pads("b", 20, "EPZ-AXON-SK", "Ear Pads for the Bexon")) == []
+
+
+def test_what_kind_of_device_it_is_may_stand_in_one_name_only() -> None:
+    """At one price, and while no store sells both names (``Check.only``)."""
+    here = row("a", 10, "MP-1 Flagship Preamplifier")
+    there = row("b", 20, "MP-1 Preamplifier")
+    assert proposed(here, there)[0] == [(10, 20)]
+    assert proposed(here, row("b", 20, "MP-1 Preamplifier", price_cents=17900))[0] == []
+    both = row("c", 30, "MP-1 Flagship Preamplifier"), row("c", 40, "MP-1 Preamplifier")
+    assert (10, 20) not in proposed(here, there, *both)[0]
+    # Any other word may name another product, and so may a word that an option picks.
+    for title, more in (
+        ("MP-1 Pro Preamplifier", {}),
+        ("MP-1 Preamplifier with Balanced Cable", {}),
+        ("MP-1 Preamplifier", {"variant_title": "Balanced", "options": ("Balanced",)}),
+    ):
+        assert proposed(row("a", 10, title, **more), there)[0] == [], title
+    # Two espresso machines of one name, and one store says how the boiler works.
+    plain, dual = "Lucia X Espresso Machine", "Lucia X Dual Boiler Espresso Machine"
+    assert proposed(row("a", 10, plain), row("b", 20, dual))[0] == [(10, 20)]
+
+
+def test_a_part_number_of_the_maker_lets_one_name_say_more() -> None:
+    code = "100-LX-1018-00"
+    here = row("a", 10, "LCD-X Headphones 2024 Revision", sku=code)
+    there = row("b", 20, "LCD-X Headphones", sku=code)
+    assert by_part_number(here, there) == [(10, 20)]
+    anc = row("a", 10, "LCD-X Noise-Cancelling Headphones", sku=code)
+    assert by_part_number(anc, there) == [(10, 20)]
+    # Not at another price, not when a store sells both, not with another year.
+    assert by_part_number(here, row("b", 20, "LCD-X Headphones", sku=code, price_cents=17900)) == []
+    both = row("b", 30, "LCD-X Headphones 2024 Revision", sku="100-LX-1019-00")
+    assert by_part_number(here, there, both) == []
+    assert by_part_number(here, row("b", 20, "LCD-X Headphones 2021", sku=code)) == []
+    # A number that only repeats the name may be each store's own.
+    own = [
+        row("a", 10, "LCD-X 24 Headphones 2024 Revision", sku="LCD-X 24"),
+        row("b", 20, "LCD-X 24 Headphones", sku="LCD-X 24"),
+    ]
+    assert by_part_number(*own) == []
+    # Words that name another member of a line are never a description.
+    assert by_part_number(row("a", 10, "LCD-X Pro Headphones", sku=code), there) == []
+    # The same words under a barcode stay held: 1.0 is the price, not the proof.
+    gtin = "00012345678905"
+    coded = [
+        row("a", 10, "Skyros Body Lotion", gtin14=gtin),
+        row("b", 20, "Body Lotion", gtin14=gtin),
+    ]
+    assert proposed(*coded)[0] == []

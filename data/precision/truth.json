@@ -161,7 +161,7 @@
    },
    "by fact: word order": {
     "pairs": 2048,
-    "missed": 55
+    "missed": 54
    },
    "audio (own brands)": {
     "pairs": 3136,
@@ -189,7 +189,7 @@
    },
    "headphones and audio": {
     "pairs": 2491,
-    "missed": 50
+    "missed": 49
    },
    "home kitchen (own brands)": {
     "pairs": 1704,
@@ -257,7 +257,7 @@
    },
    "headphones and audio": {
     "pairs": 6313,
-    "missed": 150
+    "missed": 145
    },
    "home kitchen (own brands)": {
     "pairs": 2652,
@@ -294,62 +294,62 @@
   "part number": {
    "headphones and audio": {
     "pairs": 4582,
-    "missed": 24
+    "missed": 21
    },
    "skincare and beauty": {
     "pairs": 3968,
-    "missed": 89
+    "missed": 80
    }
   }
  },
  "answer gone": {
   "barcode": {
    "coffee equipment": {
-    "pairs": 50,
+    "pairs": 54,
     "wrong": 0,
     "doubles": 0
    },
    "headphones and audio": {
-    "pairs": 2048,
+    "pairs": 2610,
     "wrong": 0,
     "doubles": 0
    },
    "skincare and beauty": {
-    "pairs": 1986,
+    "pairs": 1984,
     "wrong": 0,
     "doubles": 0
    }
   },
   "name": {
    "coffee equipment": {
-    "pairs": 50,
+    "pairs": 54,
     "wrong": 0,
     "doubles": 0
    },
    "headphones and audio": {
-    "pairs": 2048,
+    "pairs": 2610,
     "wrong": 0,
     "doubles": 0
    },
    "skincare and beauty": {
-    "pairs": 1986,
+    "pairs": 1984,
     "wrong": 0,
     "doubles": 2
    }
   },
   "part number": {
    "coffee equipment": {
-    "pairs": 50,
+    "pairs": 54,
     "wrong": 0,
     "doubles": 0
    },
    "headphones and audio": {
-    "pairs": 2048,
+    "pairs": 2610,
     "wrong": 0,
     "doubles": 0
    },
    "skincare and beauty": {
-    "pairs": 1986,
+    "pairs": 1984,
     "wrong": 0,
     "doubles": 0
    }
@@ -358,51 +358,51 @@
  "answer gone, nothing else sold": {
   "barcode": {
    "coffee equipment": {
-    "pairs": 50,
+    "pairs": 54,
     "wrong": 0,
     "doubles": 0
    },
    "headphones and audio": {
-    "pairs": 2048,
+    "pairs": 2610,
     "wrong": 0,
     "doubles": 0
    },
    "skincare and beauty": {
-    "pairs": 1986,
+    "pairs": 1984,
     "wrong": 0,
     "doubles": 0
    }
   },
   "name": {
    "coffee equipment": {
-    "pairs": 50,
+    "pairs": 54,
     "wrong": 0,
     "doubles": 0
    },
    "headphones and audio": {
-    "pairs": 2048,
+    "pairs": 2610,
     "wrong": 0,
     "doubles": 0
    },
    "skincare and beauty": {
-    "pairs": 1986,
+    "pairs": 1984,
     "wrong": 0,
     "doubles": 2
    }
   },
   "part number": {
    "coffee equipment": {
-    "pairs": 50,
+    "pairs": 54,
     "wrong": 0,
     "doubles": 0
    },
    "headphones and audio": {
-    "pairs": 2048,
+    "pairs": 2610,
     "wrong": 0,
     "doubles": 0
    },
    "skincare and beauty": {
-    "pairs": 1986,
+    "pairs": 1984,
     "wrong": 0,
     "doubles": 0
    }
@@ -862,27 +862,27 @@
    },
    "beauty (own brands)": {
     "pairs": 194566,
-    "wrong": 16,
+    "wrong": 13,
     "doubles": 48
    },
    "coffee equipment": {
     "pairs": 4671,
-    "wrong": 9,
+    "wrong": 7,
     "doubles": 0
    },
    "coffee tea (own brands)": {
     "pairs": 175410,
-    "wrong": 20,
+    "wrong": 18,
     "doubles": 2
    },
    "fitness (own brands)": {
     "pairs": 382294,
-    "wrong": 14,
+    "wrong": 11,
     "doubles": 34
    },
    "headphones and audio": {
     "pairs": 3455252,
-    "wrong": 67,
+    "wrong": 64,
     "doubles": 3
    },
    "home kitchen (own brands)": {
@@ -912,12 +912,12 @@
    },
    "tech accessories (own brands)": {
     "pairs": 1013215,
-    "wrong": 207,
+    "wrong": 188,
     "doubles": 70
    },
    "toys kids (own brands)": {
     "pairs": 1470816,
-    "wrong": 469,
+    "wrong": 468,
     "doubles": 85
    }
   },

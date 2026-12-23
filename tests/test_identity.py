@@ -440,3 +440,50 @@ def test_high_fidelity_may_be_a_model_of_its_own() -> None:
     a, b = Listing("Acme", "High Fidelity Headphone Stand"), Listing("Acme", "Headphone Stand")
     assert check(a, b, "name").verdict == CONFLICT
     assert check(a, b).ok  # an equal part number says that it is a description
+
+
+def test_a_title_may_print_the_part_number_that_both_listings_carry() -> None:
+    def pads(title: str, *options: str, sku: str = "EPZ-FT1-SK") -> Listing:
+        return Listing("Acme", title, options, sku)
+
+    printed = pads("EPZ-FT1-SK Replacement Ear Pads for FT1 Headphones Elite Sheepskin")
+    assert check(printed, pads("Earpads for FT1 | Headphone Earpads", "Elite Sheepskin")).ok
+    # Only when the other listing has that part number, and only what is no word by itself.
+    assert not check(printed, pads("Earpads for FT1", "Elite Sheepskin", sku="EPZ-FT1-HYB")).ok
+    black = pads("AX-BLACK Ear Pads for FT1", sku="AX-BLACK")
+    assert not check(black, pads("Ear Pads for FT1", "Red", sku="AX-BLACK")).ok
+
+
+@pytest.mark.parametrize(
+    ("a", "b"),
+    [
+        ("Earpads for the HD600 Series", "Earpads for the HD600"),
+        ("Bathys Cushion Ear Pads", "Bathys Ear Cushions"),
+        ("Dave DAC and Pre-Amp", "Dave DAC and Preamplifier"),
+        ("ADX3000 Open-Air Headphones", "ADX3000 | Open-Back Dynamic Headphones"),
+        ("Neo 3 | Ultra-Res Desktop DAC", "Neo 3 Desktop DAC"),
+        ("Headphone Adapter | 2.5mm to 4.4mm Adapter", "2.5mm to 4.4mm Headphone Adapter"),
+        ("Elisa Double Boiler Espresso Machine", "Elisa Dual-Boiler Espresso Machine"),
+    ],
+)
+def test_two_spellings_of_one_thing(a: str, b: str) -> None:
+    assert check(Listing("Acme", a), Listing("Acme", b), "name").ok
+
+
+def test_a_direction_and_a_boiler_are_no_spelling() -> None:
+    def ok(a: str, b: str, evidence: Evidence) -> bool:
+        return check(Listing("Acme", a), Listing("Acme", b), evidence).ok
+
+    assert not ok("Adapter 2.5mm to 4.4mm", "4.4mm to 2.5mm Adapter", "name")
+    machines = [f"Mara {kind} Espresso Machine" for kind in ("Dual Boiler", "Heat Exchanger")]
+    assert not ok(machines[0], machines[1], "identifier")
+    assert ok(machines[1], "Mara Espresso Machine", "identifier")
+    one_sided = check(Listing("Acme", machines[0]), Listing("Acme", "Mara Machine"), "name")
+    assert one_sided.verdict == CONFLICT
+    assert one_sided.only == {"dualboiler"}
+
+
+def test_a_size_in_one_name_only_is_never_answered_by_the_shelf() -> None:
+    a, b = Listing("Acme", "Flagship Night Serum 50 ml"), Listing("Acme", "Night Serum")
+    assert check(a, b, "name").verdict == CONFLICT
+    assert check(a, b, "name").only == frozenset()

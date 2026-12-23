@@ -1,7 +1,7 @@
 # Matching precision
 
 How this project measures whether two stores' listings it compares are really the
-same item, and how anyone can reproduce the number. Decisions: D-011 and D-022 to D-024 in
+same item, and how anyone can reproduce the number. Decisions: D-011 and D-022 to D-025 in
 [decisions.md](decisions.md).
 
 **Where it stands (23 Dec 2026):** no matcher has passed [the bar](#the-pass-bar) yet.
@@ -20,7 +20,7 @@ that can be wrong are measured every day.
 | tier | how a pair is found | can it be wrong? |
 |---|---|---|
 | 1 barcode | the same GTIN barcode (normalised to GTIN-14, check digit verified, store-internal ranges rejected) at both stores | yes: stores do publish wrong barcodes. Strong evidence, not the truth, so the names are read too (next section) |
-| 2 part number | same brand and the same manufacturer part number (the store SKU, when it looks like one and is unique within the store) | yes, measured |
+| 2 part number | same brand and the same manufacturer part number (the store SKU, when it looks like one and is unique within the store; without a digit only when it says more than a name does, D-025) | yes, measured |
 | 3 name | same brand; model words, model numbers, sizes and options compared, with a price sanity check; a score from 0 to 1 | yes, measured |
 
 Code: [`src/crossprice/match.py`](../src/crossprice/match.py).
@@ -49,6 +49,11 @@ agree ([`src/crossprice/identity.py`](../src/crossprice/identity.py)):
   when it is on a short list of words that describe ("hydrating", "wireless"). Any other
   word may name another product and holds the pair. For the name matcher every such word
   is a conflict, because there the names are all the proof.
+- **What one name says more** (D-025) can be answered in two cases, and only when the prices are
+  equal within 2 % and no store sells both names. For the name matcher: a word for the kind of
+  device ("flagship", "integrated"). Under one part number of the maker: a year, the pins of a
+  plug, or a word that names no type, shade, accessory or other member of a line. A size or a
+  count that only one name states always holds the pair.
 - An allowed word is still a conflict when some store sells both names as two products, or
   sells the product in several versions and the other store does not say which.
 - **Equal names at two prices are no proof** (D-023). One store sells a small and a large jar
@@ -179,14 +184,14 @@ The rules of 22 December 2026 ([`truth-2026-12-22.json`](../data/precision/truth
 
 | part | matcher | the mistake | how often |
 |---|---|---|---:|
-| one shelf | barcode or part number | called the same | 2,580 → **1,097** of 11,543,657 |
+| one shelf | barcode or part number | called the same | 2,580 → **1,064** of 11,543,657 |
 | one shelf | name | called the same | 2,433 → **358** of 113,462,554 |
-| answer gone | barcode | called the same | 0 → **0** of 4,084 |
-| answer gone | name | called the same | 0 → **0** of 4,084 |
-| answer gone | part number | called the same | 0 → **0** of 4,084 |
-| answer gone, nothing else sold | barcode | called the same | 0 → **0** of 4,084 |
-| answer gone, nothing else sold | name | called the same | 0 → **0** of 4,084 |
-| answer gone, nothing else sold | part number | called the same | 0 → **0** of 4,084 |
+| answer gone | barcode | called the same | 0 → **0** of 4,648 |
+| answer gone | name | called the same | 0 → **0** of 4,648 |
+| answer gone | part number | called the same | 0 → **0** of 4,648 |
+| answer gone, nothing else sold | barcode | called the same | 0 → **0** of 4,648 |
+| answer gone, nothing else sold | name | called the same | 0 → **0** of 4,648 |
+| answer gone, nothing else sold | part number | called the same | 0 → **0** of 4,648 |
 | answer gone, twin store | barcode | called the same | 0 → **0** of 480 |
 | answer gone, twin store | name | called the same | 0 → **0** of 28,132 |
 | answer gone, twin store | part number | called the same | 0 → **0** of 4,535 |
@@ -196,28 +201,28 @@ The rules of 22 December 2026 ([`truth-2026-12-22.json`](../data/precision/truth
 | one fact changed | barcode or part number | called the same | 785 → **368** of 76,427 |
 | one fact changed | name | called the same | 399 → **11** of 76,427 |
 | another hand | barcode or part number | refused | 1,065 → **395** of 41,277 |
-| another hand | name | refused | 1,592 → **711** of 41,277 |
+| another hand | name | refused | 1,592 → **710** of 41,277 |
 | another hand, full shelf | barcode | refused | 41 → **42** of 943 |
-| another hand, full shelf | name | refused | 5,565 → **1,720** of 52,608 |
-| another hand, full shelf | part number | refused | 475 → **113** of 8,550 |
+| another hand, full shelf | name | refused | 5,565 → **1,715** of 52,608 |
+| another hand, full shelf | part number | refused | 475 → **101** of 8,550 |
 
 | category | barcode: wrong | barcode: missed | part number: wrong | part number: missed | name: wrong | name: missed |
 |---|---:|---:|---:|---:|---:|---:|
 | apparel (own brands) | 380 → **228** of 1,399,652 | 129 → **47** of 3,221 | 380 → **228** of 1,399,652 | 129 → **47** of 3,221 | 422 → **248** of 46,381,723 | 1,056 → **500** of 11,312 |
 | audio (own brands) | 115 → **28** of 706,688 | 19 → **10** of 3,136 | 115 → **28** of 706,688 | 19 → **10** of 3,136 | 79 → **4** of 4,606,450 | 152 → **54** of 6,474 |
-| beauty (own brands) | 208 → **58** of 201,123 | 44 → **40** of 3,776 | 208 → **58** of 201,123 | 44 → **40** of 3,776 | 155 → **2** of 1,590,101 | 283 → **109** of 5,831 |
-| coffee equipment | 17 → **17** of 5,973 | 11 → **0** of 717 | 17 → **17** of 5,973 | 11 → **0** of 717 | 1 → **0** of 6,333 | 32 → **2** of 1,027 |
-| coffee tea (own brands) | 71 → **58** of 183,812 | 62 → **34** of 4,364 | 71 → **58** of 183,812 | 62 → **34** of 4,364 | 64 → **51** of 1,614,836 | 560 → **131** of 7,164 |
-| fitness (own brands) | 51 → **36** of 387,652 | 137 → **28** of 2,865 | 51 → **36** of 387,652 | 137 → **28** of 2,865 | 19 → **4** of 4,760,469 | 463 → **153** of 6,182 |
-| headphones and audio | 233 → **83** of 3,463,289 | 65 → **13** of 2,491 | 234 → **83** of 3,468,205 | 377 → **37** of 7,073 | 120 → **4** of 3,470,083 | 728 → **200** of 8,804 |
+| beauty (own brands) | 208 → **55** of 201,123 | 44 → **40** of 3,776 | 208 → **55** of 201,123 | 44 → **40** of 3,776 | 155 → **2** of 1,590,101 | 283 → **109** of 5,831 |
+| coffee equipment | 17 → **15** of 5,981 | 11 → **0** of 717 | 17 → **15** of 5,981 | 11 → **0** of 717 | 1 → **0** of 6,341 | 32 → **2** of 1,027 |
+| coffee tea (own brands) | 71 → **56** of 183,812 | 62 → **34** of 4,364 | 71 → **56** of 183,812 | 62 → **34** of 4,364 | 64 → **51** of 1,614,836 | 560 → **131** of 7,164 |
+| fitness (own brands) | 51 → **33** of 387,652 | 137 → **28** of 2,865 | 51 → **33** of 387,652 | 137 → **28** of 2,865 | 19 → **4** of 4,760,469 | 463 → **153** of 6,182 |
+| headphones and audio | 233 → **80** of 3,464,413 | 65 → **13** of 2,491 | 234 → **80** of 3,469,329 | 377 → **34** of 7,073 | 120 → **4** of 3,471,207 | 728 → **194** of 8,804 |
 | home kitchen (own brands) | 270 → **45** of 613,266 | 72 → **31** of 1,704 | 270 → **45** of 613,266 | 72 → **31** of 1,704 | 337 → **2** of 16,476,513 | 438 → **171** of 4,356 |
 | outdoor | 4 → **3** of 2,633 | 60 → **0** of 591 | 4 → **3** of 2,633 | 60 → **0** of 591 | 0 → **0** of 2,919 | 77 → **2** of 808 |
 | outdoor (own brands) | 229 → **56** of 564,077 | 179 → **70** of 4,600 | 229 → **56** of 564,077 | 179 → **70** of 4,600 | 181 → **16** of 9,885,544 | 711 → **248** of 9,438 |
 | pet (own brands) | 108 → **56** of 681,948 | 176 → **44** of 3,286 | 108 → **56** of 681,948 | 176 → **44** of 3,286 | 47 → **5** of 1,576,412 | 549 → **180** of 6,239 |
-| skincare and beauty | 252 → **55** of 922,480 | 97 → **78** of 4,894 | 252 → **55** of 925,674 | 219 → **125** of 7,919 | 204 → **1** of 928,686 | 1,406 → **204** of 10,644 |
-| tech accessories (own brands) | 552 → **235** of 1,019,305 | 19 → **13** of 3,092 | 552 → **235** of 1,019,305 | 19 → **13** of 3,092 | 569 → **46** of 7,355,839 | 449 → **325** of 7,686 |
-| toys kids (own brands) | 875 → **507** of 1,477,314 | 36 → **29** of 3,483 | 875 → **507** of 1,477,314 | 36 → **29** of 3,483 | 823 → **40** of 14,947,505 | 253 → **152** of 7,920 |
-| **all** | 3,365 → **1,465** of 11,629,212 | 1,106 → **437** of 42,220 | 3,366 → **1,465** of 11,637,322 | 1,540 → **508** of 49,827 | 3,021 → **423** of 113,603,413 | 7,157 → **2,431** of 93,885 |
+| skincare and beauty | 252 → **55** of 922,476 | 97 → **78** of 4,894 | 252 → **55** of 925,670 | 219 → **116** of 7,919 | 204 → **1** of 928,682 | 1,406 → **204** of 10,644 |
+| tech accessories (own brands) | 552 → **216** of 1,019,305 | 19 → **13** of 3,092 | 552 → **216** of 1,019,305 | 19 → **13** of 3,092 | 569 → **46** of 7,355,839 | 449 → **325** of 7,686 |
+| toys kids (own brands) | 875 → **506** of 1,477,314 | 36 → **29** of 3,483 | 875 → **506** of 1,477,314 | 36 → **29** of 3,483 | 823 → **40** of 14,947,505 | 253 → **152** of 7,920 |
+| **all** | 3,365 → **1,432** of 11,630,340 | 1,106 → **437** of 42,220 | 3,366 → **1,432** of 11,638,450 | 1,540 → **496** of 49,827 | 3,021 → **423** of 113,604,541 | 7,157 → **2,425** of 93,885 |
 
 A barcode and a part number share one check of the names, so "barcode or part number" counts
 for both. In the first part no barcode is really shared: the question there is what the names

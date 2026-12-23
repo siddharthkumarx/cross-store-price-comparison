@@ -5,7 +5,8 @@ at two different retailers:
 
 1. ``gtin``: equal GTIN-14 (exact; confidence 1.0).
 2. ``mpn``: same normalised brand and same normalised SKU, where the SKU looks
-   like a manufacturer part number.
+   like a manufacturer part number: it has a digit, or it says more than a name does
+   (:func:`lettered_pairs`, D-025).
 3. ``fuzzy``: same normalised brand; a weighted overlap of model tokens and
    variant options, with number tokens (model numbers, sizes) required to agree
    and the price ratio as a sanity check.
@@ -42,6 +43,7 @@ from crossprice.identity import (
     CONFLICT,
     GENERIC,
     NO_SIZE,
+    SAME,
     STOP,
     Check,
     Evidence,
@@ -414,6 +416,45 @@ def agreeing_pairs(offers: Iterable[Offer]) -> set[KeyPair]:
     return {(a.key, b.key) for a, b in pairs if name_check(a, b, "fuzzy").ok}
 
 
+def _code(x: Listing) -> str:
+    return "".join(_TOKEN.findall(fold(x.sku)))
+
+
+def _says_more(code: str, x: Listing) -> bool:
+    """Whether a part number says something that the name does not: three characters or more.
+
+    Two stores that both print "EPZ-MAXWELL-SK" have it from the maker. "SUSVARA" only
+    repeats the name, and every store may come to that by itself.
+    """
+    words = _TOKEN.findall(fold(" ".join([x.brand, x.title, *x.options])))
+    for word in sorted({w for w in words if len(w) > 1}, key=len, reverse=True):
+        code = code.replace(word, " ")
+    return len(code.replace(" ", "")) >= 3
+
+
+def lettered_pairs(offers: Iterable[Offer]) -> set[KeyPair]:
+    """Pairs of one brand and one part number without a digit, whose names agree.
+
+    ``sku_key`` leaves such numbers out, because most are a store's own word for a product.
+    """
+    groups: dict[tuple[str, str], list[Offer]] = defaultdict(list)
+    products: dict[tuple[str, str, str], set[int]] = defaultdict(set)
+    for o in offers:
+        code = _code(o.listing)
+        if o.brand_key and len(code) >= 4 and code.isalpha():
+            groups[(o.brand_key, code)].append(o)
+            products[(o.retailer_id, o.brand_key, code)].add(o.product_id)
+    return {
+        (a.key, b.key) if a.key < b.key else (b.key, a.key)
+        for (brand, code), group in groups.items()
+        for a, b in combinations(group, 2)
+        if a.retailer_id != b.retailer_id
+        and all(len(products[(o.retailer_id, brand, code)]) == 1 for o in (a, b))
+        and any(_says_more(code, o.listing) for o in (a, b))
+        and name_check(a, b, "mpn").ok
+    }
+
+
 def ranked_pairs(offers: list[Offer], scored: Scored | None = None) -> Ranked:
     """Every pair with a score, and every pair whose names agree in whatever words."""
     by_key = {o.key: o for o in offers}
@@ -421,10 +462,11 @@ def ranked_pairs(offers: list[Offer], scored: Scored | None = None) -> Ranked:
         (x, y): (tier == "mpn" and name_check(by_key[x], by_key[y], tier).ok, s, tier)
         for (x, y), (s, tier) in (scored_pairs(offers) if scored is None else scored).items()
     }
-    for x, y in agreeing_pairs(offers):
+    lettered = lettered_pairs(offers)
+    for x, y in agreeing_pairs(offers) | lettered:
         _, s, tier = ranked.get((x, y), (False, 0.0, "fuzzy"))
         if s := max(s, AGREED * _price_factor(by_key[x], by_key[y])):
-            ranked[(x, y)] = (True, s, tier)
+            ranked[(x, y)] = (True, s, "mpn" if (x, y) in lettered else tier)
     return ranked
 
 
@@ -627,10 +669,30 @@ def _bare(listing: Listing) -> Listing:
     return replace(listing, sku="", address="")
 
 
-def shelf_check(a: Offer, b: Offer, tier: str, shelf: Shelf) -> Check:
-    """The name check, and what the shelves of the stores say: about a word in one name only,
-    and about a name that a store gives to two products."""
+def _describes(a: Offer, b: Offer, tier: str) -> bool:
+    """Whether the words that only one name has may describe: at one price, and under a part
+    number that comes from the maker or, between names alone, when they say what kind of
+    device it is (``Check.only``)."""
+    if price_gap(a, b) > GAP_NONE:
+        return False
+    code = _code(a.listing)
+    maker = code == _code(b.listing) and any(_says_more(code, o.listing) for o in (a, b))
+    return tier == "fuzzy" or (tier == "mpn" and maker)
+
+
+def priced_check(a: Offer, b: Offer, tier: str) -> Check:
+    """The name check, and what one price says about the words that only one name has."""
     c = name_check(a, b, tier)
+    if c.only and _describes(a, b, tier):
+        shown = " ".join(f'"{w}"' for w in sorted(c.only))
+        return Check(SAME, f"only one name says {shown}", c.sized)
+    return c
+
+
+def shelf_check(a: Offer, b: Offer, tier: str, shelf: Shelf) -> Check:
+    """The priced check, and what the shelves of the stores say: about a word in one name only,
+    and about a name that a store gives to two products."""
+    c = priced_check(a, b, tier)
     if c.ok and tier == "fuzzy" and any(_name_at_two_prices(x, shelf) for x in (a, b)):
         return Check(NO_SIZE, "a store sells this name at two prices")
     if c.ok and c.reason != AGREE:

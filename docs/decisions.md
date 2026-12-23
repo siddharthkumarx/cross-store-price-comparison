@@ -408,3 +408,30 @@ dataset card state the overlap shortfall.
 - **Unchanged:** the product pages read each day for a barcode are still planned from the score
   alone (`candidate_pairs`), so no store sees a difference. The daily switch of the matchers
   (D-011) and the pass bar (D-022) stay as they are.
+
+## D-025 - What one name says more, and part numbers without a digit (2026-12-23)
+
+- **Rule, a word in one name only:** it still refuses the pair, unless three things answer it.
+  The word only describes, the two prices are equal (within 2 %), and no store sells the two
+  names as two products.
+  - Between names alone only words for the kind of device describe: "flagship", "integrated",
+    "heat exchanger".
+  - Under one part number that comes from the maker, so do a year, the pins of a plug and any
+    word that names no product type, no shade, no accessory and no other member of a line.
+  - Under one barcode nothing changes: there the price of a wrong pair is the highest, because
+    these pairs reach the published files.
+- **A size or a count that only one name states** holds the pair as before, at any price.
+- **Rule, part numbers:** four letters or more without a digit count as a part number too, when
+  each store has it on one product only, the names agree, and it says at least three characters
+  that one of the two names does not. A number that only repeats the name is every store's own
+  word for the product, not the maker's.
+- **Spellings:** "ear pads" and "ear cushions", "pre-amp" and "preamp", "dual" and "double
+  boiler" are one word each. Two boilers of another kind are a conflict.
+- **Why:** two readers who saw neither the matcher nor its reason called 139 of the first
+  sheet's close calls the same product. These rules answer the ones that names can answer.
+- **How it was tried:** no count of wrong pairs in the
+  [truth set](precision.md#the-truth-set) may rise. Three details that raised one were taken
+  back: "dual boiler" and "high-end" as describing words, and a printed part number next to
+  another model number.
+- **Unchanged:** what is read from the stores, the pace, the rest rule, the pass bar (D-022)
+  and the daily switch of the matchers (D-011).
