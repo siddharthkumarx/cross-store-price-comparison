@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from itertools import product
 from typing import Any
 
 from crossprice.match import (
@@ -8,12 +9,16 @@ from crossprice.match import (
     brand_key,
     candidate_pairs,
     match,
+    name_check,
+    names_agree,
+    price_gap,
+    proposals,
     sku_key,
     to_offer,
     tokens,
 )
 from crossprice.models import OfferRow
-from crossprice.precision import choose_threshold, evaluate, manual_sample
+from crossprice.precision import MIN_THRESHOLD, choose_threshold, evaluate, manual_sample
 
 T0 = datetime(2026, 11, 20, 7, 41, tzinfo=UTC)
 
@@ -342,3 +347,304 @@ def test_a_held_barcode_pair_is_no_truth_for_the_blind_test() -> None:
     res = match(offers, Thresholds())
     assert evaluate(offers, res.candidates, Thresholds()).gtin_pairs == 1
     assert evaluate(offers, res.candidates, Thresholds(), res.held).gtin_pairs == 0
+
+
+def test_equal_names_at_far_apart_prices_are_held() -> None:
+    """What tells the two apart stands in neither name (D-023)."""
+
+    def offer(cents: int, title: str = "Night Serum", listed: int | None = None) -> Any:
+        return to_offer(row("a", 10, title, price_cents=cents, compare_at_cents=listed))
+
+    def held(cents: int, tier: str, title: str = "Night Serum") -> bool:
+        c = name_check(offer(10_000, title), offer(cents, title), tier)
+        assert c.ok or "times apart" in c.reason
+        return not c.ok
+
+    # The less there is besides the name, the closer the prices must be.
+    assert [held(10_900, t) for t in ("fuzzy", "mpn", "gtin")] == [False, False, False]
+    assert [held(11_500, t) for t in ("fuzzy", "mpn", "gtin")] == [True, False, False]
+    assert [held(13_000, t) for t in ("fuzzy", "mpn", "gtin")] == [True, True, False]
+    assert [held(16_000, t) for t in ("fuzzy", "mpn", "gtin")] == [True, True, True]
+    # A size in both names explains nothing away, but leaves more room.
+    assert not held(11_500, "fuzzy", "Night Serum 30 ml")
+    assert held(12_500, "fuzzy", "Night Serum 30 ml")
+    # A plug is no size: "4.4mm" does not say how long the cable is.
+    assert held(11_500, "fuzzy", "Heron Cable 4.4mm")
+
+
+def test_a_sale_is_measured_by_the_closest_of_price_and_list_price() -> None:
+    def offer(cents: int, listed: int | None) -> Any:
+        return to_offer(row("a", 10, "Night Serum", price_cents=cents, compare_at_cents=listed))
+
+    assert price_gap(offer(5_000, 10_000), offer(10_000, None)) == 1.0
+    assert price_gap(offer(5_000, None), offer(10_000, None)) == 2.0
+    assert price_gap(offer(8_000, 10_000), offer(6_000, 9_000)) == 10_000 / 9_000
+    # One store's old price is the other's price today: only when it is the very same.
+    assert price_gap(offer(9_000, 12_000), offer(12_000, 14_500)) == 1.0
+    assert price_gap(offer(18_000, 24_000), offer(22_500, 30_000)) == 1.25
+
+
+def test_asking_the_prices_first_changes_no_answer() -> None:
+    names = ("Night Serum", "Night Serum 50 ml", "Night Serum 1.7 fl oz", "Day Serum")
+    for tier in ("gtin", "mpn", "fuzzy"):
+        said = set()
+        for title_a, title_b in product(names, repeat=2):
+            for cents in (10000, 10200, 10900, 11100, 11900, 12100, 12600, 14900, 15100, 21000):
+                a = to_offer(row("a", 10, title_a, price_cents=10000))
+                b = to_offer(row("b", 20, title_b, price_cents=cents))
+                said.add(names_agree(a, b, tier))
+                assert names_agree(a, b, tier) == name_check(a, b, tier).ok
+        assert said == {True, False}
+
+
+def test_what_only_a_page_address_says_counts_when_the_prices_differ() -> None:
+    def bag(address: str, cents: int = 10_000) -> Any:
+        return to_offer(row("a", 10, "Leather Bag", handle=address, price_cents=cents))
+
+    here = bag("leather-bag")
+    for tier in ("fuzzy", "mpn", "gtin"):
+        for more in ("leather-bag-black", "leather-bag-kit", "leather-bag-40cm"):
+            colour = tier == "fuzzy" and more == "leather-bag-black"  # at one price too
+            assert name_check(here, bag(more), tier).ok != colour
+            assert name_check(here, bag(more, 10_100), tier).ok != colour  # rounding
+            assert not name_check(here, bag(more, 10_500), tier).ok
+        assert name_check(here, bag("leather-bag-1", 10_500), tier).ok
+    assert not name_check(bag("leather-bag-mens"), bag("leather-bag-womens"), "fuzzy").ok
+
+
+def proposed(*rows: OfferRow) -> tuple[list[tuple[int, int]], set[str]]:
+    """The pairs called the same, by variant, and why the others are not."""
+    said = proposals([to_offer(r) for r in rows], Thresholds(**MIN_THRESHOLD))
+    return [(p.a[1], p.b[1]) for p in said.same], {p.reason for p in said.refused}
+
+
+def test_names_that_agree_are_found_whatever_words_they_share() -> None:
+    """The score counts words as they stand; these two share too few (D-024)."""
+    for a, b in (
+        ("Night Serum 50 ml", "Night Serum 1.7 fl oz"),
+        ("KR 800S Headphones", "KR 800 S Headphones"),
+        ("Leave-In Mist", "Leavein Mist"),
+    ):
+        rows = [row("a", 10, a), row("b", 20, b)]
+        assert proposed(*rows) == ([(10, 20)], set())
+        # The plan of the pages read each day is made from the score alone, as before.
+        assert candidate_pairs([to_offer(r) for r in rows]) == []
+
+
+def test_names_that_agree_come_before_a_higher_score() -> None:
+    here = row("a", 10, "Night Serum 50 ml")
+    same = row("b", 20, "Night Serum 1.7 fl oz")
+    neighbour = row("b", 30, "Night Serum 50 ml Refill")
+    (best,) = candidate_pairs([to_offer(r) for r in (here, same, neighbour)])
+    assert best.b == ("b", 30)  # by its words the refill is closer
+    assert proposed(here, same, neighbour)[0] == [(10, 20)]
+
+
+def test_a_store_that_lists_one_product_twice_is_no_tie() -> None:
+    here, first = row("a", 10, "Night Serum"), row("b", 20, "Night Serum")
+    assert proposed(here, first, row("b", 30, "Night Serum")) == ([(10, 20)], {"not mutual"})
+    # Two barcodes are two products, whatever the names say: nobody knows which one it is.
+    coded = [
+        row("b", 20, "Night Serum", gtin14="04006381333931"),
+        row("b", 30, "Night Serum", gtin14="00012345678905"),
+    ]
+    assert proposed(here, *coded) == ([], {"tied candidates"})
+
+
+def test_a_name_that_a_store_sells_at_two_prices_is_held() -> None:
+    """One of the two is another product, and nothing says which (D-024)."""
+    here, there = row("a", 10, "Night Serum"), row("b", 20, "Night Serum")
+    why = {"names: a store sells this name at two prices"}
+    for second in (
+        row("b", 30, "Night Serum", price_cents=19000),
+        row("b", 30, "Serum, Night", price_cents=19000),
+        # What tells the two apart in the one store, the other store need not have.
+        row("b", 30, "Night Serum", price_cents=19000, sku="NS-OPEN"),
+        row("b", 30, "Night Serum", price_cents=19000, handle="mens-night-serum"),
+        row("a", 30, "Night Serum", price_cents=19000),
+    ):
+        said, refused = proposed(here, there, second)
+        assert (said, refused & why) == ([], why)
+    sized = row("b", 30, "Night Serum 100 ml", price_cents=19000)  # that is another name
+    assert proposed(here, there, sized)[0] == [(10, 20)]
+    # A part number says which one it is.
+    coded = [row(s, v, "Night Serum", sku="NS-100") for s, v in (("a", 10), ("b", 20))]
+    assert proposed(*coded, row("b", 30, "Night Serum", price_cents=19000))[0] == [(10, 20)]
+
+
+def test_two_letters_mean_a_colour_when_the_shelf_says_so() -> None:
+    """The store writes "Silver" on its other product with "-SL" (D-026)."""
+    here = row("a", 10, "Axon Headphones", sku="AXON-NEW-SL")
+    there = row("b", 20, "Axon Headphones", sku="1000-AXN")
+    silver = row("a", 30, "Zephyr Headphones", options=("Silver",), sku="ZPH-SL")
+    satin = row("a", 30, "Zephyr Headphones", options=("Satin Black",), sku="ZPH-SB")
+    why = {'names: only one part number says "sl", a colour there'}
+    assert proposed(here, there)[0] == [(10, 20)]  # nothing says what the letters mean
+    said, refused = proposed(here, there, silver)
+    assert (said, refused & why) == ([], why)
+    black = here.model_copy(update={"sku": "AXON-NEW-SB"})
+    assert proposed(black, there, satin)[0] == []
+    # Another meaning on the same shelf, another store's shelf, or a name that explains them.
+    low = row("a", 40, "Zephyr Cartridge", options=("Slim",), sku="ZPC-SL")
+    assert proposed(here, there, silver, low)[0] == [(10, 20)]
+    assert proposed(here, there, silver.model_copy(update={"retailer_id": "c"}))[0] == [(10, 20)]
+    slim = [
+        row(s, v, "Axon Slim Headphones", sku=c)
+        for s, v, c in (("a", 10, "AXS-SL"), ("b", 20, "77-A"))
+    ]
+    assert proposed(*slim, silver)[0] == [(10, 20)]
+    # Both part numbers say it, or both names state the colour.
+    both = there.model_copy(update={"sku": "1000-AXN-SL"})
+    assert proposed(here, both, silver)[0] == [(10, 20)]
+    knob = {"options": ("Black with Silver Knob",)}
+    assert proposed(*(r.model_copy(update=knob) for r in (black, there)), satin)[0] == [(10, 20)]
+
+
+def by_part_number(*rows: OfferRow) -> list[tuple[int, int]]:
+    said = proposals([to_offer(r) for r in rows], Thresholds(**MIN_THRESHOLD))
+    return [(p.a[1], p.b[1]) for p in said.same if p.tier == "mpn"]
+
+
+def test_a_part_number_without_a_digit_counts_when_the_name_does_not_say_it() -> None:
+    def pads(retailer: str, vid: int, code: str, title: str = "Ear Pads for the Axon") -> OfferRow:
+        return row(retailer, vid, title, sku=code)
+
+    here = pads("a", 10, "QPZ-AXON-SK")
+    assert by_part_number(here, pads("b", 20, "qpz axon sk")) == [(10, 20)]
+    # One title prints the number: that is no other name.
+    printed = pads("b", 20, "QPZ-AXON-SK", "QPZ-AXON-SK Replacement Ear Pads for the Axon")
+    assert by_part_number(here, printed) == [(10, 20)]
+    # "EAR-PADS" only repeats the name: every store may come to that by itself.
+    assert by_part_number(pads("a", 10, "EAR-PADS"), pads("b", 20, "EAR-PADS")) == []
+    # A store that prints it on two products uses it for something else.
+    assert by_part_number(here, pads("b", 20, "QPZ-AXON-SK"), pads("b", 30, "QPZ-AXON-SK")) == []
+    # And the names still have to agree.
+    assert by_part_number(here, pads("b", 20, "QPZ-AXON-SK", "Ear Pads for the Bexon")) == []
+
+
+def test_what_kind_of_device_it_is_may_stand_in_one_name_only() -> None:
+    """At one price, and while no store sells both names (``Check.only``)."""
+    here = row("a", 10, "QP-1 Flagship Preamplifier")
+    there = row("b", 20, "QP-1 Preamplifier")
+    assert proposed(here, there)[0] == [(10, 20)]
+    assert proposed(here, row("b", 20, "QP-1 Preamplifier", price_cents=17900))[0] == []
+    names = {30: "QP-1 Flagship Preamplifier", 40: "QP-1 Preamplifier"}
+    for codes in ({}, {30: "300-AX-4016-00", 40: "300-AX-4017-00"}):  # two products, two numbers
+        both = [row("c", vid, name, sku=codes.get(vid, "")) for vid, name in names.items()]
+        a, b = (
+            r.model_copy(update={"sku": "300-AX-4018-00"}) if codes else r for r in (here, there)
+        )
+        assert (10, 20) not in proposed(a, b, *both)[0]
+    # Any other word may name another product, and so may a word that an option picks.
+    for title, more in (
+        ("QP-1 Pro Preamplifier", {}),
+        ("QP-1 Preamplifier with Balanced Cable", {}),
+        ("QP-1 Preamplifier", {"variant_title": "Balanced", "options": ("Balanced",)}),
+    ):
+        assert proposed(row("a", 10, title, **more), there)[0] == [], title
+    # Two espresso machines of one name, and one store says how the boiler works.
+    plain, dual = "Lucia X Espresso Machine", "Lucia X Dual Boiler Espresso Machine"
+    assert proposed(row("a", 10, plain), row("b", 20, dual))[0] == [(10, 20)]
+
+
+def test_a_word_on_how_a_thing_is_built_needs_one_price() -> None:
+    """Under one code a name may leave out "Wireless", a colour or the model, as long as the
+    other store asks the same price (D-027)."""
+    names = ("Zephyr II Wireless", "Zephyr II Black", "Zephyr II ZP1000 Reference")
+    for name in names:
+        for code in ({"gtin14": G}, {"sku": "300-ZP-4018-00"}):
+            here = row("a", 10, "Zephyr II", price_cents=6000, **code)
+            same = row("b", 20, name, price_cents=6100, **code)
+            assert proposed(here, same)[0] == [(10, 20)], name
+            assert proposed(here, same.model_copy(update={"price_cents": 9000}))[0] == [], name
+    # What a cream does for the skin says nothing about its price.
+    plain, praised = row("a", 10, "Body Cream", gtin14=G), row("b", 20, "Smoothing Body Cream")
+    dear = praised.model_copy(update={"gtin14": G, "price_cents": 19000})
+    assert proposed(plain, dear)[0] == [(10, 20)]
+
+
+def test_a_spelling_mistake_needs_one_price_and_no_shelf_with_both_names() -> None:
+    here = row("a", 10, "Saemori Matcha", gtin14=G)
+    there = row("b", 20, "Samori Matcha", gtin14=G)
+    assert proposed(here, there)[0] == [(10, 20)]
+    assert proposed(here, there.model_copy(update={"price_cents": 14000}))[0] == []
+    both = row("c", 30, "Saemori Matcha"), row("c", 40, "Samori Matcha")
+    assert (10, 20) not in proposed(here, there, *both)[0]
+
+
+def test_a_note_on_one_option_only_tells_it_from_the_others() -> None:
+    """A store that describes its shades describes them all (D-027)."""
+
+    def powder(retailer: str, vid: int, *options: str, **kw: Any) -> list[OfferRow]:
+        kw = {"product_id": vid, "gtin14": G, **kw}
+        first = [row(retailer, vid, "Setting Powder", options=(options[0],), **kw)]
+        kw["gtin14"] = None
+        rest = enumerate(options[1:], start=vid + 1)
+        return first + [row(retailer, n, "Setting Powder", options=(o,), **kw) for n, o in rest]
+
+    here = powder("a", 10, "Translucent")
+    for more in ((), ("Honey",), ("Honey", "Deep (Warm)", "Rose")):
+        said, _ = proposed(*here, *powder("b", 20, "Translucent (Luminous)", *more))
+        assert (10, 20) not in said, more
+    shades = ("Translucent (Luminous)", "Honey (Warm)", "Rose (Cool)", "Deep")
+    assert (10, 20) in proposed(*here, *powder("b", 20, *shades))[0]
+    # A phrase on the shade tells nothing apart, and neither does a badge.
+    for note in ("Translucent (a warm, sheer champagne glow)", "Translucent (New)"):
+        assert (10, 20) in proposed(*here, *powder("b", 20, note))[0], note
+
+
+def test_a_name_that_a_store_gives_to_two_things_is_held() -> None:
+    """One name and one price, but its pages or part numbers tell two products (D-027)."""
+    first = row("b", 20, "Leather Case", handle="leather-case")
+    why = "names: a store sells two things under this name"
+    for more, two in (
+        ({"handle": "leather-case-1"}, False),  # the same page twice
+        ({"handle": "leather-case-corporate"}, False),
+        ({"handle": "leather-case-black"}, True),
+        ({"handle": "leather-case-lens-kit"}, True),
+        ({"handle": "leather-case", "sku": "LEATHER-CASE-BLACK"}, True),
+    ):
+        # The other store has the one, or the other, and its page may say which or not.
+        for address in ("case", "leather-case", more["handle"]):
+            here = row("a", 10, "Leather Case", handle=address)
+            said, refused = proposed(here, first, row("b", 30, "Leather Case", **more))
+            assert bool(said) != two, (more, address)
+            assert bool(refused & {why, "tied candidates"}) == two, (more, address)
+    # Two dollars more, and the two are no tie, but they are still two things.
+    here = row("a", 10, "Leather Case", handle="case")
+    kit = row("b", 30, "Leather Case", handle="leather-case-lens-kit", price_cents=17200)
+    said, refused = proposed(here, first, kit)
+    assert (said, why in refused) == ([], True)
+    # A part number says which one it is.
+    coded = [row(s, v, "Leather Case", sku="LC-100") for s, v in (("a", 10), ("b", 20))]
+    other = row("b", 30, "Leather Case", handle="leather-case-black")
+    assert proposed(*coded, other)[0] == [(10, 20)]
+
+
+def test_a_part_number_of_the_maker_lets_one_name_say_more() -> None:
+    code = "300-AX-4018-00"
+    here = row("a", 10, "Axon Headphones 2024 Revision", sku=code)
+    there = row("b", 20, "Axon Headphones", sku=code)
+    assert by_part_number(here, there) == [(10, 20)]
+    anc = row("a", 10, "Axon Noise-Cancelling Headphones", sku=code)
+    assert by_part_number(anc, there) == [(10, 20)]
+    # Not at another price, not when a store sells both, not with another year.
+    assert by_part_number(here, row("b", 20, "Axon Headphones", sku=code, price_cents=17900)) == []
+    both = row("b", 30, "Axon Headphones 2024 Revision", sku="300-AX-4019-00")
+    assert by_part_number(here, there, both) == []
+    assert by_part_number(here, row("b", 20, "Axon Headphones 2021", sku=code)) == []
+    # A number that only repeats the name may be each store's own.
+    own = [
+        row("a", 10, "Axon 24 Headphones 2024 Revision", sku="Axon 24"),
+        row("b", 20, "Axon 24 Headphones", sku="Axon 24"),
+    ]
+    assert by_part_number(*own) == []
+    # Words that name another member of a line are never a description.
+    assert by_part_number(row("a", 10, "Axon Pro Headphones", sku=code), there) == []
+    # The same words under a barcode stay held: 1.0 is the price, not the proof.
+    gtin = "00012345678905"
+    coded = [
+        row("a", 10, "Zephyr Body Lotion", gtin14=gtin),
+        row("b", 20, "Body Lotion", gtin14=gtin),
+    ]
+    assert proposed(*coded)[0] == []
