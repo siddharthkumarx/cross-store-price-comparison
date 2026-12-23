@@ -33,23 +33,14 @@ from typing import Any
 import yaml
 
 from crossprice.compare import display_name, dollars
-from crossprice.match import (
-    Offer,
-    Pair,
-    candidate_pairs,
-    check_barcodes,
-    gtin_pairs,
-    name_check,
-    to_offer,
-    vet,
-)
+from crossprice.match import Offer, Pair, Thresholds, priced_check, proposals, to_offer
 from crossprice.models import OfferRow
 from crossprice.overlap import load_catalog
 from crossprice.passbar import DATE, MATCHERS, REASON, SAID_NO, SAID_SAME, VERDICT, rank_column
 from crossprice.precision import MIN_THRESHOLD
 from crossprice.retailers import load_retailers
 
-SEED = "match-1222"
+SEED = "match-1223"
 MATCHER_OF = {tier: name for name, tier in MATCHERS.items()}
 SIDE = ("store", "name", "part_number", "barcode", "price_usd", "link")
 COLUMNS = [
@@ -88,10 +79,24 @@ def _variant_link(host: str, row: OfferRow) -> str:
     return f"https://{host}/products/{row.handle}?variant={row.variant_id}"
 
 
+def _cents(text: str | None) -> int | None:
+    """A price in the lists' own writing, "1,299.95", in cents."""
+    try:
+        cents = round(float((text or "").replace(",", "")) * 100)
+    except ValueError:
+        return None
+    return cents if cents > 0 else None
+
+
+def _list_price(cents: int | None, price: int) -> int | None:
+    """A list price below the price is a stale value of the store (``normalize.py``)."""
+    return cents if cents is not None and cents >= price else None
+
+
 def add_offers(shelf: Shelf, text: str, hosts: dict[str, str]) -> None:
     """The daily run's own state file, ``data/latest/offers.csv``."""
     for r in csv.DictReader(io.StringIO(text)):
-        title = r["variant_title"]
+        title, price = r["variant_title"], int(r["price_cents"])
         row = OfferRow(
             retailer_id=r["retailer_id"],
             product_id=int(r["product_id"]),
@@ -104,8 +109,8 @@ def add_offers(shelf: Shelf, text: str, hosts: dict[str, str]) -> None:
             options=() if title == "Default Title" else tuple(title.split(" / "))[:3],
             sku=r["sku"],
             gtin14=r["gtin14"] or None,
-            price_cents=int(r["price_cents"]),
-            compare_at_cents=None,
+            price_cents=price,
+            compare_at_cents=_list_price(int(r["compare_at_cents"] or 0) or None, price),
             availability="in_stock" if r["available"] == "true" else "out_of_stock",
             observed_at=datetime.fromisoformat(r["valid_from"]),
         )
@@ -123,11 +128,8 @@ def _snapshots(shelf: Shelf, folder: Path, hosts: list[str]) -> None:
             for r in csv.DictReader(fh):
                 newest[(r["domain"], r["url"])] = r
     for (host, url), r in sorted(newest.items()):
-        try:
-            cents = round(float(r["price"].replace(",", "")) * 100)
-        except ValueError:
-            continue
-        if cents <= 0:
+        cents = _cents(r["price"])
+        if cents is None:
             continue
         number = zlib.crc32(url.encode())  # the lists carry no product id
         row = OfferRow(
@@ -143,7 +145,7 @@ def _snapshots(shelf: Shelf, folder: Path, hosts: list[str]) -> None:
             sku="",
             gtin14=None,
             price_cents=cents,
-            compare_at_cents=None,
+            compare_at_cents=_list_price(_cents(r.get("compare_at")), cents),
             availability="in_stock" if r["stock"] == "in" else "out_of_stock",
             observed_at=datetime.fromisoformat(r["checked_date"]).replace(tzinfo=UTC),
         )
@@ -190,7 +192,7 @@ class Row:
 
 
 def _why(p: Pair, a: Offer, b: Offer) -> str:
-    agree = name_check(a, b, p.tier).reason
+    agree = priced_check(a, b, p.tier).reason
     if p.tier == "gtin":
         return f"same barcode; {agree}"
     if p.tier == "mpn":
@@ -202,25 +204,14 @@ def judge(shelf: Shelf) -> tuple[list[Row], list[Row]]:
     """The pairs the matchers call the same, and those they refuse, closest first."""
     offers = [to_offer(r) for r in shelf.rows]
     by_key = {o.key: o for o in offers}
-    kept, held = check_barcodes(gtin_pairs(offers)[0], offers)
-    pairs = vet(candidate_pairs(offers), by_key)
-    apart = {h.pair.ordered for h in held}
+    said = proposals(offers, Thresholds(**MIN_THRESHOLD))
 
     def products(p: Pair) -> ProductPair:
         x, y = (by_key[k] for k in p.ordered)
         return (x.retailer_id, x.product_id), (y.retailer_id, y.product_id)
 
-    def proposed(p: Pair) -> bool:
-        ga, gb = by_key[p.a].gtin14, by_key[p.b].gtin14
-        return (
-            p.reason == "mutual best"
-            and p.score >= MIN_THRESHOLD[p.tier]
-            and not (ga and gb and ga != gb)
-            and p.ordered not in apart
-        )
-
     yes: dict[ProductPair, Row] = {}
-    for p in sorted([*kept, *filter(proposed, pairs)], key=lambda p: (-p.score, p.ordered)):
+    for p in said.same:
         why = {MATCHER_OF[p.tier]: _why(p, by_key[p.a], by_key[p.b])}
         row = yes.setdefault(products(p), Row(shelf, p, SAID_SAME, {}, products(p)))
         row.why = {**why, **row.why}
@@ -233,15 +224,14 @@ def judge(shelf: Shelf) -> tuple[list[Row], list[Row]]:
                 products(p), Row(shelf, p, SAID_NO, {MATCHER_OF[p.tier]: why}, products(p))
             )
 
-    for h in held:
+    for h in said.held:
         refuse(h.pair, f"same barcode, but {h.status}: {h.reason}")
-    for p in sorted(pairs, key=lambda p: (-p.score, p.ordered)):
-        if proposed(p):
-            ga, gb = by_key[p.a].gtin14, by_key[p.b].gtin14
-            if ga != gb:
+    for p in said.refused:
+        if p.reason == "mutual best":
+            if p.score < MIN_THRESHOLD[p.tier]:
+                refuse(p, f"score {p.score:.2f} is too low")
+            elif by_key[p.a].gtin14 != by_key[p.b].gtin14:
                 refuse(p, f"names agree (score {p.score:.2f}), but the barcodes differ")
-        elif p.reason == "mutual best":
-            refuse(p, f"score {p.score:.2f} is too low")
         elif p.reason.startswith("names: "):
             refuse(p, f"score {p.score:.2f}, but {p.reason.removeprefix('names: ')}")
         else:
