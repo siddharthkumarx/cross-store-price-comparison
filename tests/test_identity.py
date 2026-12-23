@@ -470,6 +470,7 @@ def test_a_finish_that_only_one_part_number_names(code: str) -> None:
     [
         ("Axon Dac", "AXON-SLV", "Axon (Silver)", ""),  # both name it
         ("Axon Dac", "AXON", "AXON-SLV", "Silver"),  # the names name it
+        ("Axon Dac", "AXON-SW", "AXON SWHT", "Satin White"),
         ("Axon Dac", "AXON-G", "Axon-BlackGrey", "Gray"),
         ("Axon Dac", "AXON", "AXON-SB", ""),  # two letters are a store's own
         ("Axon Dac", "AXON", "AXON-STANDARD", ""),

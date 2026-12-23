@@ -470,6 +470,34 @@ def test_a_name_that_a_store_sells_at_two_prices_is_held() -> None:
     assert proposed(*coded, row("b", 30, "Night Serum", price_cents=19000))[0] == [(10, 20)]
 
 
+def test_two_letters_mean_a_colour_when_the_shelf_says_so() -> None:
+    """The store writes "Silver" on its other product with "-SL" (D-026)."""
+    here = row("a", 10, "Axon Headphones", sku="AXON-NEW-SL")
+    there = row("b", 20, "Axon Headphones", sku="1000-AXN")
+    silver = row("a", 30, "Zephyr Headphones", options=("Silver",), sku="ZPH-SL")
+    satin = row("a", 30, "Zephyr Headphones", options=("Satin Black",), sku="ZPH-SB")
+    why = {'names: only one part number says "sl", a colour there'}
+    assert proposed(here, there)[0] == [(10, 20)]  # nothing says what the letters mean
+    said, refused = proposed(here, there, silver)
+    assert (said, refused & why) == ([], why)
+    black = here.model_copy(update={"sku": "AXON-NEW-SB"})
+    assert proposed(black, there, satin)[0] == []
+    # Another meaning on the same shelf, another store's shelf, or a name that explains them.
+    low = row("a", 40, "Zephyr Cartridge", options=("Slim",), sku="ZPC-SL")
+    assert proposed(here, there, silver, low)[0] == [(10, 20)]
+    assert proposed(here, there, silver.model_copy(update={"retailer_id": "c"}))[0] == [(10, 20)]
+    slim = [
+        row(s, v, "Axon Slim Headphones", sku=c)
+        for s, v, c in (("a", 10, "AXS-SL"), ("b", 20, "77-A"))
+    ]
+    assert proposed(*slim, silver)[0] == [(10, 20)]
+    # Both part numbers say it, or both names state the colour.
+    both = there.model_copy(update={"sku": "1000-AXN-SL"})
+    assert proposed(here, both, silver)[0] == [(10, 20)]
+    knob = {"options": ("Black with Silver Knob",)}
+    assert proposed(*(r.model_copy(update=knob) for r in (black, there)), satin)[0] == [(10, 20)]
+
+
 def by_part_number(*rows: OfferRow) -> list[tuple[int, int]]:
     said = proposals([to_offer(r) for r in rows], Thresholds(**MIN_THRESHOLD))
     return [(p.a[1], p.b[1]) for p in said.same if p.tier == "mpn"]

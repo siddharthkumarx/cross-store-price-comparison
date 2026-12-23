@@ -40,7 +40,7 @@ from crossprice.passbar import DATE, MATCHERS, REASON, SAID_NO, SAID_SAME, VERDI
 from crossprice.precision import MIN_THRESHOLD
 from crossprice.retailers import load_retailers
 
-SEED = "match-1222"
+SEED = "match-1223"
 MATCHER_OF = {tier: name for name, tier in MATCHERS.items()}
 SIDE = ("store", "name", "part_number", "barcode", "price_usd", "link")
 COLUMNS = [

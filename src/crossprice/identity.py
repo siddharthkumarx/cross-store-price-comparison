@@ -1092,6 +1092,16 @@ def _within(short: str, word: str) -> bool:
     return short[:1] == word[:1] and all(c in letters for c in short)
 
 
+def _names_color(code: str, words: Sequence[str]) -> bool:
+    """Whether letters are short for a colour among the words, with the word before it or
+    without: "sl" and "slv" for "silver", "sb" and "sblk" for "satin black"."""
+    return any(
+        w in COLOR
+        and (_within(code, w) or (code[:1] == before[:1] and _within(code[1:] or "-", w)))
+        for before, w in pairwise(["", *words])
+    )
+
+
 def _begins(code: str, words: Sequence[str]) -> bool:
     """ "seqt": two letters or more from the beginning of words in a row, "Series QT"."""
     return not code or any(
@@ -1105,8 +1115,9 @@ def _finish(mine: Listing, other: Listing, names: str) -> set[str]:
     """The colour, or the last words, of a part number that nothing else explains.
 
     "AXON-PRO-SILVER" and "AXON-PRO" may be two finishes of one name, and so may
-    "Axon4-MKII-JadeGlow" and "AXON-4-MKII". Shorter ends ("-SB", "-GC") and codes that end
-    in a number ("-RSTC-60418") are every store's own: they are no reason.
+    "Axon4-MKII-JadeGlow" and "AXON-4-MKII". Codes that end in a number ("-RSTC-60418") are
+    every store's own, and what two letters mean ("-SB") only its shelf tells
+    (:func:`color_letters`).
     """
     parts, theirs = (
         _TOKEN.findall(fold(re.sub(r"(?<=[a-z])(?=[A-Z])", " ", x.sku))) for x in (mine, other)
@@ -1119,6 +1130,7 @@ def _finish(mine: Listing, other: Listing, names: str) -> set[str]:
             any(_within(_word(word), w) or (len(w) > 3 and w in word) for w in known)
             or any(_within(word, w) or _within(w, word) for w in letters)
             or word in "".join(_TOKEN.findall(names))
+            or _names_color(word, known)
             or _begins(word, known)
         )
 
@@ -1134,6 +1146,38 @@ def _finish(mine: Listing, other: Listing, names: str) -> set[str]:
         end.add(parts.pop())
     # The words of the model come first, else all of the code is the store's own.
     return said | end if any(len(w) > 2 and explained(w) for w in parts) else said
+
+
+def _letters(x: Listing) -> set[str]:
+    """Two letters that stand alone in a part number: "sl" of "AXON-SL"."""
+    return {w for w in _sku_words(x.sku) if re.fullmatch("[a-z]{2}", w)} - _CODE_CONDITION.keys()
+
+
+def color_letters(mine: Listing, other: Listing, shelf: Iterable[Listing]) -> str:
+    """Two letters that only one part number has and that mean a colour to its store, or "".
+
+    "-SL" alone says nothing. But where the store writes "Silver" on every other product of
+    the brand that has it (``shelf``), it says silver here too. Names that state a colour
+    themselves have been compared already.
+    """
+    words = [*_words_of(mine), *_words_of(other)]
+    if any(w in COLOR for w in words):
+        return ""
+    words += _sku_words(other.sku)
+    for letters in sorted(_letters(mine)):
+        if not any(_within(letters, w) or letters in w for w in words):
+            uses = [_names_color(letters, _words_of(x)) for x in shelf if letters in _letters(x)]
+            if uses and all(uses):
+                return letters
+    return ""
+
+
+def _name_text(x: Listing) -> str:
+    return fold(" ".join([x.brand, x.title, *x.options, x.address]))
+
+
+def _words_of(x: Listing) -> list[str]:
+    return [_word(w) for w in _TOKEN.findall(_name_text(x))]
 
 
 def _one_form(sku_a: str, sku_b: str) -> bool:
@@ -1163,7 +1207,7 @@ def _part_numbers(a: Listing, b: Listing, named: set[str]) -> Check | None:
     if _one_form(a.sku, b.sku):
         both = f"{_show([a.sku])} / {_show([b.sku])}"
         return Check(CONFLICT, f"two part numbers of one maker: {both}")
-    names = " ".join(fold(" ".join([x.brand, x.title, *x.options, x.address])) for x in (a, b))
+    names = f"{_name_text(a)} {_name_text(b)}"
     said: set[str] = _finish(a, b, names) | _finish(b, a, names)
     for tells in _CODE_TELLS:
         if not tells.search(names):

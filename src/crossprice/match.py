@@ -50,6 +50,7 @@ from crossprice.identity import (
     Listing,
     Verdict,
     check,
+    color_letters,
     read,
 )
 from crossprice.models import OfferRow
@@ -703,10 +704,16 @@ def priced_check(a: Offer, b: Offer, tier: str) -> Check:
 
 def shelf_check(a: Offer, b: Offer, tier: str, shelf: Shelf) -> Check:
     """The priced check, and what the shelves of the stores say: about a word in one name only,
-    and about a name that a store gives to two products."""
+    about a name that a store gives to two products, and about its short letters for a colour."""
     c = priced_check(a, b, tier)
-    if c.ok and tier == "fuzzy" and any(_name_at_two_prices(x, shelf) for x in (a, b)):
-        return Check(NO_SIZE, "a store sells this name at two prices")
+    if c.ok and tier == "fuzzy":
+        if any(_name_at_two_prices(x, shelf) for x in (a, b)):
+            return Check(NO_SIZE, "a store sells this name at two prices")
+        for x, y in ((a, b), (b, a)):
+            others = shelf.get((x.retailer_id, x.brand_key), ())
+            products = [o.listing for o in others if o.product_id != x.product_id]
+            if letters := color_letters(x.listing, y.listing, products):
+                return Check(CONFLICT, f'only one part number says "{letters}", a colour there')
     if c.ok and c.reason != AGREE:
         if _sold_apart(a, b, shelf):
             return Check(CONFLICT, f"{c.reason}, {SOLD_APART}")

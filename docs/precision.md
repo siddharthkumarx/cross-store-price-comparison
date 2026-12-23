@@ -47,7 +47,7 @@ agree ([`src/crossprice/identity.py`](../src/crossprice/identity.py)):
 
 - A word that only one store adds is allowed under an equal barcode or part number only
   when it is on a short list of words that describe ("hydrating", "wireless"). Any other
-  word may name another product and holds the pair. For the name matcher every such word
+  word, "premium" included, may name another product and holds the pair. For the name matcher every such word
   is a conflict, because there the names are all the proof.
 - **What one name says more** (D-025) can be answered in two cases, and only when the prices are
   equal within 2 % and no store sells both names. For the name matcher: a word for the kind of
@@ -76,8 +76,9 @@ agree ([`src/crossprice/identity.py`](../src/crossprice/identity.py)):
   keeps the address it was born with.
 - **For the name matcher the part numbers speak too** (D-026): "wireless", another plug or
   another generation there is a conflict. So is a colour or a finish that only one of them
-  names ("-SILVER", "-BLK"), and so are two different numbers of one maker's form
-  ("300-AX-4016-00" and "300-AX-4017-00").
+  names ("-SILVER", "-BLK", or "-SL" where the store writes "Silver" beside it on its other
+  products), and so are two different numbers of one maker's form ("300-AX-4016-00" and
+  "300-AX-4017-00").
 - **One name at two prices in one store** (D-024) is held for the name matcher, whatever the
   other store asks: one of the two is another product, and nothing says which.
 - A barcode that carries two different products is no proof for the rest: under it only
@@ -98,18 +99,19 @@ agree ([`src/crossprice/identity.py`](../src/crossprice/identity.py)):
 become "size not stated" and 3 a conflict. The live check had called 3 of those 10 the
 same product. We take that trade: a missing product is better than a false price gap.
 
-**The last 7 published runs, replayed** (`python scripts/replay_name_check.py`, no
+**The last 8 published runs, replayed** (`python scripts/replay_name_check.py --runs 8`, no
 request):
 
 | run | compared | stay | conflict | size not stated |
 |---|---:|---:|---:|---:|
-| 2026-12-13 | 575 | 457 | 71 | 47 |
+| 2026-12-13 | 575 | 456 | 71 | 48 |
 | 2026-12-16 | 49 | 39 | 3 | 7 |
 | 2026-12-17 | 46 | 36 | 3 | 7 |
 | 2026-12-18 | 46 | 36 | 3 | 7 |
 | 2026-12-19 | 46 | 36 | 3 | 7 |
 | 2026-12-20 | 0 | 0 | 0 | 0 |
 | 2026-12-21 | 46 | 36 | 3 | 7 |
+| 2026-12-22 | 46 | 36 | 3 | 7 |
 
 On 13 Dec ten stores were compared; since 16 Dec it has been four, while the others rest.
 On 20 Dec too few stores were read to compare anything.
@@ -207,7 +209,7 @@ The rules of 22 December 2026 ([`truth-2026-12-22.json`](../data/precision/truth
 | another hand | barcode or part number | refused | 1,065 → **395** of 41,277 |
 | another hand | name | refused | 1,592 → **710** of 41,277 |
 | another hand, full shelf | barcode | refused | 41 → **42** of 943 |
-| another hand, full shelf | name | refused | 5,565 → **1,905** of 52,608 |
+| another hand, full shelf | name | refused | 5,565 → **1,903** of 52,608 |
 | another hand, full shelf | part number | refused | 475 → **99** of 8,550 |
 
 | category | barcode: wrong | barcode: missed | part number: wrong | part number: missed | name: wrong | name: missed |
@@ -218,15 +220,15 @@ The rules of 22 December 2026 ([`truth-2026-12-22.json`](../data/precision/truth
 | coffee equipment | 17 → **7** of 5,981 | 11 → **0** of 717 | 17 → **7** of 5,981 | 11 → **0** of 717 | 1 → **0** of 6,341 | 32 → **2** of 1,027 |
 | coffee tea (own brands) | 71 → **16** of 183,812 | 62 → **34** of 4,364 | 71 → **16** of 183,812 | 62 → **34** of 4,364 | 64 → **51** of 1,614,836 | 560 → **131** of 7,164 |
 | fitness (own brands) | 51 → **11** of 387,652 | 137 → **28** of 2,865 | 51 → **11** of 387,652 | 137 → **28** of 2,865 | 19 → **4** of 4,760,469 | 463 → **153** of 6,182 |
-| headphones and audio | 233 → **41** of 3,464,193 | 65 → **13** of 2,491 | 234 → **41** of 3,469,109 | 377 → **32** of 7,073 | 120 → **4** of 3,470,987 | 728 → **364** of 8,804 |
+| headphones and audio | 233 → **41** of 3,464,189 | 65 → **13** of 2,491 | 234 → **41** of 3,469,105 | 377 → **32** of 7,073 | 120 → **4** of 3,470,983 | 728 → **362** of 8,804 |
 | home kitchen (own brands) | 270 → **32** of 613,266 | 72 → **31** of 1,704 | 270 → **32** of 613,266 | 72 → **31** of 1,704 | 337 → **2** of 16,476,513 | 438 → **171** of 4,356 |
 | outdoor | 4 → **0** of 2,633 | 60 → **0** of 591 | 4 → **0** of 2,633 | 60 → **0** of 591 | 0 → **0** of 2,919 | 77 → **2** of 808 |
 | outdoor (own brands) | 229 → **15** of 564,077 | 179 → **70** of 4,600 | 229 → **15** of 564,077 | 179 → **70** of 4,600 | 181 → **16** of 9,885,544 | 711 → **248** of 9,438 |
 | pet (own brands) | 108 → **29** of 681,948 | 176 → **44** of 3,286 | 108 → **29** of 681,948 | 176 → **44** of 3,286 | 47 → **5** of 1,576,412 | 549 → **180** of 6,239 |
-| skincare and beauty | 252 → **27** of 922,468 | 97 → **78** of 4,894 | 252 → **27** of 925,662 | 219 → **116** of 7,919 | 204 → **1** of 928,674 | 1,406 → **224** of 10,644 |
+| skincare and beauty | 252 → **27** of 922,472 | 97 → **78** of 4,894 | 252 → **27** of 925,666 | 219 → **116** of 7,919 | 204 → **1** of 928,678 | 1,406 → **224** of 10,644 |
 | tech accessories (own brands) | 552 → **188** of 1,019,305 | 19 → **13** of 3,092 | 552 → **188** of 1,019,305 | 19 → **13** of 3,092 | 569 → **46** of 7,355,839 | 449 → **325** of 7,686 |
 | toys kids (own brands) | 875 → **469** of 1,477,314 | 36 → **29** of 3,483 | 875 → **469** of 1,477,314 | 36 → **29** of 3,483 | 823 → **40** of 14,947,505 | 253 → **152** of 7,920 |
-| **all** | 3,365 → **1,049** of 11,630,112 | 1,106 → **437** of 42,220 | 3,366 → **1,049** of 11,638,222 | 1,540 → **494** of 49,827 | 3,021 → **423** of 113,604,313 | 7,157 → **2,615** of 93,885 |
+| **all** | 3,365 → **1,049** of 11,630,112 | 1,106 → **437** of 42,220 | 3,366 → **1,049** of 11,638,222 | 1,540 → **494** of 49,827 | 3,021 → **423** of 113,604,313 | 7,157 → **2,613** of 93,885 |
 
 A barcode and a part number share one check of the names, so "barcode or part number" counts
 for both. In the first part no barcode is really shared: the question there is what the names
@@ -260,10 +262,11 @@ Each of the three matchers passes on its own when, among the pairs it calls the 
   card and the dashboard read their status line from that file.
 - **After a change** to the rules of a matcher, its sheet is drawn and read again.
 
-**First sheet, 22 Dec 2026:** drawn from data already read, without a new request. It
-has 733 proposed pairs for the name matcher, 207 for the barcode matcher and 155 for the
-part-number matcher, so that last one cannot pass on this sheet. What is missing is
-multi-brand shops that publish the manufacturer's part number. Read so far: 0.
+**The sheet of 23 Dec 2026** is drawn after the last change of a rule, from data already
+read, without a new request. It has 206 proposed pairs for the barcode matcher, 248 for the
+part-number matcher and 1,054 for the name matcher, so each of the three can reach its 200.
+Read so far: 0. The first sheet, of 22 Dec 2026 (207, 155 and 733 pairs), is void: the rules
+have changed since.
 
 ## Manual check of 21 Nov 2026
 
