@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-12-23T15:14:03Z",
+  "generated_at": "2026-12-24T15:07:59Z",
   "label": "Demo on public data",
   "retailers": [
     {
       "retailer_id": "ayla-beauty",
-      "products_shared": 8,
+      "products_shared": 7,
       "index": 100.0,
-      "within_band": 8,
+      "within_band": 7,
       "by_brand": [
         {
           "brand": "VENN",
@@ -16,11 +16,6 @@
         {
           "brand": "Vintner's Daughter",
           "products": 2,
-          "index": 100.0
-        },
-        {
-          "brand": "Le Prunier",
-          "products": 1,
           "index": 100.0
         },
         {
@@ -156,9 +151,9 @@
     },
     {
       "retailer_id": "onda-beauty",
-      "products_shared": 8,
+      "products_shared": 7,
       "index": 100.0,
-      "within_band": 8,
+      "within_band": 7,
       "by_brand": [
         {
           "brand": "VENN",
@@ -168,11 +163,6 @@
         {
           "brand": "Vintner's Daughter",
           "products": 2,
-          "index": 100.0
-        },
-        {
-          "brand": "Le Prunier",
-          "products": 1,
           "index": 100.0
         },
         {

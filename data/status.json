@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-23T15:23:22Z",
+  "generated_at": "2026-12-24T15:10:24Z",
   "first_run": "2026-11-21T02:45:59Z",
-  "days_running": 33,
-  "runs_total": 35,
-  "runs_good": 32,
+  "days_running": 34,
+  "runs_total": 36,
+  "runs_good": 33,
   "runs_held": 2,
   "missed_runs": 4,
   "missed_slots": [
@@ -14,7 +14,7 @@
   ],
   "schedule": {
     "on_time_window_h": 2,
-    "delivered": 28,
+    "delivered": 29,
     "on_time_since": null,
     "since": {
       "slots": 0,
@@ -24,15 +24,14 @@
       "missed": 0
     },
     "on_time_pct": null,
-    "note": "So far GitHub started the scheduled run 1-15 h late; 28 of 33 due runs were still delivered (INC-003).",
-    "slots": 33,
+    "note": "So far GitHub started the scheduled run 1-15 h late; 29 of 34 due runs were still delivered (INC-003).",
+    "slots": 34,
     "on_time": 3,
-    "late": 25,
+    "late": 26,
     "held": 1,
     "missed": 4,
     "pending": 0,
     "late_slots": [
-      "2026-12-09T07:43:00Z",
       "2026-12-13T07:43:00Z",
       "2026-12-16T07:43:00Z",
       "2026-12-17T07:43:00Z",
@@ -41,7 +40,8 @@
       "2026-12-20T07:43:00Z",
       "2026-12-21T07:43:00Z",
       "2026-12-22T07:43:00Z",
-      "2026-12-23T07:43:00Z"
+      "2026-12-23T07:43:00Z",
+      "2026-12-24T07:43:00Z"
     ],
     "missed_slots": [
       "2026-12-01T07:43:00Z",
@@ -51,12 +51,12 @@
     ]
   },
   "last_run": {
-    "run_id": "20261223T151403Z",
-    "started_at": "2026-12-23T15:14:03Z",
-    "status": "ok",
-    "duration_s": 558.9,
-    "retailers_ok": 6,
-    "retailers_total": 6,
+    "run_id": "20261224T150759Z",
+    "started_at": "2026-12-24T15:07:59Z",
+    "status": "partial",
+    "duration_s": 144.3,
+    "retailers_ok": 5,
+    "retailers_total": 7,
     "retailers_resting": [
       {
         "reason": "answered 429 in 2 runs in a row",
@@ -77,21 +77,16 @@
         "reason": "answered 429 in 2 runs in a row",
         "retailer_id": "safe-chic",
         "until": "2026-12-27T13:48:24Z"
-      },
-      {
-        "reason": "answered 429 in 2 runs in a row",
-        "retailer_id": "thirteen-lune",
-        "until": "2026-12-24T14:38:38Z"
       }
     ],
-    "offers": 17327,
+    "offers": 17331,
     "hold_reasons": [],
-    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/51365819743"
+    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/51611304257"
   },
   "products_matched": 51,
   "matching_precision": {
     "gtin_pairs": 51,
-    "measured_at": "2026-12-23T15:14:03Z",
+    "measured_at": "2026-12-24T15:07:59Z",
     "pairs": 0,
     "recall": 0.0,
     "thresholds": {

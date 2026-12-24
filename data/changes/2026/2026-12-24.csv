@@ -1,0 +1,3 @@
+observed_at,product_key,brand,product,event,retailer_id,old_value,new_value,change_pct
+2026-12-24T15:07:59Z,00866793000470,Le Prunier,Le Prunier Plumbody,out_of_stock,onda-beauty,yes,no,
+2026-12-24T15:07:59Z,00866793000470,Le Prunier,Le Prunier Plumbody,new_lowest,ayla-beauty,ayla-beauty onda-beauty,ayla-beauty,
