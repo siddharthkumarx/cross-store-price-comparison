@@ -15,8 +15,17 @@ import yaml
 
 import crossprice.polite as polite_mod
 import crossprice.run as run_mod
+from crossprice.outputs import last_published
 from crossprice.polite import PoliteConfig
-from crossprice.run import EXIT_HELD, EXIT_OK, EXIT_PARTIAL, NOTHING_READ, RunConfig, run
+from crossprice.run import (
+    EXIT_HELD,
+    EXIT_OK,
+    EXIT_PARTIAL,
+    NOTHING_COMPARED,
+    NOTHING_READ,
+    RunConfig,
+    run,
+)
 from tests.fakes import ROBOTS_SHOPIFY
 
 T0 = datetime(2026, 11, 20, 7, 43, tzinfo=UTC)
@@ -332,6 +341,38 @@ def test_a_run_that_reads_no_store_is_held_and_keeps_the_last_good_files(
         assert record["status"] == "held"
         assert NOTHING_READ in record["guard"]["keys"]
         assert {f.name: f.read_bytes() for f in latest.iterdir()} == kept
+
+
+def test_a_run_that_compares_nothing_is_held_and_keeps_the_last_good_files(
+    workdir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One store answers, the others refuse: no product at two stores (INC-010)."""
+    monkeypatch.setattr(run_mod, "make_client", _client_for({}))
+    assert run(_cfg(workdir), now=T0) == EXIT_OK
+    latest = workdir / "data" / "latest"
+    kept = {f.name: f.read_bytes() for f in latest.iterdir()}
+
+    def refuse(request: httpx.Request) -> bool:
+        return request.url.path == "/products.json" and request.url.host != "alpha.example"
+
+    monkeypatch.setattr(run_mod, "make_client", _refusing({}, refuse))
+    for day in (1, 2):  # a second such run is held too: never accepted as a repeat
+        assert run(_cfg(workdir), now=T0 + timedelta(days=day)) == EXIT_HELD
+        record = _last_record(workdir)
+        assert record["status"] == "held"
+        assert record["retailers_ok"] == 1
+        assert NOTHING_COMPARED in record["guard"]["keys"]
+        assert {f.name: f.read_bytes() for f in latest.iterdir()} == kept
+
+
+def test_the_prices_shown_are_of_the_last_run_that_compared_a_product() -> None:
+    def rec(run_id: str, status: str, matched: int) -> dict[str, object]:
+        return {"run_id": run_id, "status": status, "comparison": {"products_matched": matched}}
+
+    full, empty, held = rec("1", "partial", 51), rec("2", "partial", 0), rec("3", "held", 0)
+    assert last_published([full, held, empty]) is full
+    assert last_published([empty]) is empty  # nothing compared yet: the newest good run
+    assert last_published([held]) is None
 
 
 def test_barcode_pairs_with_other_names_are_listed_apart_without_a_price(

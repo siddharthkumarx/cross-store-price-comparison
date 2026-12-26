@@ -262,3 +262,20 @@ are in [its incident log](https://github.com/siddharthkumarx/ecommerce-price-mon
 - **Detection:** `data/latest/held.csv` lists every held pair with its reason, and the run
   record counts them. What the check cannot see is left to a person: see the pass bar in
   `docs/precision.md`.
+
+## INC-010 - An empty comparison replaced a full one (2026-12-26)
+
+- **What happened:** most stores answered 429 on 24 and 25 December and rest (D-021). On
+  26 December two stores were asked and one answered. The run counted as `partial` and was
+  published, so the page showed 0 products compared instead of the 51 of 24 December.
+- **Cause:** a run was held only when no store at all was read (INC-007). One store is not
+  enough: a comparison needs the same product at two.
+- **Fix:** a run that compares nothing is held when there is a comparison to keep, and it is
+  never accepted as a repeat. The page, the feed and the README show the newest run that
+  compared a product, with its date.
+- **Data:** the comparison files of the run of 24 December are back in `data/latest`. The run
+  log is unchanged: the run of 26 December stays in it as `partial` with 0 products.
+- **Tests:** `test_a_run_that_compares_nothing_is_held_and_keeps_the_last_good_files` and
+  `test_the_prices_shown_are_of_the_last_run_that_compared_a_product`.
+- **Detection:** the hold reason `none_compared:run` in the run record, on the dashboard and
+  in the run-alert issue.

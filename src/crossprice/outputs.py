@@ -53,6 +53,17 @@ def read_runs(data: Path) -> list[dict[str, Any]]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
 
 
+def last_published(runs: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """The run whose comparison is shown: the newest good run that compared a product.
+
+    A good run that compared nothing (one store read) has no price to show (INC-010).
+    Before the first comparison it is simply the newest good run."""
+    good = [r for r in runs if r.get("status") in GOOD_STATUSES]
+    compared = [r for r in good if (r.get("comparison") or {}).get("products_matched")]
+    newest = compared or good
+    return newest[-1] if newest else None
+
+
 def append_run(data: Path, record: dict[str, Any]) -> None:
     data.mkdir(parents=True, exist_ok=True)
     with (data / "runs.jsonl").open("a", encoding="utf-8") as fh:
@@ -69,7 +80,7 @@ def build_status(
     """status.json content, computed only from runs.jsonl."""
     good = [r for r in runs if r["status"] in GOOD_STATUSES]
     last = runs[-1] if runs else None
-    last_good = good[-1] if good else None
+    last_good = last_published(runs)
     first_good = parse_iso(good[0]["started_at"]) if good else None
     days_running = max(0, (now.date() - first_good.date()).days + 1) if first_good else 0
     # Every daily slot since the first run: on time (a good run started within 2 h),
@@ -168,8 +179,7 @@ def build_feed(
 ) -> dict[str, Any]:
     """The public feed (``steadydata.feed/v1``), from runs.jsonl and status.json only."""
     last = runs[-1] if runs else {}
-    good = [r for r in runs if r["status"] in GOOD_STATUSES]
-    last_good = good[-1] if good else {}
+    last_good = last_published(runs) or {}
     comparison = last_good.get("comparison") or {}
     daily = [
         {

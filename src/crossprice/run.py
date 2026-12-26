@@ -85,6 +85,7 @@ from crossprice.schedule import dispatch_slot
 EXIT_OK, EXIT_CRASHED, EXIT_PARTIAL, EXIT_HELD = 0, 1, 2, 3
 RETAILERS_OK_SHARE = 0.8
 NOTHING_READ = "none_read:run"
+NOTHING_COMPARED = "none_compared:run"
 
 
 @dataclass
@@ -468,6 +469,12 @@ def process(
     result: MatchResult = match(offers, thresholds)
     ev = evaluate(offers, result.candidates, thresholds, result.held)
     comparison: list[ComparisonRow] = build(result.products, row_by_key)
+    prev_comparison = read_csv(data / "latest" / "comparison.csv")
+    # Stores were read but no product is sold by two of them (most stores rest or
+    # refused): an empty comparison never replaces a full one (INC-010). Not a repeat.
+    if not nothing_read and not comparison and prev_comparison:
+        guard.holds.append(Hold(NOTHING_COMPARED, "no product was read at two stores in this run"))
+        held = True
     gtin_share = round(sum(1 for o in offers if o.gtin14) / len(offers), 3) if offers else None
     comp_block = {
         "products_matched": len(comparison),
@@ -496,7 +503,6 @@ def process(
     parquet_rows = None
     if not held:
         latest = data / "latest"
-        prev_comparison = read_csv(latest / "comparison.csv")
         events = changes(prev_comparison, comparison, iso(run_at))
         n_changes = len(events)
         append_changes(data, events, run_at)

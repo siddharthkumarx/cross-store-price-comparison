@@ -29,7 +29,7 @@ from jinja2 import Environment, select_autoescape
 
 from crossprice.identity import NO_SIZE
 from crossprice.naming import brands, generic_name, product_type
-from crossprice.outputs import parse_iso, read_runs
+from crossprice.outputs import last_published, parse_iso, read_runs
 from crossprice.passbar import load as load_checked
 from crossprice.passbar import summary as checked_summary
 from crossprice.precision import held_back
@@ -171,8 +171,7 @@ def context(data: Path, retailers: list[Retailer], public: dict[str, Any]) -> di
         json.loads((data / "status.json").read_text()) if (data / "status.json").exists() else {}
     )
     last = runs[-1] if runs else {}
-    good = [r for r in runs if r.get("status") in ("ok", "partial")]
-    last_good = good[-1] if good else {}
+    last_good = last_published(runs) or {}
     comp = last_good.get("comparison") or {}
     avoid = sorted(brands(data) | {r.name for r in retailers})
     names = {r.id: r.alias for r in retailers}
@@ -193,8 +192,8 @@ def context(data: Path, retailers: list[Retailer], public: dict[str, Any]) -> di
     run_at = parse_iso(last_good["started_at"]) if last_good else None
     reports = {r["retailer_id"]: r for r in last.get("retailers", [])}
     resting = {r["retailer_id"]: parse_iso(r["until"]) for r in last.get("retailers_resting") or []}
-    # The last run did not publish (held or crashed): the prices shown are the last good
-    # run's, so they are dated, never called today's (INC-008).
+    # The last run did not publish (held or crashed) or compared nothing (INC-010): the
+    # prices shown are the last good run's, so they are dated, never called today's (INC-008).
     stale = bool(last) and bool(last_good) and last is not last_good
     when = f"on {run_at.day} {run_at:%b %Y}" if stale and run_at else "today"
     compared_by = {

@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="assets/hero-still.svg">
-    <img src="assets/hero.svg" width="820" alt="Same product, different price: 0 products compared across 11 US skincare and beauty stores in that run.">
+    <img src="assets/hero.svg" width="820" alt="Same product, different price: Eye cream costs $17.00 at Beauty store I and up to $22.00 elsewhere (29.4% gap) on 2026-12-24. 51 products compared across 11 US skincare and beauty stores in that run.">
   </picture>
 </p>
 
@@ -19,41 +19,54 @@
 
 ## What does a daily cross-store price comparison give you?
 
-One row per product sold by at least two of the stores, with each store's price, stock and link, the lowest price and the gap between the highest and the lowest. Real rows from the run of 2026-12-26 ([run log](https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/51961133306)):
+One row per product sold by at least two of the stores, with each store's price, stock and link, the lowest price and the gap between the highest and the lowest. Real rows from the run of 2026-12-24 ([run log](https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/51611304257)):
 
 | product | lowest price | at | gap | stores in stock | matched by |
 |---|---:|---|---:|---:|---|
+| Eye cream | $17.00 | Beauty store I | 29.4% | 2 | barcode |
+| Toner | $17.00 | Beauty store I | 29.4% | 2 | barcode |
+| Face cleanser | $25.00 | Beauty store I | 28.0% | 2 | barcode |
+| Serum | $25.00 | Beauty store I | 28.0% | 2 | barcode |
+| Retinol serum | $22.00 | Beauty store E | 18.2% | 2 | barcode |
 
 
 ### What changed today
 
-No changes on the compared products.
+1 new lowest-price store, 1 sold out at a store on the compared products since the previous run.
+
+
+| product | change | store | before | now |
+|---|---|---|---:|---:|
+| Product | out of stock | Beauty store F | yes | no |
+| Product | new lowest | Beauty store A | Beauty store A, Beauty store F | Beauty store A |
+
+Every change of the day: [`data/changes/2026/2026-12-24.csv`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/changes/2026/2026-12-24.csv).
 
 
 ## Why can you trust these numbers?
 
-Every run checks its own data and publishes the result. Latest run, 2026-12-26:
+Every run checks its own data and publishes the result. Newest published run, 2026-12-24:
 
 | check | result |
 |---|---|
-| Stores read completely | 1/2 |
+| Stores read completely | 5/7 |
 | Rows rejected by validation | 0 |
 | Prices proven to be US dollars | USD |
-| Prices confirmed by a second source | 0/0 |
-| Product options whose barcode has been read so far | 26.4% |
+| Prices confirmed by a second source | 1/1 |
+| Product options whose barcode has been read so far | 23.6% |
 | Matching precision (blind, against barcodes) | not measured yet |
 | Pairs read by a person | not passed yet: barcode 0 of 200 pairs, part number 0 of 200 pairs, name 0 of 200 pairs ([the bar](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/docs/precision.md#the-pass-bar)) |
 | Matching method | [published, with what it cannot see](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/docs/precision.md) |
 | Stores that block automated readers | left out, never worked around ([sources](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/docs/sources.md)) |
 
-Two listings are compared when they share a barcode and their names do not contradict it, or when a part-number or name matcher pairs them whose precision against barcodes reached 98% on at least 100 pairs on the previous run. A shared barcode is strong evidence, not the last word: stores do publish wrong ones. In the run of 2026-12-26, 0 barcode pairs were left out because the names state different products, and 0 because only one store states the size; both are listed in [`held.csv`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/latest/held.csv) with the reason, never with a price gap. Until that bar is reached, only barcode matches are compared (0 barcode pairs in the run of 2026-12-26). Everything below the bar is listed in [`possible_matches.csv`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/latest/possible_matches.csv) and never compared.
+Two listings are compared when they share a barcode and their names do not contradict it, or when a part-number or name matcher pairs them whose precision against barcodes reached 98% on at least 100 pairs on the previous run. A shared barcode is strong evidence, not the last word: stores do publish wrong ones. In the run of 2026-12-24, 7 barcode pairs were left out because the names state different products, and 9 because only one store states the size; both are listed in [`held.csv`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/latest/held.csv) with the reason, never with a price gap. Until that bar is reached, only barcode matches are compared (51 barcode pairs in the run of 2026-12-24). Everything below the bar is listed in [`possible_matches.csv`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/latest/possible_matches.csv) and never compared.
 
 ## How does cross-store price matching work?
 
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="assets/pipeline-still.svg">
-    <img src="assets/pipeline.svg" width="760" alt="How it works: 1 Read 1 store catalogs (522 product options). 2 Match by barcode, part number and name. 3 Compare lowest price, gap and stock for 0 products. 4 Publish CSV, dashboard and feed, 0 changes on 2026-12-26.">
+    <img src="assets/pipeline.svg" width="760" alt="How it works: 1 Read 5 store catalogs (3,378 product options). 2 Match by barcode, part number and name. 3 Compare lowest price, gap and stock for 51 products. 4 Publish CSV, dashboard and feed, 2 changes on 2026-12-24.">
   </picture>
 </p>
 
@@ -73,6 +86,7 @@ Two listings are compared when they share a barcode and their names do not contr
 - **One store's 429s stopped the whole daily run (2026-12-08)** (INC-007). Two patterns, both on the same pace as the good runs. (1) Catalogs (28, 29, 30 Nov, 6 and 8 Dec): four large catalogs answered HTTP 429 on `/products.json` page 5, about 100 s into the run, after pages 1 to 4 at one page every 13 to 26 s per store. The other seven stores kept answering 200. Every 429 paused all stores and raised the run-wide interval to 12 s; the four stores' retries held four of the five read slots, so on 30 Nov, 6 and 8 Dec the last eight requests were all theirs and the run halted with 0 stores read. (2) Probes (2 Dec 08:00, 5 Dec): all 11 catalogs were read completely, then five stores in a row answered 429 to their product `.js`; the run halted, and the probe step marked every store failed and dropped its complete catalog. Each 0-store run then wrote an empty `latest/comparison.csv`, and the README and dashboard showed 0 products. *Fix:* (1) `EdgeGuard(store_scoped=True)` in the daily run: a 429 slows only that store, which backs off and gives up after its retries. The whole run pauses only when 3 different stores answer 429 in a row with no success in between, and halts only when 5 do (the runner refused, as on 2 Dec). (2) Every store's currency proof is read before any probe; a probe stopped by a 429 or a halt ends that store's probes and keeps its catalog (`probes_stopped` in the run record). (3) A run with no store read completely is `held` (`none_read:run`, never accepted as a repeat): the latest files keep the last good run. Same pace: 3 s per host, one run-wide interval, one run a day, no proxies. Replayed on the 8 Dec request log, the new rule neither halts nor pauses the run until the last streak of four stores. Tests: `tests/test_polite.py` (8 Dec and 2 Dec logs) and `tests/test_pipeline.py` (test stores refusing a catalog, every probe, or every catalog).
 - **Retries of throttled stores halted two runs: 0 of 11 read (2026-12-15)** (INC-008).  *Fix:*
 - **Two different creams compared because two stores publish one barcode (found 2026-12-17)** (INC-009). A check of the live pages of all 46 compared products found one pair that is not the same product: a "Milky Cream" and an "Intensive Cream" of one brand, with a price gap between them. In 6 more pairs one store states a size and the other states none, so nobody can tell whether the gap is real. *Fix:*
+- **An empty comparison replaced a full one (2026-12-26)** (INC-010). Most stores answered 429 on 24 and 25 December and rest (D-021). On 26 December two stores were asked and one answered. The run counted as `partial` and was published, so the page showed 0 products compared instead of the 51 of 24 December. *Fix:* a run that compares nothing is held when there is a comparison to keep, and it is never accepted as a repeat. The page, the feed and the README show the newest run that compared a product, with its date.
 
 The full log, with the evidence for each: [`docs/incidents.md`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/docs/incidents.md).
 
@@ -116,22 +130,22 @@ The same pipeline works for your products and the stores you choose. You get a *
 
 ## Data dictionary
 
-`data/latest/comparison.csv`, one row per compared product. Real values are from the run of 2026-12-26.
+`data/latest/comparison.csv`, one row per compared product. Real values are from the run of 2026-12-24.
 
-| field | type | meaning | Real value (2026-12-26) |
+| field | type | meaning | Real value (2026-12-24) |
 |---|---|---|---|
-| `product_key` | text | The product's GTIN-14 barcode, or `M` + a stable id for a non-barcode match | see the per-store columns |
-| `brand` | text | Brand, as the first store lists it | see the per-store columns |
-| `product` | text | Product name and option (shade, size), as the first store lists it | see the per-store columns |
-| `gtin` | 14 digits or empty | GTIN-14 barcode when the two stores share one | see the per-store columns |
-| `match_tier` | text | `gtin` (barcode), `mpn` (brand + part number) or `fuzzy` (brand + name) | see the per-store columns |
-| `match_confidence` | 0 to 1 | Score of the weakest link in the match; 1.00 for barcode | see the per-store columns |
-| `retailers` | integer | Stores that sell the product | see the per-store columns |
-| `retailers_in_stock` | integer | Stores that have it in stock | see the per-store columns |
-| `lowest_price_usd` | USD | Lowest in-stock price (lowest of all when none is in stock) | see the per-store columns |
-| `lowest_price_retailers` | text | Store id(s) at the lowest price | see the per-store columns |
-| `highest_price_usd` | USD | Highest in-stock price | see the per-store columns |
-| `spread_pct` | percent or empty | (highest - lowest) / lowest x 100, in-stock prices, 2+ stores | see the per-store columns |
+| `product_key` | text | The product's GTIN-14 barcode, or `M` + a stable id for a non-barcode match | 05060552900802 |
+| `brand` | text | Brand, as the first store lists it | in the file only |
+| `product` | text | Product name and option (shade, size), as the first store lists it | in the file only |
+| `gtin` | 14 digits or empty | GTIN-14 barcode when the two stores share one | 05060552900802 |
+| `match_tier` | text | `gtin` (barcode), `mpn` (brand + part number) or `fuzzy` (brand + name) | gtin |
+| `match_confidence` | 0 to 1 | Score of the weakest link in the match; 1.00 for barcode | 1.00 |
+| `retailers` | integer | Stores that sell the product | 2 |
+| `retailers_in_stock` | integer | Stores that have it in stock | 1 |
+| `lowest_price_usd` | USD | Lowest in-stock price (lowest of all when none is in stock) | 315.00 |
+| `lowest_price_retailers` | text | Store id(s) at the lowest price | in the file only |
+| `highest_price_usd` | USD | Highest in-stock price | 315.00 |
+| `spread_pct` | percent or empty | (highest - lowest) / lowest x 100, in-stock prices, 2+ stores | (empty) |
 | `<store>_price_usd` | USD or empty | That store's price (one column per store) | see the per-store columns |
 | `<store>_in_stock` | yes / no / empty | That store's stock | see the per-store columns |
 | `<store>_url` | URL or empty | The product page at that store | see the per-store columns |

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T14:28:24Z",
+  "generated_at": "2026-12-26T14:40:45Z",
   "first_run": "2026-11-21T02:45:59Z",
   "days_running": 36,
   "runs_total": 38,
@@ -108,12 +108,12 @@
     "hold_reasons": [],
     "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/51961133306"
   },
-  "products_matched": 0,
+  "products_matched": 51,
   "matching_precision": {
-    "gtin_pairs": 0,
-    "measured_at": "2026-12-26T14:27:48Z",
+    "gtin_pairs": 51,
+    "measured_at": "2026-12-24T15:07:59Z",
     "pairs": 0,
-    "recall": null,
+    "recall": 0.0,
     "thresholds": {
       "fuzzy": null,
       "mpn": null

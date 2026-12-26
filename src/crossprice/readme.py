@@ -33,6 +33,7 @@ import yaml
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from crossprice.naming import brands, generic_name
+from crossprice.outputs import last_published
 from crossprice.passbar import load as load_checked
 from crossprice.passbar import summary as checked_summary
 from crossprice.precision import held_back
@@ -159,8 +160,9 @@ def context(data: Path, root: Path = ROOT) -> dict[str, Any]:
     names = aliases(retailers)
     avoid = sorted(brands(data) | {r.name for r in retailers})
     runs = [json.loads(x) for x in (data / "runs.jsonl").read_text().splitlines() if x]
-    good = [r for r in runs if r["status"] in ("ok", "partial")]
-    last, last_good = runs[-1], good[-1]
+    last, last_good = runs[-1], last_published(runs)
+    if last_good is None:
+        raise ValueError("no good run yet: nothing to render")
     status = json.loads((data / "status.json").read_text())
     comparison = _read_csv(data / "latest" / "comparison.csv")
     day = last_good["started_at"][:10]

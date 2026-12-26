@@ -36,6 +36,7 @@ from pathlib import Path
 from typing import Any
 
 from crossprice.naming import brands, generic_name
+from crossprice.outputs import last_published
 from crossprice.retailers import load_retailers
 
 ASSETS = Path(__file__).parent / "site_assets" / "fonts"
@@ -281,8 +282,9 @@ def pipeline(facts: dict[str, Any]) -> Visual:
 def collect(data: Path, retailers_path: Path) -> dict[str, Any]:
     """The facts the visuals show, from runs.jsonl and comparison.csv only."""
     runs = [json.loads(x) for x in (data / "runs.jsonl").read_text().splitlines() if x]
-    good = [r for r in runs if r["status"] in ("ok", "partial")]
-    last = good[-1]
+    last = last_published(runs)
+    if last is None:
+        raise ValueError("no good run yet: nothing to draw")
     comp = last["comparison"]
     retailers = load_retailers(retailers_path)
     names = {r.id: r.alias for r in retailers}
