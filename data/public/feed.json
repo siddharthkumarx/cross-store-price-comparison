@@ -5,15 +5,15 @@
     "name": "Cross-store price comparison",
     "repo": "https://github.com/siddharthkumarx/cross-store-price-comparison",
     "dashboard": "https://compare.steadydata.co/",
-    "generated_at": "2026-12-26T14:40:45Z"
+    "generated_at": "2026-12-26T15:20:36Z"
   },
   "last_run": {
-    "run_id": "20261226T142748Z",
-    "started_at": "2026-12-26T14:27:48Z",
-    "finished_at": "2026-12-26T14:28:24Z",
-    "status": "partial",
-    "duration_s": 35.3,
-    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/51961133306"
+    "run_id": "20261226T152002Z",
+    "started_at": "2026-12-26T15:20:02Z",
+    "finished_at": "2026-12-26T15:20:36Z",
+    "status": "held",
+    "duration_s": 34.3,
+    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/51967197752"
   },
   "checks": [
     {
@@ -54,7 +54,7 @@
     }
   ],
   "totals": {
-    "runs": 38,
+    "runs": 39,
     "runs_good": 34,
     "days_running": 36,
     "missed_runs": 4,
@@ -63,13 +63,6 @@
     "offers": 17331
   },
   "daily": [
-    {
-      "date": "2026-11-27",
-      "status": "ok",
-      "offers": 17399,
-      "products_matched": 637,
-      "changes": 16
-    },
     {
       "date": "2026-11-28",
       "status": "partial",
@@ -269,6 +262,13 @@
     {
       "date": "2026-12-26",
       "status": "partial",
+      "offers": 17331,
+      "products_matched": 0,
+      "changes": 0
+    },
+    {
+      "date": "2026-12-26",
+      "status": "held",
       "offers": 17331,
       "products_matched": 0,
       "changes": 0
