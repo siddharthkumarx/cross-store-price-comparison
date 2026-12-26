@@ -216,9 +216,9 @@ def test_dashboard_builds_from_run_files(workdir: Path, monkeypatch: pytest.Monk
         assert word not in html
     assert "https://steadydata.co/contact/" in html
     assert '<script src="http' not in html  # no external scripts
-    # Name matches not measured: the tile says how products are matched, never an empty "–".
+    # Name matches not measured: the tile says how products are matched, never an empty dash.
     assert '<div class="label">Matched by</div><div class="value">Barcode</div>' in html
-    assert '<div class="value">–</div>' not in html
+    assert '<div class="value">\u2013</div>' not in html
     assert (workdir / "site" / "assets" / "fonts" / "plus-jakarta-sans-400.woff2").exists()
     assert (workdir / "site" / "data" / "comparison.csv").exists()
     # The SteadyData icon set and theme colour, as on steadydata.co.
