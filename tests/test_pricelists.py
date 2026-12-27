@@ -107,7 +107,8 @@ def test_a_sale_marked_with_a_letter() -> None:
     text = (
         "naziv proizvoda\tmarka proizvoda\tmaloprod.cijena(EUR)\takc.cijena, A=akcija\t"
         "cijena jed.mj.(EUR)\tMPC poseb.oblik prod\tSidrena cijena\tbarkod\n"
-        "Gel 250ml\tPalmolive\t       1,39\tA\t5,56\t       1,39\tMPC 2.5.2025=2,69\t4005900000019\n"
+        "Gel 250ml\tPalmolive\t       1,39\tA\t5,56\t       1,39\tMPC 2.5.2025=2,69"
+        "\t4005900000019\n"
         "Krpa\tVileda\t       9,39\t\t1,174\t\tMPC 2.5.2025=7,99\t3838447000195\n"
     )
     rows, _, _ = parse(text.encode())
