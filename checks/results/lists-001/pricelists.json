@@ -1,0 +1,288 @@
+{
+  "meta": {
+    "id": "lists-001",
+    "check": "pricelists",
+    "purpose": "Can shops that must publish their price list for software (Croatia, Official Gazette 132/2026) replace the shops of today, most of whose Terms forbid robots? One price list page and one file per shop: rows, usable barcodes, products they share.",
+    "started_utc": "2026-12-27T11:33:01+00:00",
+    "finished_utc": "2026-12-27T11:34:20+00:00",
+    "git_sha": "6b165fdbb50fa380373ef9ab7931b6e1bf06c1ca",
+    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/52102065673",
+    "runner": "Linux x86_64 / Python 3.12.3",
+    "user_agent": "cross-store-price-comparison/0.1 (+https://github.com/siddharthkumarx/cross-store-price-comparison)"
+  },
+  "results": [
+    {
+      "shop": "dm",
+      "page": "https://www.dm.hr/novo/promocije/nove-oznake-cijena-i-vazeci-cjenik-u-dm-u-2906632",
+      "problem": "StoreStopped: blocked: http 403"
+    },
+    {
+      "shop": "Bipa",
+      "page": "https://bipa.hr/cjenici/",
+      "file_date": "202612270401",
+      "file": "https://bipa.hr/wp-content/uploads/price-list/csv/2026-12-27/%5B66498917936%5D_ProdavaonicaZlatarZagrebackaUlica38a_P-7523_ROBA_52_20261227_0401.csv",
+      "bytes": 3570715,
+      "columns": {
+        "name": 0,
+        "code": 1,
+        "brand": 2,
+        "quantity": 3,
+        "unit": 4,
+        "price": 5,
+        "sale_name": 6,
+        "unit_price": 7,
+        "barcode": 8,
+        "ean": 9,
+        "base_price": 10
+      },
+      "stats": {
+        "lines": 44026,
+        "rows": 39353,
+        "no_name": 0,
+        "no_price": 4673,
+        "with_barcode": 38738,
+        "barcode_twice": 27
+      },
+      "on_sale": 1771,
+      "brands": 825,
+      "examples": [
+        {
+          "name": "DUREX EXTRA SAFE 3 KOM",
+          "brand": "DUREX",
+          "price_cents": 410,
+          "gtin14": "05010232968028",
+          "on_sale": false
+        },
+        {
+          "name": "AFRODITA UNIVERZALNA KREMA MEN SEN.125ML",
+          "brand": "AFRODITA",
+          "price_cents": 595,
+          "gtin14": "03831070657637",
+          "on_sale": false
+        },
+        {
+          "name": "®ENSKI PRSTEN 824821",
+          "brand": "BEELINE",
+          "price_cents": 699,
+          "gtin14": "04050261462501",
+          "on_sale": false
+        },
+        {
+          "name": "NOTE LUMINOUS SILK RUMENILO U KAMENU 03",
+          "brand": "NOTE",
+          "price_cents": 790,
+          "gtin14": "03701365719039",
+          "on_sale": false
+        },
+        {
+          "name": "MALA KOPČA ZA KOSU 848187",
+          "brand": "BEELINE",
+          "price_cents": 999,
+          "gtin14": "04050261244862",
+          "on_sale": false
+        },
+        {
+          "name": "%BI GOOD REG.SUHA I LOM. KOSA, 200ML",
+          "brand": "BI GOOD",
+          "price_cents": 310,
+          "gtin14": "09009827006777",
+          "on_sale": false
+        }
+      ]
+    },
+    {
+      "shop": "Mueller",
+      "page": "https://www.mueller.hr/usluge/popis-maloprodajnih-cijena/",
+      "file_date": "202612270608",
+      "file": "https://storage.googleapis.com/mueller-ecom-prod-pricelists-hr/2026/12/27/84698789700_prodavaonica_Zagreba%C4%8Dka%20ulica%20154%20Dugo%20Selo_5099_cjenik%20roba_4740_20261227_0608.csv?X-Goog-Algorithm=GOOG4-RSA-SHA256&X-Goog-Credential=apollo-service-account%40mueller-ecom-prod.iam.gserviceaccount.com%2F20261227%2Fauto%2Fstorage%2Fgoog4_request&X-Goog-Date=20261227T113120Z&X-Goog-Expires=86400&X-Goog-SignedHeaders=host&response-content-type=text%2Fcsv&response-content-disposition=attachment%3B%20filename%2A%3DUTF-8%27%2784698789700_prodavaonica_Zagreba%25C4%258Dka%2520ulica%2520154%2520Dugo%2520Selo_5099_cjenik%2520roba_4740_20261227_0608.csv&X-Goog-Signature=3e8cfc1bb643448bc9b46eecef9a940ffbc5b7fc6bd0fca5d163fc2a8c9602009d53b41662202d9906babd6a0c4dc4f271fb8f2bb6bd938b04cd13455037a1ea0c27c380140c97ea9524e2252b6e1b3b20b7630c87883b2b897e3d3260c4744e8df6cfdf3b285786b5ace822def55e5ff840b252176b2a792922d69ddedda301b64e4126f2b6171b547b59ba5260bc90c3fa06d65270ba275ef0d674bc7da169140263d0c60585b99e4f83f8d5c75fb549dd1f7bbafdfef295fdd8eeac9d36690b9add0c8bac52e5b05b431d26dabb3c392b3eb21d350facbefb8990314b7b0d491a3f2b46ce9a0bd5c2838ecd6f91160dedd0b8e45b1f436f18cff798abe7a6",
+      "bytes": 4616324,
+      "columns": {
+        "name": 0,
+        "code": 1,
+        "brand": 2,
+        "quantity": 3,
+        "unit": 4,
+        "price": 5,
+        "sale_name": 6,
+        "unit_price": 7,
+        "barcode": 8,
+        "ean": 9,
+        "base_price": 10
+      },
+      "stats": {
+        "lines": 42723,
+        "rows": 42723,
+        "no_name": 0,
+        "no_price": 0,
+        "with_barcode": 40415,
+        "barcode_twice": 0
+      },
+      "on_sale": 2242,
+      "brands": 4629,
+      "examples": [
+        {
+          "name": "WELEDA DJEČJI ZUBNI GEL 50ML",
+          "brand": "WELEDA",
+          "price_cents": 499,
+          "gtin14": "04001638081863",
+          "on_sale": false
+        },
+        {
+          "name": "VEET KREMA ZA DEPILACIJU BIKINI & PAZUSI 100 ml",
+          "brand": "VEET",
+          "price_cents": 695,
+          "gtin14": "04002448311614",
+          "on_sale": false
+        },
+        {
+          "name": "SANTE N.LASH LENGTHENING MASKRA ZA OČI 8 ml *BD",
+          "brand": "SANTE",
+          "price_cents": 849,
+          "gtin14": "04025089085690",
+          "on_sale": false
+        },
+        {
+          "name": "LAVOZON SENSITIV BALZAM SPF 30 200 ml *BD",
+          "brand": "LAVOZON",
+          "price_cents": 549,
+          "gtin14": null,
+          "on_sale": false
+        },
+        {
+          "name": "BEAUTY BABY PP BOČICA GOOD NIGHT 300 ml",
+          "brand": "BEAUTY",
+          "price_cents": 369,
+          "gtin14": "04053776008196",
+          "on_sale": false
+        },
+        {
+          "name": "DICKIE 201103019MUE RC SPEED RACER SORT",
+          "brand": "DICKIE",
+          "price_cents": 1299,
+          "gtin14": "04006333107962",
+          "on_sale": false
+        }
+      ]
+    },
+    {
+      "shop": "Konzum",
+      "page": "https://www.konzum.hr/cjenici",
+      "file_date": "202612270527",
+      "file": "https://d2depcln7eup0h.cloudfront.net/20261227-62226620908,SUPERMARKET,VLADIMIRA%20NAZORA%209%2032252%20OTOK,MALI-3299,ROBA,131425,20261227_0527.CSV",
+      "bytes": 887406,
+      "columns": {
+        "name": 0,
+        "code": 1,
+        "brand": 2,
+        "quantity": 3,
+        "unit": 4,
+        "price": 5,
+        "sale_name": 6,
+        "unit_price": 7,
+        "barcode": 8,
+        "ean": 9,
+        "base_price": 10
+      },
+      "stats": {
+        "lines": 8860,
+        "rows": 8860,
+        "no_name": 0,
+        "no_price": 0,
+        "with_barcode": 7945,
+        "barcode_twice": 0
+      },
+      "on_sale": 933,
+      "brands": 1059,
+      "examples": [
+        {
+          "name": "NAPITAK PRO SPORT LIM/GREJP 0.75L",
+          "brand": "PRO SPORT",
+          "price_cents": 175,
+          "gtin14": "03858884601830",
+          "on_sale": false
+        },
+        {
+          "name": "UMJETNA GRANA ZELENILO 3/1",
+          "brand": "FLOREUS",
+          "price_cents": 249,
+          "gtin14": "03858889015304",
+          "on_sale": false
+        },
+        {
+          "name": "VAFL CHOCO RUM 200g KOESTLIN",
+          "brand": "KOESTLIN",
+          "price_cents": 309,
+          "gtin14": "03856014106088",
+          "on_sale": false
+        },
+        {
+          "name": "SIR TVRDI RIB MIX GRAN AGRIFORM 100g",
+          "brand": "AGRIFORM",
+          "price_cents": 205,
+          "gtin14": "08003518100516",
+          "on_sale": false
+        },
+        {
+          "name": "KOMISIJSKI ZAPISNIK UT I 141",
+          "brand": "",
+          "price_cents": 492,
+          "gtin14": "03858884061139",
+          "on_sale": false
+        },
+        {
+          "name": "PAKET KRAFNA MARELICA 12/1 720 g",
+          "brand": "DON DON",
+          "price_cents": 708,
+          "gtin14": null,
+          "on_sale": false
+        }
+      ]
+    },
+    {
+      "shop": "Kaufland",
+      "page": "https://www.kaufland.hr/akcije-novosti/popis-mpc.html",
+      "file_date": "202612080730",
+      "file": "https://www.kaufland.hr/content/dam/kaufland/global/article/hr_HR/download/document/mpc_15_5/12/8/47432874968_Supermarket_Zagrebacka_ulica_67_Dugo_Selo_5030_cjenik%20robe_1_20261208_0730.csv",
+      "bytes": 2480277,
+      "columns": {
+        "name": 0,
+        "code": 1,
+        "brand": 2,
+        "quantity": 3,
+        "unit": 4,
+        "sale_price": 6,
+        "unit_price": 9,
+        "low_30": 11,
+        "base_price": 12,
+        "barcode": 13,
+        "category": 14
+      },
+      "stats": {
+        "lines": 19048,
+        "rows": 0,
+        "no_name": 0,
+        "no_price": 19048,
+        "with_barcode": 0,
+        "barcode_twice": 0
+      },
+      "on_sale": 0,
+      "brands": 0,
+      "examples": []
+    }
+  ],
+  "overlap": {
+    "barcodes_in_2_or_more": 4983,
+    "by_number_of_shops": {
+      "2": 4749,
+      "3": 234
+    },
+    "pairs": {
+      "Bipa + Konzum": 932,
+      "Bipa + Mueller": 4028,
+      "Konzum + Mueller": 491
+    },
+    "same_price": 806,
+    "median_gap": 0.0606,
+    "gap_over_100_pct": 61
+  }
+}
