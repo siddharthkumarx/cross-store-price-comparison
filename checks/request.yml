@@ -1,118 +1,27 @@
 # Live check request. Started by hand: Actions, "checks", Run workflow
 # (workflow_dispatch). Results are committed to checks/results/<id>/.
-id: recon-005
-check: catalog
+id: lists-001
+check: pricelists
 purpose: >-
-  Re-test under D-016 for the five skincare retailers that answered HTTP 429 in
-  recon-004 (the second full read of their catalogs within 30 minutes): one
-  catalog read each after a cool-down of at least 90 minutes, plus the product
-  .js probes recon-004 planned for them but could not make (same handles).
-candidates: checks/candidates.yml
-only:
-  - cos-bar
-  - credo-beauty
-  - integrity-botanicals
-  - safe-chic
-  - the-detox-market
-max_pages: 16
-random_probes: 0
-concurrency: 3
+  Can shops that must publish their price list for software (Croatia, Official Gazette
+  132/2026) replace the shops of today, most of whose Terms forbid robots? One price
+  list page and one file per shop: rows, usable barcodes, products they share.
 delay_s: 4.0
-jitter_s: 3.0
+jitter_s: 2.0
 edge_interval_s: 3.0
 edge_jitter_s: 1.5
-handles:
-  cos-bar:
-    - high-performance-cleanser-899578002574
-    - high-performance-tinted-lip-filler
-    - high-performance-tinted-moisturizer-webp02882001-a
-    - no-28-lip-treatment-oil-webp02712003-a
-    - sustainable-luxury-brow-line-brush-860009537811
-    - the-body-cleanser-200-ml-5060552908617
-    - the-eye-cream-refill-5060552900536
-    - the-hair-oil-5060552903278
-    - the-mineral-sunscreen-spf-50
-    - the-overnight-restorative-cream
-    - the-rich-conditioner
-    - the-rich-eye-cream-15ml
-    - the-rich-shampoo
-    - the-scalp-treatment-5060552903216
-    - the-shampoo
-    - the-vitamin-c-serum
-    - unlocked-instant-extensions-mascara
-    - vital-skin-foundation-stick-webp02482001-a
-  credo-beauty:
-    - 3x-retinol-regenerative-serum
-    - aloe-gel-lash-brow-mascara
-    - beauty-bestie-product-prolongers
-    - brow-pop-nano-ultra-fine-detailing-pencil
-    - coco-crayon
-    - colorfree-zinc-broad-spectrum-sunscreen-spf-32
-    - fullest-volumizing-mascara
-    - hydra-setting-powder
-    - lash-confidence-mascara
-    - lightweight-hair-oil
-    - lys-powder-brush
-    - radiance-lock-setting-mist
-    - sustainable-luxury-brow-and-line-brush
-    - the-advanced-response-complex-face-cream
-    - the-impossible-tan-hydrating-self-tan-drops
-    - vegan-mango-lip-honey
-    - vital-skin-foundation-stick
-    - youth-boost-peptide-serum
-  integrity-botanicals:
-    - aqua-a-retinoid-renewing-serum
-    - baking-soda-free-deodorant-stick-rose-geranium
-    - beauty-bestie-product-prolongers
-    - filaggrin-barrier-booster
-    - gravity-fix
-    - holi-radiance-beauty-from-within
-    - holi-wash-ageless-resurfacing-body-cleanser
-    - hydra-setting-powder
-    - lip-repair
-    - liquid-eyeliner
-    - massager-by-acera
-    - pamplemousse-tropical-enzyme-cleansing-oil
-    - reevolve-radiance-locking-primer
-    - skin-recovery-blend
-    - straight-line-kohl-eye-pencil-with-sharpener
-    - the-advanced-response-complex-regenerating-firming-face-neck-moisture-cream
-    - the-pearl-peptide-lip-mask
-    - twelvelab-phyto-retinol-serum
-  safe-chic:
-    - aqua-a-retinoid-renewing-serum
-    - dr-alkaitis-organic-herbal-toner-4-oz
-    - growth-support-styling-foam
-    - liquid-eyeliner
-    - mexico-city-at-9pm-1
-    - new-york-at-1pm-1
-    - pamplemousse-cleansing-oil-brightening-enzyme-oil-cleanser
-    - paris-at-7pm
-    - rootboost-serum
-    - saint-tropez-at-11am
-    - smartcurl-boost-define-conditioner
-    - smartcurl-boost-define-shampoo
-    - sydney-at-8am-1
-    - the-pearl
-    - ultrashine-hydrating-conditioner
-    - ultrashine-hydrating-shampoo
-    - vitamin-c-bakuchiol-body-serum-in-cream
-  the-detox-market:
-    - agent-nateur-holi-radiance-beauty-from-within-2-daily-combined
-    - agent-nateur-holi-wash-ageless-resurfacing-body-cleanser
-    - aloe-gel-lash-brow-mascara
-    - bakuchiol-body-cream
-    - coco-crayon
-    - ere-perez-mango-lip-honey
-    - evolvh-ultrashine-moisture-conditioner
-    - fullest-volumizing-mascara
-    - goop-youth-boost-peptide-serum
-    - herbal-toner
-    - lanshin-massager-by-acera-salt-pink
-    - osmia-organics-honey-myrrh-lip-repair
-    - pai-skincare-the-impossible-tan-hydrating-self-tan-drops
-    - reevolve-radiance-locking-primer
-    - rms-beauty-radiance-lock-setting-mist
-    - rms-beauty-straight-line-kohl-eye-pencil-hd-black
-    - rose-geranium-baking-soda-free-deodorant-stick
-    - skin-recovery-blend
+shops:
+  - shop: dm
+    page: https://www.dm.hr/novo/promocije/nove-oznake-cijena-i-vazeci-cjenik-u-dm-u-2906632
+  - shop: Bipa
+    page: https://bipa.hr/cjenici/
+    prefer: "Zagreb"
+  - shop: Mueller
+    page: https://www.mueller.hr/usluge/popis-maloprodajnih-cijena/
+    prefer: "Zagreb"
+  - shop: Konzum
+    page: https://www.konzum.hr/cjenici
+    prefer: "MAXI|SUPER"
+  - shop: Kaufland
+    page: https://www.kaufland.hr/akcije-novosti/popis-mpc.html
+    prefer: "Zagreb"

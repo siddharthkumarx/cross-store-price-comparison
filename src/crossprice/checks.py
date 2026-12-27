@@ -167,7 +167,7 @@ def catalog_csv(products: list[dict[str, Any]]) -> bytes:
 def run_request(request_path: Path) -> int:
     request = yaml.safe_load(request_path.read_text(encoding="utf-8"))
     check = request["check"]
-    if check not in ("recon", "catalog"):
+    if check not in ("recon", "catalog", "pricelists"):
         print(f"unknown check: {check}", file=sys.stderr)
         return 2
     out_dir = RESULTS_DIR / str(request["id"])
@@ -176,6 +176,17 @@ def run_request(request_path: Path) -> int:
         return 2
     out_dir.mkdir(parents=True)
     started = datetime.now(UTC)
+
+    if check == "pricelists":
+        from crossprice import pricelistcheck
+
+        guard = EdgeGuard(
+            interval_s=float(request.get("edge_interval_s", 3.0)),
+            jitter_s=float(request.get("edge_jitter_s", 1.5)),
+        )
+        lists = pricelistcheck.run_check(request, guard)
+        pricelistcheck.write(out_dir, run_meta(request, started), lists)
+        return 0
 
     candidates = load_candidates(Path(request.get("candidates", "checks/candidates.yml")))
     only = set(request.get("only") or [])
