@@ -23,9 +23,11 @@ from urllib.parse import unquote, urljoin
 
 from crossprice.gtin import normalize_gtin
 
-_HREF = re.compile(r"""href\s*=\s*(?:"([^"]+)"|'([^']+)')""", re.I)
+# A link in a page, or a file named in the JSON that a page loads its list from.
+_FILE = re.compile(r"""["']([^"'<>]+?\.csv(?:\?[^"'<>]*)?)["']""", re.I)
 _STAMP = re.compile(r"(20\d{6})[_-](\d{4})")
 _SPACES = re.compile(r"\s+")
+_NO_SALE = frozenset({"", "ne", "n", "0", "0,00", "0.00", "false", "-"})
 
 # Column names differ from shop to shop; the law fixes the order and the content. The
 # first rule that matches a header wins, so the more exact words come first.
@@ -35,7 +37,7 @@ _COLUMNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("low_30", re.compile(r"najniz")),
     ("sale_price", re.compile(r"(mpc|cijena).*(poseb|akcij|sniz)")),
     ("sale_name", re.compile(r"naziv poseb|poseb\w* oblik|akcij")),
-    ("price", re.compile(r"maloprodajn\w* cijena|^mpc|^cijena$|prodajna cijena")),
+    ("price", re.compile(r"maloprod\w*\.? ?cijena|^mpc|^cijena$|prodajna cijena")),
     ("ean", re.compile(r"\bean\b")),
     ("barcode", re.compile(r"bar ?kod|bar-kod")),
     ("name", re.compile(r"naziv")),
@@ -143,14 +145,14 @@ def parse(body: bytes) -> tuple[list[PriceListRow], ParseStats, dict[str, int]]:
             if gtin in seen:
                 stats.barcode_twice += 1
             seen.add(gtin)
-        said = plain(cell(line, "sale_name"))
+        said = {plain(cell(line, "sale_name")), plain(cell(line, "sale_price"))}
         rows.append(
             PriceListRow(
                 name=name,
                 brand=_SPACES.sub(" ", cell(line, "brand")),
                 price_cents=price,
                 gtin14=gtin,
-                on_sale=bool(sale) or said not in ("", "ne", "n", "0", "false", "-"),
+                on_sale=bool(said - _NO_SALE),
             )
         )
     stats.rows = len(rows)
@@ -161,11 +163,9 @@ def newest_link(page: str, base_url: str, prefer: str = "") -> tuple[str, str] |
     """(date and time, address) of the newest list on a price list page. ``prefer`` is a
     pattern for the one branch we follow, so that the same branch is read every day."""
     found: list[tuple[bool, str, str]] = []
-    for a, b in _HREF.findall(page):
-        url = urljoin(base_url, html.unescape(a or b))
+    for raw in _FILE.findall(page):
+        url = urljoin(base_url, html.unescape(raw).replace("\\/", "/"))
         readable = unquote(url)
-        if not re.search(r"\.csv(\?|$)", readable, re.I) and "csv" not in readable.lower():
-            continue
         stamps = _STAMP.findall(readable)
         if not stamps:
             continue

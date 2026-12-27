@@ -95,6 +95,25 @@ def test_the_newest_file_of_the_branch_we_follow() -> None:
     assert newest_link("<p>nothing</p>", "https://shop.example/") is None
 
 
+def test_a_list_named_in_json_is_found_too() -> None:
+    page = '[{"path":"\\/mpc\\/1_Zagreb_5630_cjenik robe_1_20261227_0730.csv","title":"x"}]'
+    found = newest_link(page, "https://shop.example/a.json", "zagreb")
+    assert found is not None
+    assert found[0] == "202612270730"
+    assert found[1].startswith("https://shop.example/mpc/1_Zagreb")
+
+
+def test_a_sale_marked_with_a_letter() -> None:
+    text = (
+        "naziv proizvoda\tmarka proizvoda\tmaloprod.cijena(EUR)\takc.cijena, A=akcija\t"
+        "cijena jed.mj.(EUR)\tMPC poseb.oblik prod\tSidrena cijena\tbarkod\n"
+        "Gel 250ml\tPalmolive\t       1,39\tA\t5,56\t       1,39\tMPC 2.5.2025=2,69\t4005900000019\n"
+        "Krpa\tVileda\t       9,39\t\t1,174\t\tMPC 2.5.2025=7,99\t3838447000195\n"
+    )
+    rows, _, _ = parse(text.encode())
+    assert [(r.price_cents, r.on_sale) for r in rows] == [(139, True), (939, False)]
+
+
 def test_shared_products_and_the_gap_between_them() -> None:
     a = parse(LAW.encode())[0]
     b = parse(OTHER.encode())[0]

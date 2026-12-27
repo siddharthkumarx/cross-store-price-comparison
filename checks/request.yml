@@ -1,18 +1,18 @@
 # Live check request. Started by hand: Actions, "checks", Run workflow
 # (workflow_dispatch). Results are committed to checks/results/<id>/.
-id: lists-001
+id: lists-002
 check: pricelists
 purpose: >-
   Can shops that must publish their price list for software (Croatia, Official Gazette
   132/2026) replace the shops of today, most of whose Terms forbid robots? One price
-  list page and one file per shop: rows, usable barcodes, products they share.
+  list page and one file per shop: rows, usable barcodes, products they share. Second
+  round: lists-001 without dm, which refused GitHub's address (http 403), and with the
+  daily list of Kaufland, whose page showed one old file only.
 delay_s: 4.0
 jitter_s: 2.0
 edge_interval_s: 3.0
 edge_jitter_s: 1.5
 shops:
-  - shop: dm
-    page: https://www.dm.hr/novo/promocije/nove-oznake-cijena-i-vazeci-cjenik-u-dm-u-2906632
   - shop: Bipa
     page: https://bipa.hr/cjenici/
     prefer: "Zagreb"
@@ -23,5 +23,5 @@ shops:
     page: https://www.konzum.hr/cjenici
     prefer: "MAXI|SUPER"
   - shop: Kaufland
-    page: https://www.kaufland.hr/akcije-novosti/popis-mpc.html
+    page: https://www.kaufland.hr/akcije-novosti/popis-mpc.assetSearch.id=assetList_1599847924.json
     prefer: "Zagreb"
