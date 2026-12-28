@@ -5,28 +5,21 @@ from __future__ import annotations
 import re
 import shutil
 import subprocess
-from datetime import timedelta
 from pathlib import Path
 
 import pytest
 
-import crossprice.run as run_mod
 from crossprice.run import run
 from crossprice.visuals import MIN_HEADING_PX, MIN_TEXT_PX, write_all
-from tests.test_pipeline import T0, _cfg, _client_for, workdir  # noqa: F401  (fixture)
-
-ROOT = Path(__file__).resolve().parents[1]
+from tests.lists import CHAINS, GOODS, ROOT, T0, reader
+from tests.test_run import cfg
 
 
 @pytest.fixture
-def svgs(workdir: Path, monkeypatch: pytest.MonkeyPatch) -> Path:  # noqa: F811
-    monkeypatch.setattr(run_mod, "make_client", _client_for({}))
-    run(_cfg(workdir), now=T0)
-    monkeypatch.setattr(run_mod, "make_client", _client_for({"beta.example": {201: "159.95"}}))
-    run(_cfg(workdir), now=T0 + timedelta(days=1))
-    out = workdir / "assets"
-    write_all(workdir / "data", workdir / "retailers.yml", out)
-    return out
+def svgs(tmp_path: Path) -> Path:
+    run(cfg(tmp_path), T0, reader(GOODS))
+    write_all(tmp_path / "data", CHAINS, tmp_path / "assets")
+    return tmp_path / "assets"
 
 
 def test_every_visual_has_a_still_copy_and_stays_small(svgs: Path) -> None:
@@ -57,8 +50,8 @@ def test_text_is_readable_on_a_phone(svgs: Path) -> None:
 def test_numbers_are_in_the_alt_text(svgs: Path) -> None:
     desc = re.search(r"<desc[^>]*>(.*?)</desc>", (svgs / "hero.svg").read_text())
     assert desc is not None
-    assert "$159.95" in desc.group(1)
-    assert "2 products compared" in desc.group(1)
+    assert "Hypermarket D €1.99" in desc.group(1)
+    assert "3 products compared" in desc.group(1)
 
 
 def _playwright() -> bool:

@@ -1,17 +1,16 @@
 # Maintainers' guide
 
 Working notes for anyone continuing this build. Read this file, then
-`docs/plan.md` (the first item that is not `done`), `docs/architecture.md` and
-`docs/decisions.md`.
+`docs/architecture.md`, `docs/matching.md` and `docs/decisions.md` (from D-028 on).
 
 ## Goal
 
-A daily cross-store price comparison: the same products sold by several US online
-retailers, matched across stores, compared every day, with the matching precision
-measured in public. Public portfolio repository of Siddharth Kumar, Founder of
-SteadyData (steadydata.co). Readers: clients first, engineers second. **Every
-number shown anywhere comes from a committed run** (recon results,
-`data/runs.jsonl`, `data/precision/`, the Parquet history); none is typed by hand.
+A daily cross-store price comparison: the same products at several store chains, matched
+by barcode, compared every day. Public portfolio repository of Siddharth Kumar, Founder
+of SteadyData (steadydata.co). Readers: clients first, engineers second. **Every number
+shown anywhere comes from a committed run** (`data/runs.jsonl`, `data/latest/`); none is
+typed by hand, except those of 28 December 2026 in `docs/matching.md` and
+`docs/sources.md`, which name their day.
 
 ## Hard rules
 
@@ -28,32 +27,46 @@ number shown anywhere comes from a committed run** (recon results,
 
 ### Live checks
 
-The development sandbox cannot reach retailers: never request a retailer from it.
+The development sandbox cannot reach shops: never request one from it. To try a new chain:
 
-1. Edit `checks/request.yml` (new `id`, `check: recon` or `check: catalog`, options).
-2. Commit and push to `main`.
-3. Start Actions, `checks`, Run workflow (`workflow_dispatch`).
-4. `git pull` and read `checks/results/<id>/recon.md` and `recon.json`. Results are
-   evidence: keep them.
+1. Edit `checks/request.yml` (a new `id`, the chain's price list page, a pattern for one
+   branch in `prefer`) on a branch and push it.
+2. Start Actions, `checks`, Run workflow, on that branch.
+3. `git pull` and read `checks/results/<id>/pricelists.md`.
 
-### Scraping
+### Reading
 
-- Public data only: no logins, no personal data; robots.txt respected (Protego,
-  RFC 9309). No images or descriptions stored or republished.
-- Never bypass CAPTCHAs or anti-bot systems: a retailer that challenges is dropped.
-- No marketplaces (the large general ones), no Google.
-- Excluded: alcohol, tobacco/vape, weapons, adult, CBD, medicines (D-007).
-- One runner per run; at least 3 s between requests per host; one run-wide pace;
-  a small fixed request budget per retailer per run; F1's back-off (D-004, D-005).
-- Facts only: price differences as numbers, never judgments (D-012).
+- Only price files that a chain publishes for software to read. No logins, no personal
+  data, no images or descriptions. robots.txt first, for every host.
+- A chain that refuses or challenges us is left out, never worked around.
+- One page and one file per chain a day, at least 3 s between requests to one host.
+- One branch per chain, always the same (D-028). If its file is gone for good (a closed
+  shop), choose another large branch in `config/chains.yml` and say so in a decision.
+- Out of scope: food, alcohol, tobacco, medicines, adult products (D-028).
+- Facts only: a gap is a number, never a judgment (D-012).
+
+### When a chain is missing
+
+The run record says why (`retailers_not_updated`). The usual causes: the page moved (new
+address in `config/chains.yml`), the file name changed (new `branch` pattern), a column
+got another name (`_COLUMNS` in `pricelists.py`), or the chain refuses GitHub's address
+(nothing to do but wait). An issue opens when the same chain is missing twice in a row.
+
+### When a product is wrong
+
+1. Find its barcode in `data/latest/comparison.csv` and read the chains' names.
+2. Wrong kind or size in the title: change the rule in `products.py` and add the name to
+   `tests/test_products.py`.
+3. Two different products: add the words that tell them apart, so that the names
+   contradict each other. Never delete a row from `data/` by hand.
 
 ### Schedule
 
-One daily run at a quiet minute, no extra runs around Black Friday. It must finish
-in under 45 minutes on one runner.
+One daily run at a quiet minute, no extra runs around Black Friday. It takes about two
+minutes.
 
 GitHub starts `schedule` events for this account hours late or not at all (F1
-INC-009, INC-003 here), so the slot is filled by the on-time trigger below.
+INC-009, INC-003 here). The on-time trigger below fills the slot when it is set up.
 
 The `slot` gate (`python -m crossprice.schedule gate`) runs a dispatch only for
 the current slot and only if no run filled it; one up to 10 minutes early waits
@@ -92,10 +105,9 @@ border `#E2EAE8` and radius 14 px. A screenshot of a white page is shown framed:
 page as a card (radius 14, border `#E2EAE8`) on about 40 px of `#F3F8F7`.
 
 - `src/crossprice/visuals.py` draws `hero.svg`, `pipeline.svg` and their stills on the
-  canvas with white cards. `scripts/render_media.cjs` frames `dashboard.png` and
-  `dashboard-phone.png` (reduced motion) and draws the social preview's text in a
-  white card on the canvas (`scripts/make_media.sh` renders them all).
-- Exceptions: the dashboard page itself (`#FFFFFF` with `#F3F8F7` bands) and the
+  canvas with white cards. `scripts/render_media.cjs` draws the social preview's text in a
+  white card on the canvas; it holds no number, so it never goes stale.
+- Exceptions: the page itself (`#FFFFFF` with `#F3F8F7` bands) and the
   favicon and app-icon tiles in `src/crossprice/site_assets/icons/`.
 - `node scripts/check_canvas.cjs` (run by `tests/test_canvas_rule.py`) checks every
   edge pixel of every tracked PNG and the first `<rect>` fill of every SVG, and fails
@@ -106,24 +118,19 @@ page as a card (radius 14, border `#E2EAE8`) on about 40 px of `#F3F8F7`.
 No invented content, and none of these words in public files (README, templates,
 dataset card, visuals, alt text, workflow step names): example(s), sample (only "free
 sample" is allowed), illustrative, synthetic, invented, dummy, placeholder, mock data,
-demo data, fake, lorem; prose says "such as". The data dictionary column is "Real
-value" with the run date. Stores by category only, product names generic.
+demo data, fake, lorem; prose says "such as". Chains by kind only, product names generic.
 `readme.check_rendered` and `readme.template_words` fail `python -m crossprice.readme`
-on a banned word before anything is written; the stores' own text is left out of that
-check (`tests/test_readme.py`).
+on a banned word before anything is written (`tests/test_readme.py`).
 
 ### Public names (owner decision, 9 Dec 2026)
 
-Every public surface shows a store by its alias and a product by a generic name,
-never a store's name or host or a brand. The alias (category and letter, such as
-"Beauty store A") sits next to the store in `config/retailers.yml`; a store keeps it
-for life, a new store takes the next free letter and a removed store's alias moves to
-`retired_aliases`, never reused (`python -m crossprice.sources --retailers-yml` keeps
-them). `crossprice.naming.generic_name` makes the product name from the type and the
-size or a plain option. The data files keep store ids and hosts.
-`tests/test_public_names.py` fails on a store name, host or brand of the latest
-offers in the README, dataset card, docs, templates, CITATION, the built dashboard or
-the text and alt text of an SVG.
+Every public surface shows a chain by its alias and a product by its kind, never a chain's
+name or host or a brand. The alias (kind and letter, such as "Drugstore A") sits next to
+the chain in `config/chains.yml`; a chain keeps it for life and a removed chain's letter is
+not used again. `products.shown_name` makes the product's name. The data files keep the
+names as published. `tests/test_public_names.py` fails on a chain's name or host or a
+well-known brand in the README, the dataset card, the docs, the templates, CITATION, the
+page or the text and alt text of an SVG.
 
 ## Commands
 
@@ -132,7 +139,8 @@ uv sync
 uv run ruff check . && uv run ruff format --check .
 uv run mypy
 uv run pytest
-uv run python -m crossprice.checks checks/request.yml   # what the checks workflow runs (runner only)
+uv run python -m crossprice.site --out site             # the page, from the committed data
+scripts/make_media.sh                                   # README visuals and the preview image
 ```
 
 `UV_SYSTEM_CERTS=1` may be needed in the sandbox for uv to trust the proxy CA.
@@ -140,14 +148,14 @@ uv run python -m crossprice.checks checks/request.yml   # what the checks workfl
 ## Layout
 
 ```
-src/crossprice/  polite.py, witness.py, gtin.py, screen.py, recon.py, checks.py and the
-                 pipeline modules listed in docs/architecture.md
-checks/          candidates.yml, request.yml, results/<id>/ (committed evidence)
-config/          retailers.yml (generated from recon evidence), screen-review.yml
-data/            pipeline outputs committed by the daily workflow
-docs/            maintainers (this guide), architecture, decisions, plan, sources,
-                 incidents, precision, repo-settings
-tests/           pytest
+src/crossprice/  the modules listed in docs/architecture.md
+checks/          request.yml, results/<id>/ (committed evidence)
+config/          chains.yml, public.yml
+data/            outputs committed by the daily workflow
+docs/            maintainers (this guide), architecture, matching, sources, decisions,
+                 incidents, repo-settings
+templates/       README and dataset card
+tests/           pytest; tests/lists.py holds the four small price files
 ```
 
 ## History rewrite of 2026-11-20

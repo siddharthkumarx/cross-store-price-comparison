@@ -1,41 +1,30 @@
-"""Batch guard: decide whether a run's data is trustworthy enough to publish.
+"""What must hold before a day's prices are published (D-029).
 
-Reused from F1 (its D-006, D-008, D-017). A held run keeps the last good data
-live (docs/architecture.md, "Validate"). Every hold reason has a stable
-``key`` so that a hold repeating for the same reason in the next run can be
-accepted as a real change instead of holding the monitor forever.
+A chain whose file fails a check is left out of the day (its problem is shown); when too
+little is left, the whole run is held and the last good comparison stays up, dated.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from dataclasses import dataclass, field
+import statistics
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from datetime import datetime, timedelta
 
-from crossprice.models import OfferRow
+from crossprice.compare import Product
+from crossprice.reading import ChainRead
 
-RUN_ROWS_DROP = 0.20
-STORE_ROWS_DROP = 0.50
-STORE_ROWS_MIN = 20
-SUSPICIOUS_LOW = 0.2
-SUSPICIOUS_HIGH = 5.0
-RUN_SUSPICIOUS_SHARE = 0.05
-STORE_SUSPICIOUS_SHARE = 0.20
-STORE_SUSPICIOUS_MIN = 10
-MASS_CHANGE_SHARE = 0.90
-RUN_MATCHED_MIN = 200
-REJECT_SHARE = 0.02
-
-
-@dataclass(frozen=True)
-class PrevVersion:
-    """The fields of a previous open version the guard needs."""
-
-    price_cents: int
-    compare_at_cents: int | None = None
-
-    @property
-    def discounted(self) -> bool:
-        return self.compare_at_cents is not None and self.compare_at_cents > self.price_cents
+# The law asks for a new file on the day of a change, so a quiet day may have none.
+MAX_AGE = timedelta(days=3)
+# A file, or a comparison, with less than this share of the last good one is held.
+MIN_SHARE = 0.5
+# A chain is compared with three others; with fewer than three chains there is no page.
+MIN_CHAINS = 3
+# The middle price move of a chain in a day, and its middle price against the others:
+# outside these a column or a unit changed, not the prices.
+DAY_MOVE = (0.8, 1.25)
+AGAINST_OTHERS = (0.5, 2.0)
+MIN_PRICES = 100
 
 
 @dataclass(frozen=True)
@@ -44,142 +33,64 @@ class Hold:
     message: str
 
 
-@dataclass
-class RetailerGuardStats:
-    rows_before: int
-    rows_now: int
-    matched: int = 0
-    price_changed: int = 0
-    unexplained: int = 0
-    suspicious: int = 0
-
-
-@dataclass
-class GuardResult:
-    holds: list[Hold] = field(default_factory=list)
-    retailers: dict[str, RetailerGuardStats] = field(default_factory=dict)
-    matched: int = 0
-    price_changed: int = 0
-    unexplained: int = 0
-    suspicious: int = 0
-
-    @property
-    def held(self) -> bool:
-        return bool(self.holds)
-
-    @property
-    def keys(self) -> list[str]:
-        return sorted(h.key for h in self.holds)
-
-
-def _suspicious(old: int, new: int) -> bool:
-    ratio = new / old
-    return ratio < SUSPICIOUS_LOW or ratio > SUSPICIOUS_HIGH
-
-
-def check_batch(
-    current: Mapping[str, list[OfferRow]],
-    previous: Mapping[str, Mapping[int, PrevVersion]],
-    rejected: Mapping[str, int],
-    non_usd: Mapping[str, list[str]],
-) -> GuardResult:
-    """Compare complete retailer fetches with the last good open versions.
-
-    ``current``: rows per retailer for retailers fetched completely in this run.
-    ``previous``: last good open versions per retailer, keyed by variant id.
-    ``rejected``: rows rejected by validation per retailer.
-    ``non_usd``: currencies other than USD seen in a retailer's currency proof.
-    """
-    result = GuardResult()
-    for retailer_id, currencies in sorted(non_usd.items()):
-        result.holds.append(
-            Hold(f"currency:{retailer_id}", f"{retailer_id}: currency proof shows {currencies}")
+def chain_problem(
+    read: ChainRead, now: datetime, last_rows: int | None, before: Mapping[str, int]
+) -> str:
+    """Why this chain's file is not used today, or "". ``before`` is barcode -> cents of
+    the chain in the last published comparison."""
+    if read.problem:
+        return read.problem
+    if read.file is None:
+        return "no file"
+    age = now - read.file.stamp
+    if age > MAX_AGE:
+        return f"its newest file is {age.days} days old"
+    if last_rows and read.stats.with_barcode < MIN_SHARE * last_rows:
+        return (
+            f"only {read.stats.with_barcode:,} rows with a barcode, {last_rows:,} in the last run"
         )
+    moves = [
+        r.price_cents / before[r.gtin14] for r in read.rows if r.gtin14 and before.get(r.gtin14)
+    ]
+    if len(moves) >= MIN_PRICES:
+        middle = statistics.median(moves)
+        if not DAY_MOVE[0] <= middle <= DAY_MOVE[1]:
+            return f"its middle price moved by a factor of {middle:.2f} since the last run"
+    return ""
 
-    before_total = now_total = 0
-    for retailer_id, rows in sorted(current.items()):
-        prev = previous.get(retailer_id, {})
-        stats = RetailerGuardStats(rows_before=len(prev), rows_now=len(rows))
-        result.retailers[retailer_id] = stats
-        before_total += len(prev)
-        now_total += len(rows)
 
-        n_rejected = rejected.get(retailer_id, 0)
-        seen = len(rows) + n_rejected
-        if seen and n_rejected / seen > REJECT_SHARE:
-            result.holds.append(
-                Hold(
-                    f"rejects:{retailer_id}",
-                    f"{retailer_id}: validation rejected {n_rejected} of {seen} rows",
-                )
-            )
+def against_others(catalogs: Mapping[str, ChainRead]) -> dict[str, str]:
+    """Chains whose prices do not fit the other chains' for the same barcodes at all."""
+    prices: dict[str, dict[str, int]] = {}
+    for chain, read in catalogs.items():
+        for r in read.rows:
+            if r.gtin14:
+                prices.setdefault(r.gtin14, {}).setdefault(chain, r.price_cents)
+    out: dict[str, str] = {}
+    for chain in catalogs:
+        ratios = [
+            by[chain] / statistics.median(c for other, c in by.items() if other != chain)
+            for by in prices.values()
+            if chain in by and len(by) > 1
+        ]
+        if len(ratios) < MIN_PRICES:
+            continue
+        middle = statistics.median(ratios)
+        if not AGAINST_OTHERS[0] <= middle <= AGAINST_OTHERS[1]:
+            out[chain] = f"its middle price is {middle:.2f} times that of the other chains"
+    return out
 
-        if stats.rows_before >= STORE_ROWS_MIN and stats.rows_now < stats.rows_before * (
-            1 - STORE_ROWS_DROP
-        ):
-            result.holds.append(
-                Hold(
-                    f"rows_drop:{retailer_id}",
-                    f"{retailer_id}: rows fell from {stats.rows_before} to {stats.rows_now}",
-                )
-            )
 
-        for row in rows:
-            old = prev.get(row.variant_id)
-            if old is None:
-                continue
-            stats.matched += 1
-            if row.price_cents != old.price_cents:
-                stats.price_changed += 1
-                # A sale sets a compare-at price (and its end removes it): explained.
-                if not (row.discounted or old.discounted):
-                    stats.unexplained += 1
-                if _suspicious(old.price_cents, row.price_cents):
-                    stats.suspicious += 1
-        result.matched += stats.matched
-        result.price_changed += stats.price_changed
-        result.unexplained += stats.unexplained
-        result.suspicious += stats.suspicious
-        if (
-            stats.matched >= STORE_SUSPICIOUS_MIN
-            and stats.suspicious / stats.matched > STORE_SUSPICIOUS_SHARE
-        ):
-            result.holds.append(
-                Hold(
-                    f"suspicious:{retailer_id}",
-                    f"{retailer_id}: {stats.suspicious} of {stats.matched} prices moved below "
-                    f"{SUSPICIOUS_LOW}x or above {SUSPICIOUS_HIGH}x",
-                )
-            )
-
-    if before_total and now_total < before_total * (1 - RUN_ROWS_DROP):
-        result.holds.append(
-            Hold("rows_drop:run", f"run rows fell from {before_total} to {now_total}")
+def run_holds(
+    items: Sequence[Product], chains_ok: int, chains_total: int, last_products: int | None
+) -> list[Hold]:
+    holds = []
+    if chains_ok < min(MIN_CHAINS, chains_total):
+        holds.append(Hold("chains", f"{chains_ok} of {chains_total} chains read"))
+    if not items:
+        holds.append(Hold("products", "no product to compare"))
+    elif last_products and len(items) < MIN_SHARE * last_products:
+        holds.append(
+            Hold("products", f"{len(items):,} products, {last_products:,} in the last good run")
         )
-    if result.matched >= RUN_MATCHED_MIN:
-        if result.suspicious / result.matched > RUN_SUSPICIOUS_SHARE:
-            result.holds.append(
-                Hold(
-                    "suspicious:run",
-                    f"{result.suspicious} of {result.matched} matched prices moved by a "
-                    "suspicious factor",
-                )
-            )
-        if result.unexplained / result.matched > MASS_CHANGE_SHARE:
-            result.holds.append(
-                Hold(
-                    "mass_change:run",
-                    f"{result.unexplained} of {result.matched} matched prices changed "
-                    "without a compare-at price",
-                )
-            )
-    return result
-
-
-def accept_repeat(
-    current_keys: list[str], previous_status: str | None, previous_keys: list[str]
-) -> bool:
-    """A hold is accepted when the previous run was held for the same (or wider) reasons."""
-    return (
-        bool(current_keys) and previous_status == "held" and set(current_keys) <= set(previous_keys)
-    )
+    return holds

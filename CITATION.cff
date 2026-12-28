@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this software or its data, please cite it as below."
-title: "Cross-store price comparison: the same products at several US online stores, matched by barcode and compared daily"
+title: "Cross-store price comparison: the same products at four store chains, matched by barcode and compared daily"
 type: software
 authors:
   - family-names: Kumar
@@ -9,8 +9,8 @@ authors:
 repository-code: "https://github.com/siddharthkumarx/cross-store-price-comparison"
 url: "https://compare.steadydata.co/"
 license: PolyForm-Noncommercial-1.0.0
-version: 0.1.0
-date-released: 2026-11-21
+version: 2.0.0
+date-released: 2026-12-28
 keywords:
   - price comparison
   - competitor price monitoring

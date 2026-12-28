@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cross-store price comparison: who is cheapest today?</title>
+<meta name="description" content="The same product at {{ chains|length }} store chains, matched by barcode and compared every day: who is cheapest, and how far apart are the prices?">
+<link rel="canonical" href="{{ public.dashboard }}">
+<meta name="theme-color" content="#FFFFFF">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Same product, different price: four store chains compared every day">
+<meta property="og:description" content="{{ total|n }} products with the same barcode at two to four store chains. Who is cheapest today, and by how much?">
+<meta property="og:url" content="{{ public.dashboard }}">
+<meta property="og:image" content="{{ public.dashboard }}assets/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/favicon.ico" sizes="32x32">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="assets/site.webmanifest">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="preload" href="assets/fonts/plus-jakarta-sans-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="alternate" type="application/json" href="data/feed.json" title="Run feed">
+<script type="application/ld+json">
+{{ {
+  "@context": "https://schema.org",
+  "@type": "Dataset",
+  "name": "Cross-store price comparison",
+  "description": "Daily prices in euro of the same beauty, personal care and household products at four store chains in Croatia, matched by barcode.",
+  "url": public.dashboard,
+  "license": "https://creativecommons.org/licenses/by-nc/4.0/",
+  "isAccessibleForFree": true,
+  "creator": {"@type": "Organization", "name": public.company, "alternateName": "Steady Data", "url": public.company_site},
+  "distribution": [{"@type": "DataDownload", "encodingFormat": "text/csv", "contentUrl": public.dashboard ~ "data/comparison.csv"}]
+} | tojson }}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="{{ public.company_site }}"><svg viewBox="10 7 44 50" width="21" height="24" aria-hidden="true" focusable="false"><defs><linearGradient id="sdm" x1="49" x2="15" y1="12" y2="52" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#1A9486"/><stop offset="1" stop-color="#5FE8D6"/></linearGradient></defs><path fill="none" stroke="url(#sdm)" stroke-linejoin="round" stroke-width="8" d="M41 14H22l-6.5 6.5v5L22 32h20l6.5 6.5v5L42 50H23"/><path fill="#D98E14" fill-rule="evenodd" d="M40.4 14a6.6 6.6 0 1 0 13.2 0 6.6 6.6 0 1 0-13.2 0m4.1 0a2.5 2.5 0 1 1 5 0 2.5 2.5 0 1 1-5 0"/><path fill="#5FE8D6" fill-rule="evenodd" d="M10.4 50a6.6 6.6 0 1 0 13.2 0 6.6 6.6 0 1 0-13.2 0m4.1 0a2.5 2.5 0 1 1 5 0 2.5 2.5 0 1 1-5 0"/></svg>SteadyData <span>· live data</span></a>
+    <a class="cta" href="{{ public.contact }}">Get this for your own competitors</a>
+  </div>
+</header>
+<main id="main">
+<section class="hero">
+  <div class="wrap">
+    <h1>Cross-store price comparison: who is cheapest {{ when }}?</h1>
+    {% if total %}
+    <p class="lead">The same barcode at two to four store chains, <b>{{ total|n }} products</b>. On <b>{{ comp.gap_worth_a_look|n }}</b> of them the dearest chain asks at least {{ look|int }}% more than the cheapest.</p>
+    <p class="lead2">Your own report compares <b>your products with your competitors</b>, in your country. This page shows the method in public with four chains in Croatia, where the law has shops publish their prices for software to read.</p>
+    {% else %}
+    <p class="lead">The same products at {{ chains|length }} store chains, matched by barcode and compared every day.</p>
+    {% endif %}
+    <div class="statusline">
+      {% if last %}
+      <span class="pill{% if last.status != 'ok' %} look{% endif %}">Last run {{ last.status }}</span>
+      <span>{{ last.started_at[:16].replace('T', ' ') }} UTC</span>
+      {% if last.retailers_total is defined %}<span>{{ last.retailers_ok }} of {{ last.retailers_total }} chains read</span>{% endif %}
+      {% if stale %}<span class="pill look">Prices from {{ shown.started_at[:16].replace('T', ' ') }} UTC</span>{% endif %}
+      {% if last.run_url %}<a href="{{ last.run_url }}">run log</a>{% endif %}
+      <span>every day since {{ since }}</span>
+      {% else %}
+      <span class="pill look">No run yet</span>
+      {% endif %}
+    </div>
+    <div class="kpis">
+      <div class="card kpi"><div class="label">Products compared</div><div class="value">{{ total|n }}</div><div class="note">same barcode at 2 or more chains</div></div>
+      <div class="card kpi"><div class="label">{{ look|int }}% or more apart</div><div class="value">{{ comp.gap_worth_a_look|default(0)|n }}</div><div class="note">dearest against cheapest chain</div></div>
+      <div class="card kpi"><div class="label">Middle price gap</div><div class="value">{{ comp.median_spread_pct|default(none)|pct }}</div><div class="note">half of the products are further apart</div></div>
+      <div class="card kpi"><div class="label">Cheapest through a sale</div><div class="value">{{ comp.lowest_is_a_sale|default(0)|n }}</div><div class="note">products whose lowest price is a sale price</div></div>
+      <div class="card kpi"><div class="label">Price moves {{ when }}</div><div class="value">{% if first %}–{% else %}{{ change_count|n }}{% endif %}</div><div class="note">{% if first %}counted from the second run on{% else %}since the run before{% endif %}</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" aria-labelledby="h-lowest">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <h2 id="h-lowest">Where is each product cheapest {{ when }}?</h2>
+        {% if stale %}<p><b>The last run ({{ last.started_at[:16].replace('T', ' ') }} UTC) was {{ last.status }}, so nothing new was published. These are the prices of the last good run, {{ shown.started_at[:16].replace('T', ' ') }} UTC, not today's.</b></p>{% endif %}
+        <p>Each chain's shelf price in euro, from the price file of one large branch in Zagreb. The gap is the highest price against the lowest. <span class="mark">sale</span> means that the chain's own file marks the price as a sale.</p>
+      </div>
+    </div>
+    <div class="controls" role="search">
+      <label>Search<input type="search" id="q" placeholder="Shampoo, 400 ml, shade 30" autocomplete="off"></label>
+      <label>Group<select id="group"><option value="">All groups</option>{% for g in groups %}<option>{{ g }}</option>{% endfor %}</select></label>
+      <label>Kind<select id="kind"><option value="">All kinds</option>{% for k in kinds %}<option>{{ k }}</option>{% endfor %}</select></label>
+      <label>Sort<select id="sort"><option value="gap">Largest price gap</option><option value="name">Name</option><option value="price">Lowest price</option></select></label>
+      <span class="count" id="count" aria-live="polite">{{ total|n }} products</span>
+    </div>
+    <div class="card tablecard"><div class="scroll">
+      <table class="stack" id="cmp">
+        <thead><tr><th scope="col">Product</th><th scope="col" class="num">Lowest price</th><th scope="col" class="num">Price gap</th><th scope="col">Price at each chain</th></tr></thead>
+        <tbody>
+        {% for p in rows %}
+          <tr>
+            <td data-label=""><div class="prod"><small>{{ p.group }}</small>{{ p.title }}</div></td>
+            <td class="num" data-label="Lowest">{{ p.low|eur }}</td>
+            <td class="num" data-label="Gap">{{ p.gap_pct|pct }}</td>
+            <td><div class="chips">{% for o in p.offers %}<span class="chip{% if o.cents == p.low %} low{% endif %}">{{ names[o.chain] }} <b>{{ o.cents|eur }}</b>{% if o.on_sale %}<i>sale</i>{% endif %}</span>{% endfor %}</div></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" class="empty">The first run has not compared any products yet.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div></div>
+    {% if total > rows|length %}<div class="more"><button class="ghost" id="more" type="button">Show more products</button></div>{% endif %}
+    <noscript><p class="muted more">Showing the {{ rows|length }} largest gaps. The full list is in <a href="data/comparison.csv">comparison.csv</a>.</p></noscript>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="h-demo">
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <h2 id="h-demo">Your price against the others</h2>
+        <p>Pick a chain as &ldquo;your store&rdquo;. This is the view a store owner gets: where you are the dearest, where you give money away, and in which kind of product. 100 is the middle price of the other chains for the same barcodes.</p>
+      </div>
+      {% if views %}<label class="controls">Your store<select id="you">{% for v in views %}<option value="{{ loop.index0 }}">{{ names[v.chain] }}</option>{% endfor %}</select></label>{% endif %}
+    </div>
+    {% for v in views %}
+    <div class="demo" data-retailer="{{ loop.index0 }}"{% if not loop.first %} hidden{% endif %}>
+      <div class="kpis first">
+        <div class="card kpi"><div class="label">Price index</div><div class="value">{{ "%.1f"|format(v.index) }}</div><div class="note">100 = middle price of the others</div></div>
+        <div class="card kpi"><div class="label">Products shared</div><div class="value">{{ v.shared|n }}</div><div class="note">sold here and at another chain</div></div>
+        <div class="card kpi"><div class="label">You are the dearest</div><div class="value">{{ v.dearest|n }}</div><div class="note">products: every other chain is cheaper</div></div>
+        <div class="card kpi"><div class="label">Cheaper by more than {{ index_look|int }}%</div><div class="value">{{ v.below|length|n }}</div><div class="note">products: room to raise a price</div></div>
+      </div>
+      <div class="demo-grid">
+        <div class="card">
+          <h3>Price index by kind of product</h3>
+          <div class="legend"><span><i style="background:var(--lower)"></i>cheaper than the others</span><span><i style="background:var(--higher)"></i>dearer than the others</span></div>
+          <div class="dchart" role="table" aria-label="Price index by kind of product, 100 = middle price of the other chains">
+            <div class="drow dhead" role="row"><span role="columnheader">Kind</span><span role="columnheader" class="dmid">against 100</span><span role="columnheader" class="dn">Products</span></div>
+            {% for kind, index, products in v.by_kind %}{% set d = index - 100 %}{% set width = [d|abs / v.span * 100, 1.5]|max %}
+            <div class="drow" role="row"><span role="cell" class="dbrand">{{ kind }}</span><span role="cell" class="dplot"><span class="dhalf l">{% if d < 0 %}<i class="lower" style="width:{{ "%.1f"|format(width) }}%"></i>{% endif %}</span><span class="dhalf r">{% if d > 0 %}<i class="higher" style="width:{{ "%.1f"|format(width) }}%"></i>{% endif %}</span><b class="dval {{ 'left' if d < 0 else 'right' }}">{{ "+" if d > 0 else ("−" if d < 0 else "±") }}{{ "%.1f"|format(d|abs) }}%</b></span><span role="cell" class="dn">{{ products }}</span></div>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="card">
+          <h3>Where you lose the comparison</h3>
+          <ul class="list">{% for i, more in v.above|alike %}<li><span><span class="prod">{{ i.title }}</span><br><span class="muted">you {{ i.cents|eur }}, middle of the others {{ i.market|eur }}{% if more %} · {{ more }} more like it{% endif %}</span></span><span class="diff up">+{{ "%.1f"|format(i.difference_pct) }}%</span></li>{% else %}<li class="muted">None</li>{% endfor %}</ul>
+          <h3 class="second">Where you give money away</h3>
+          <ul class="list">{% for i, more in v.below|alike(own_sales=false) %}<li><span><span class="prod">{{ i.title }}</span><br><span class="muted">you {{ i.cents|eur }}, middle of the others {{ i.market|eur }}{% if more %} · {{ more }} more like it{% endif %}</span></span><span class="diff down">−{{ "%.1f"|format(-i.difference_pct) }}%</span></li>{% else %}<li class="muted">None</li>{% endfor %}</ul>
+          <p class="muted small">Your own sale prices are left out of the second list.</p>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="card empty">This view appears once products are compared.</div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="band alt" aria-labelledby="h-changes">
+  <div class="wrap">
+    <div class="section-head"><div><h2 id="h-changes">Which prices moved {{ when }}?</h2><p>{% if first %}This comparison started {{ since }}. From the second run on, every price that a chain changed stands here, the largest move first.{% else %}Every price that a chain changed since the run before, the largest move first, and products whose cheapest chain is a new one.{% endif %}</p></div></div>
+    {% if not first %}
+    <div class="card tablecard"><div class="scroll">
+      <table class="stack">
+        <thead><tr><th scope="col">Product</th><th scope="col">What moved</th><th scope="col">Chain</th><th scope="col" class="num">Before</th><th scope="col" class="num">Now</th></tr></thead>
+        <tbody>
+        {% for c in changes %}
+          <tr>
+            <td data-label=""><div class="prod">{{ c.product }}</div></td>
+            <td data-label="Moved">{% if c.event == 'price_down' %}<span class="diff down">down {{ c.change_pct|replace('-', '') }}%</span>{% elif c.event == 'price_up' %}<span class="diff up">up {{ c.change_pct }}%</span>{% else %}new cheapest chain{% endif %}</td>
+            <td data-label="Chain">{% for id in c.chain.split() %}{{ names.get(id, id) }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+            {% if c.event == 'new_lowest' %}
+            <td class="num" data-label="Before">{% for id in c.before.split() %}{{ names.get(id, id) }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+            <td class="num" data-label="Now">{% for id in c.now.split() %}{{ names.get(id, id) }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+            {% else %}
+            <td class="num" data-label="Before">{{ c.before|eur }}</td>
+            <td class="num" data-label="Now">{{ c.now|eur }}</td>
+            {% endif %}
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="empty">No chain changed a price of a compared product {{ when }}.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div></div>
+    {% if change_count > changes|length %}<p class="muted more">{{ (change_count - changes|length)|n }} more in the <a href="https://github.com/{{ public.repo }}/tree/{{ public.branch }}/data/changes">change log</a>.</p>{% endif %}
+    {% endif %}
+  </div>
+</section>
+
+<section class="band" aria-labelledby="h-match">
+  <div class="wrap">
+    <div class="section-head"><div><h2 id="h-match">How do we know it is the same product?</h2><p>A wrong match is worse than a missing one: it sends you after a competitor who sells something else. So a barcode alone is not enough here.</p></div></div>
+    <div class="tiers">
+      <div class="card"><div class="label muted">1 · Same barcode</div><div class="n">{{ comp.shared_barcodes|default(0)|n }}</div><p>Barcodes that two chains or more list today, of every kind of goods.</p></div>
+      <div class="card"><div class="label muted">2 · In our three groups</div><div class="n">{{ (comp.shared_barcodes|default(0) - comp.out_of_scope|default(0) - comp.kind_unknown|default(0))|n }}</div><p>Beauty, personal care and household. No food, alcohol, tobacco or medicines.</p></div>
+      <div class="card"><div class="label muted">3 · Names read against each other</div><div class="n">{{ total|n }}</div><p>Kept: no chain's own product name contradicts another's.</p></div>
+      <div class="card"><div class="label muted">Set aside</div><div class="n">{{ comp.held_total|default(0)|n }}</div><p>One barcode, but the names or prices disagree. <a href="https://github.com/{{ public.repo }}/blob/{{ public.branch }}/data/latest/held.csv">Listed</a>, never compared.</p></div>
+    </div>
+    {% if comp.get("held") %}
+    <div class="card" style="margin-top:12px">
+      <h3>Why products were set aside {{ when }}</h3>
+      <ul class="list">{% for reason, products in comp.held|dictsort(by='value', reverse=true) %}<li><span>{{ held_why[reason]|capitalize }}</span><span class="diffn">{{ products|n }}</span></li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="band alt" aria-labelledby="h-retailers">
+  <div class="wrap">
+    <div class="section-head"><div><h2 id="h-retailers">Which chains, and where do the prices come from?</h2><p>Four chains with shops all over Croatia, shown by kind and a letter that each one keeps. Since 17 November 2026 traders there have to publish their retail prices as a file and let software collect them (<a href="{{ law.url }}">{{ law.name }}</a>). We read one file per chain a day.</p></div></div>
+    <div class="card tablecard"><div class="scroll">
+      <table class="stack">
+        <thead><tr><th scope="col">Chain</th><th scope="col">Kind</th><th scope="col">Price file of</th><th scope="col" class="num">Prices read</th><th scope="col" class="num">Products compared</th></tr></thead>
+        <tbody>
+        {% for c in chains %}{% set rep = reports.get(c.id, {}) %}
+          <tr>
+            <td data-label=""><div class="prod">{{ c.alias }}</div></td>
+            <td data-label="Kind">{{ c.kind }}</td>
+            <td data-label="File">{% if rep.get('status') == 'ok' %}{{ rep.file_date[:16].replace('T', ', ') }}{% elif rep %}not used {{ when }}{% else %}–{% endif %}</td>
+            <td class="num" data-label="Prices read">{{ rep.with_barcode|default(0)|n }}</td>
+            <td class="num" data-label="Compared">{{ (comp.by_chain[c.id] if comp else 0)|n }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div></div>
+    <p class="muted more">The files hold shelf prices, sales included. They hold no loyalty prices, no coupons and no stock, so this page says nothing about those.</p>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="h-own">
+  <div class="wrap">
+    <div class="card own">
+      <div><h2 id="h-own">The same for your store</h2><p>Name your competitors and get a free sample: your products at their prices, checked by a person before it reaches you. After that a short email every morning says what changed.</p></div>
+      <a class="cta" href="{{ public.contact }}">Get a free sample</a>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" aria-labelledby="h-data">
+  <div class="wrap">
+    <div class="section-head"><div><h2 id="h-data">Download the data</h2></div></div>
+    <div class="downloads">
+      <a class="card" href="data/comparison.csv"><b>comparison.csv</b>{% if stale %}The last good run ({{ shown.started_at[:10] }}){% else %}Today's comparison{% endif %}: one row per product with every chain's price.</a>
+      <a class="card" href="https://github.com/{{ public.repo }}/tree/{{ public.branch }}/data/changes"><b>Change log</b>Every price move, one file per day.</a>
+      <a class="card" href="data/feed.json"><b>feed.json</b>Run status, data checks and totals.</a>
+      <a class="card" href="https://github.com/{{ public.repo }}"><b>Source code</b>The whole pipeline, its tests and the log of every run.</a>
+    </div>
+  </div>
+</section>
+</main>
+<footer>
+  <div class="wrap">
+    <p>Built and maintained by {{ public.owner }}, Founder of {{ public.company }} · <a href="{{ public.company_site }}">steadydata.co</a></p>
+    <p>Published prices only, no personal data. Prices are shown as the chains publish them; a gap is a number, not a judgment. Questions about an entry: <a href="mailto:{{ public.email }}">{{ public.email }}</a>.</p>
+    <p>Code: <a href="https://github.com/{{ public.repo }}/blob/{{ public.branch }}/LICENSE">PolyForm Noncommercial 1.0.0</a>. Data: <a href="https://github.com/{{ public.repo }}/blob/{{ public.branch }}/LICENSE-DATA.md">CC BY-NC 4.0</a>, with attribution to {{ public.company }}.</p>
+  </div>
+</footer>
+<script src="assets/app.js" defer></script>
+</body>
+</html>

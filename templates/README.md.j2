@@ -1,146 +1,130 @@
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="assets/hero-still.svg">
-    <img src="assets/hero.svg" width="820" alt="Same product, different price: {% for o in rows[:1] %}{{ o.title }} costs {{ o.lowest_price_usd | usd }} at {{ o.lowest_names }} and up to {{ o.highest_price_usd | usd }} elsewhere ({{ o.spread_pct }}% gap) on {{ day }}. {% endfor %}{{ comp.products_matched | n }} products compared across {{ retailers | length }} US {{ pub.vertical_label }} stores in that run.">
+    <img src="assets/hero.svg" width="820" alt="Same product, different price: {% for p in rows[:1] %}{{ p.title }} costs {{ p.low | eur }} at one chain and {{ p.high | eur }} at another ({{ p.gap_pct }}% apart) on {{ day }}. {% endfor %}{{ comp.products_matched | n }} products compared across {{ chains | length }} store chains in that run.">
   </picture>
 </p>
 
-# Cross-store price comparison: {{ pub.vertical_label }} at {{ retailers | length }} US stores
+# Cross-store price comparison: one product, {{ chains | length }} store chains, every day
 
-**A free, open, daily price comparison of the same {{ pub.vertical_label }} products at {{ retailers | length }} US online stores: matched by barcode, with the lowest price, the price gap and stock for every product, published as CSV every day with the log of every run.**
+**The same beauty, personal care and household products at {{ chains | length }} store chains, matched by barcode and compared every day: who is cheapest and how far the prices are apart. {{ comp.products_matched | n }} products in the run of {{ day }}; on {{ comp.gap_worth_a_look | n }} of them the dearest chain asked at least 10% more than the cheapest.**
 
 [![last run]({{ badge }}/last-run.json)]({{ repo_url }}/actions/workflows/daily.yml)
 [![days running]({{ badge }}/days-running.json)]({{ blob }}/data/status.json)
-[![runs]({{ badge }}/runs.json)]({{ blob }}/data/runs.jsonl)
 [![matched products]({{ badge }}/matched-products.json)]({{ blob }}/data/latest/comparison.csv)
 [![CI]({{ repo_url }}/actions/workflows/ci.yml/badge.svg)]({{ repo_url }}/actions/workflows/ci.yml)
 
-**[Open the dashboard]({{ pub.dashboard }})** · **[Download today's comparison (CSV)]({{ blob }}/data/latest/comparison.csv)** · [Monthly history (Parquet)]({{ repo_url }}/releases/latest) · [Run feed (JSON)]({{ blob }}/data/public/feed.json)
+**[Open the live page]({{ pub.dashboard }})** · **[Download today's comparison (CSV)]({{ blob }}/data/latest/comparison.csv)** · [Change log]({{ repo_url }}/tree/{{ pub.branch }}/data/changes) · [Run feed (JSON)]({{ blob }}/data/public/feed.json)
+
+Your own report would use your products and your competitors, in your country. This repository shows the method in public with four chains in Croatia, because the law there makes traders publish their retail prices as a file and lets software collect them ([{{ law.name }}]({{ law.url }})).
 
 ## What does a daily cross-store price comparison give you?
 
-One row per product sold by at least two of the stores, with each store's price, stock and link, the lowest price and the gap between the highest and the lowest. Real rows from the run of {{ day }}{% if lg.run_url %} ([run log]({{ lg.run_url }})){% endif %}:
+One row per product that two chains or more sell: every chain's price in euro, whether it is a sale price, the cheapest chain and the gap between the highest and the lowest price. Real rows from the run of {{ day }}{% if run.run_url %} ([run log]({{ run.run_url }})){% endif %}:
 
-| product | lowest price | at | gap | stores in stock | matched by |
-|---|---:|---|---:|---:|---|
-{% for r in rows %}| {{ r.title | md }} | {{ r.lowest_price_usd | usd }} | {{ r.lowest_names | md }} | {{ r.spread_pct }}% | {{ r.retailers_in_stock }} | {{ "barcode" if r.match_tier == "gtin" else ("part number" if r.match_tier == "mpn" else "name") }} |
+| product | {% for c in chains %}{{ c.alias }} | {% endfor %}gap |
+|---|{% for c in chains %}---:|{% endfor %}---:|
+{% for p in rows %}| {{ p.title | md }} | {% for c in chains %}{% for o in p.offers if o.chain == c.id %}{% if o.cents == p.low %}**{{ o.cents | eur }}**{% else %}{{ o.cents | eur }}{% endif %}{% if o.on_sale %} (sale){% endif %}{% endfor %} | {% endfor %}{{ p.gap_pct }}% |
 {% endfor %}
+Bold is the lowest price; "sale" is the mark in the chain's own file.
 
-### What changed today
+### What moved {% if first %}since the first run{% else %}in the newest run{% endif %}
 
-{{ change_summary | capitalize }}{% if change_count %} on the compared products since the previous run{% endif %}.
+{% if first %}The comparison started on {{ first_day }}. From the second run on, every price that a chain changed stands here.{% else %}{{ change_summary[:1] | upper }}{{ change_summary[1:] }}.{% endif %}
 {% if changes %}
 
-| product | change | store | before | now |
-|---|---|---|---:|---:|
-{% for c in changes %}| {{ c.title | md }} | {{ c.event.replace("_", " ") }} | {% for rid in c.retailer_id.split() %}{{ names.get(rid, rid) }}{% if not loop.last %}, {% endif %}{% endfor %} | {% if c.event in ("price_up", "price_down") %}{{ c.old_value | usd }}{% elif c.event == "new_lowest" %}{% for rid in c.old_value.split() %}{{ names.get(rid, rid) }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}{{ c.old_value }}{% endif %} | {% if c.event in ("price_up", "price_down") %}{{ c.new_value | usd }} ({{ c.change_pct }}%){% elif c.event == "new_lowest" %}{% for rid in c.new_value.split() %}{{ names.get(rid, rid) }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}{{ c.new_value }}{% endif %} |
+| product | chain | before | now | |
+|---|---|---:|---:|---:|
+{% for c in changes %}| {{ c.product | md }} | {{ names.get(c.chain, c.chain) }} | {{ c.before | eur }} | {{ c.now | eur }} | {{ c.change_pct }}% |
 {% endfor %}
-Every change of the day: [`data/changes/{{ day[:4] }}/{{ day }}.csv`]({{ blob }}/data/changes/{{ day[:4] }}/{{ day }}.csv).
+All {{ change_count | n }} rows of the day: [`data/changes/{{ day[:4] }}/{{ day }}.csv`]({{ blob }}/data/changes/{{ day[:4] }}/{{ day }}.csv).
 {% endif %}
+
+## How do you know it is the same product?
+
+A wrong match is worse than a missing one: it sends you after a competitor who sells something else. So a shared barcode is only the first step.
+
+1. **Same barcode.** {{ comp.shared_barcodes | n }} barcodes stood at two chains or more on {{ day }}, of every kind of goods.
+2. **Our three groups.** Beauty, personal care and household are kept; food, alcohol, tobacco, medicines, toys and sets are left out, and so is a name whose kind of product no rule knows.
+3. **The names are read against each other.** Each chain writes its own name for a product. If two of them state another kind, size, pack, shade or strength, the product is set aside: {{ comp.held_total | n }} on {{ day }}{% if comp.held %} ({% for reason, k in comp.held | dictsort(by='value', reverse=true) %}{{ k | n }}: {{ held_why[reason] }}{% if not loop.last %}; {% endif %}{% endfor %}){% endif %}. They are listed in [`held.csv`]({{ blob }}/data/latest/held.csv), never compared.
+
+The rules and what they cannot see: [`docs/matching.md`]({{ blob }}/docs/matching.md).
 
 ## Why can you trust these numbers?
 
-Every run checks its own data and publishes the result. Newest published run, {{ day }}:
+Every run checks its own data and publishes the result. The run of {{ day }}:
 
 | check | result |
 |---|---|
-{% for c in checks %}| {{ c.label }} | {% if c.id == "matching_precision" and c.value is none and held and held.cleared %}name matches not used in this run (the previous run's test was below 98%); this run's test reached {{ "%.1f"|format(held.precision * 100) }}% on {{ held.evaluated }} pairs, so they are used again from the next run ([measured {{ day }}]({{ precision_file }})){% elif c.id == "matching_precision" and c.value is none and held %}name matches held back: best {{ "%.1f"|format(held.precision * 100) }}% on {{ held.evaluated }} pairs, below 98% ([measured {{ day }}]({{ precision_file }})){% elif c.value is none %}not measured yet{% elif c.id == "gtin_coverage" %}{{ "%.1f"|format(c.value * 100) }}%{% elif c.id == "matching_precision" %}{{ "%.1f"|format(c.value * 100) }}% ({{ precision.combined_true }} of {{ precision.combined_evaluated }} pairs, [measured {{ day }}]({{ precision_file }})){% else %}{{ c.value }}{% endif %} |
-{% endfor %}| Pairs read by a person | {{ checked_summary }} ([the bar]({{ blob }}/docs/precision.md#the-pass-bar)) |
-| Matching method | [published, with what it cannot see]({{ blob }}/docs/precision.md) |
-| Stores that block automated readers | left out, never worked around ([sources]({{ blob }}/docs/sources.md)) |
+{% for c in checks %}| {{ c.label }} | {{ c.value if c.value is string else (c.value | n if c.value is integer else c.value) }} |
+{% endfor %}
+A chain whose file is older than three days, has lost half of its rows or moved all its prices at once is left out of the day. With fewer than three chains left, or under half of the products of the run before, nothing is published: the page keeps the last good prices and says of which day they are ([decision D-029]({{ blob }}/docs/decisions.md)).
 
-Two listings are compared when they share a barcode and their names do not contradict it, or when a part-number or name matcher pairs them whose precision against barcodes reached 98% on at least 100 pairs on the previous run. A shared barcode is strong evidence, not the last word: stores do publish wrong ones. {% if apart %}In the run of {{ day }}, {{ apart.conflict | n }} barcode pairs were left out because the names state different products, and {{ apart.size_not_stated | n }} because only one store states the size; both are listed in [`held.csv`]({{ blob }}/data/latest/held.csv) with the reason, never with a price gap. {% endif %}{% if precision and precision.combined_evaluated %}In the run of {{ day }}, {{ precision.combined_true }} of {{ precision.combined_evaluated }} name and part-number pairs checked against barcodes were the same item.{% elif held and held.cleared %}The run of {{ day }} compared barcode matches only ({{ precision.gtin_pairs }} barcode pairs), because the previous run's test was below the bar; this run's test reached {{ "%.1f"|format(held.precision * 100) }}% on {{ held.evaluated }} pairs, so name matches are used again from the next run.{% elif held %}In the run of {{ day }} the best blind precision of the name matcher was {{ "%.1f"|format(held.precision * 100) }}% on {{ held.evaluated }} pairs, below the bar, so only barcode matches were compared ({{ precision.gtin_pairs }} barcode pairs).{% else %}Until that bar is reached, only barcode matches are compared ({{ precision.gtin_pairs if precision else 0 }} barcode pairs in the run of {{ day }}).{% endif %} Everything below the bar is listed in [`possible_matches.csv`]({{ blob }}/data/latest/possible_matches.csv) and never compared.
-
-## How does cross-store price matching work?
+## How does it work?
 
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="assets/pipeline-still.svg">
-    <img src="assets/pipeline.svg" width="760" alt="How it works: 1 Read {{ lg.retailers_ok }} store catalogs ({{ lg.offers_observed | n }} product options). 2 Match by barcode, part number and name. 3 Compare lowest price, gap and stock for {{ comp.products_matched | n }} products. 4 Publish CSV, dashboard and feed, {{ lg.changes_total | n }} changes on {{ day }}.">
+    <img src="assets/pipeline.svg" width="760" alt="How it works: 1 Read {{ run.retailers_ok }} price files with {{ run.offers_live | n }} barcodes. 2 Match by barcode, then read the names against each other. 3 Compare {{ comp.products_matched | n }} products: lowest price and gap. 4 Publish CSV, page and change log every day.">
   </picture>
 </p>
 
-1. **Read.** Once a day, each store's public catalog is read politely: at least 3 seconds between requests to a store, within its robots.txt rules, nothing behind a login.
-2. **Match.** The same item at two stores is found by its barcode (GTIN), then by brand and manufacturer part number, then by brand, model words and options. The two names are then read against each other: another product type, strength, size, pack or shade, and the pair is not compared. Barcodes are read once per product and refreshed weekly.
-3. **Compare.** For every product sold by two or more stores: each store's price and stock, the lowest in-stock price and the gap between highest and lowest.
-4. **Publish.** A CSV, a dashboard, a change log and a run feed, with every price and stock change kept in a monthly history file.
+1. **Read.** Once a day, one price list page and one file per chain, within robots.txt. That is about a dozen requests a day in all.
+2. **Match.** By barcode, then by reading the chains' own names against each other.
+3. **Compare.** The lowest and the highest price of each product, the gap, and each chain's price index against the others.
+4. **Publish.** A CSV, a page, a change log and a run feed.
 
-## What broke, and how was it fixed?
+{% if incidents %}## What broke, and how was it fixed?
 
 {% for i in incidents %}- **{{ i.title }}** ({{ i.id }}). {{ i.what[:1] | upper }}{{ i.what[1:] }} *Fix:* {{ i.fix }}
 {% endfor %}
-The full log, with the evidence for each: [`docs/incidents.md`]({{ blob }}/docs/incidents.md).
+Every incident since the start: [`docs/incidents.md`]({{ blob }}/docs/incidents.md).
 
-## Who uses cross-store price data?
+{% endif %}## Want this for your own store?
 
-- **Brands** that sell through several retailers and want to see where their products are cheapest, out of stock or on sale.
-- **Retailers** that want their prices next to the same products at other stores, every morning.
-- **Analysts and investors** who follow pricing and stock in a category over time.
-
-## Want this for your own stores?
-
-The same pipeline works for your products and the stores you choose. You get a **free sample first**: your products at your competitors, compared, as a CSV or Google Sheet. Then daily or weekly delivery as CSV, Excel, Google Sheets or straight into your database.
+The same method works for your products and the competitors you name. You get a **free sample first**: your products at their prices, checked by a person. After that a short email every morning says what changed, with a Google Sheet that updates itself.
 
 **[Ask for a free sample]({{ pub.contact }})** · or email [{{ pub.email }}](mailto:{{ pub.email }})
 
-## How is this different from Prisync, Price2Spy or checking by hand?
-
-| | This project / SteadyData | Prisync | Price2Spy | Checking by hand |
-|---|---|---|---|---|
-| Setup | done for you | you, in their app | you, in their app | you |
-| Same-product matching | barcode first, then the two names must agree; pairs that do not are listed, not compared | you link the products, or use the tool's matching | you link the products, or use the tool's matching | by eye |
-| Delivery | CSV, Google Sheets or your database, plus a dashboard | their web app and exports | their web app and exports | a spreadsheet you keep up |
-| Cost | per project, free sample first | monthly subscription | monthly subscription | your time |
-| Best for | data delivered and checked | a self-serve tool | a self-serve tool | a few products, now and then |
-
 ## FAQ
 
-**How often is the comparison updated?** Once a day, at 07:43 UTC. The badges above show the last run and how many runs there have been.
+**How often is the comparison updated?** Once a day. The run is planned for 07:43 UTC; GitHub often starts it later. The badge above shows the last run.
 
-**Which stores are compared?** {{ retailers | length }} US online stores, shown here by category and a letter that each store keeps: {% for r in retailers %}{{ r.alias }}{% if not loop.last %}, {% endif %}{% endfor %}. How they were chosen, and why other stores were left out, is in [`docs/sources.md`]({{ blob }}/docs/sources.md).
+**Which chains are compared?** {% for c in chains %}{{ c.alias }}{% if not loop.last %}, {% endif %}{% endfor %}: two drugstore chains, a supermarket chain and a hypermarket chain with shops all over Croatia, shown by kind and a letter that each keeps. For each one we follow the price file of one large branch in Zagreb, the same one every day. How they were chosen: [`docs/sources.md`]({{ blob }}/docs/sources.md).
 
-**Why are so few products compared?** The {{ retailers | length }} stores sell clean, Korean and luxury beauty, and most of their brands are sold by one of them only. In the recon before launch, the share of a store's products also sold by another of the stores was 15% at best and 1 to 7% for most, below the 30% this project aimed for ([decisions D-002, D-018]({{ blob }}/docs/decisions.md)). The compared set grows as more barcodes are read each day.
+**Is it allowed to read these prices?** Yes. Traders in Croatia have to publish their retail prices as a file on their website and let software tools collect them (Articles 3 and 5 of [{{ law.name }}]({{ law.url }}), in force since 17 November 2026).
 
-**How do you know two stores sell the same product?** By barcode first, and then by reading the two names: when they state different products, or only one states a size, the pair is not compared. That still leaves room for error, so a person has to read at least 200 pairs of each matcher before we call its matches checked. {% if checked.passed %}That bar is passed{% else %}That bar is not passed yet{% endif %} ([method and results]({{ blob }}/docs/precision.md)).
+**What does "gap" mean?** The highest price minus the lowest, as a percentage of the lowest, for one product on one day. It is a number, not a judgment of any chain.
 
-**What does "price gap" mean?** The highest in-stock price minus the lowest, as a percentage of the lowest, for one product on one day. It is a number, not a judgment of any store.
+**Do the prices include sales, loyalty prices and coupons?** Sales yes, marked as such. Loyalty prices and coupons are not in the files. Stock is not in them either, so nothing here says whether a product is on the shelf.
 
-**Is reading store prices allowed?** Only public product pages and public catalog feeds are read, within each store's robots.txt rules, slowly, and with a name that links back here. No logins, no personal data, no images or descriptions are kept. A store can opt out by email.
-
-**Can I get my own products and competitors?** Yes, see [Want this for your own stores?](#want-this-for-your-own-stores). The first delivery is a free sample.
+**Can I get my own products and competitors?** Yes, see [Want this for your own store?](#want-this-for-your-own-store). The first delivery is a free sample.
 
 ## Data dictionary
 
-`data/latest/comparison.csv`, one row per compared product. Real values are from the run of {{ day }}.
+`data/latest/comparison.csv`, one row per compared product:
 
-| field | type | meaning | Real value ({{ day }}) |
-|---|---|---|---|
-{% for name, typ, meaning in fields %}| `{{ name }}` | {{ typ }} | {{ meaning | md }} | {% if name in in_file_only and name in real_row %}in the file only{% elif name in real_row %}{{ (real_row[name] or "(empty)") | md }}{% else %}see the per-store columns{% endif %} |
+| field | type | meaning |
+|---|---|---|
+{% for name, typ, meaning in fields %}| `{{ name }}` | {{ typ }} | {{ meaning | md }} |
 {% endfor %}
-
-The data files carry store ids (in `lowest_price_retailers`, the per-store columns and `offers.csv`), while this README and the dashboard show stores by category and letter and products by a generic name.
-
-Other files: [`offers.csv`]({{ blob }}/data/latest/offers.csv) (every product option at every store), [`possible_matches.csv`]({{ blob }}/data/latest/possible_matches.csv), {% if apart %}[`held.csv`]({{ blob }}/data/latest/held.csv) (same barcode, not compared, and why), {% endif %}[`price-index.json`]({{ blob }}/data/latest/price-index.json) (the "your price vs competitors" view), the [change log]({{ repo_url }}/tree/{{ pub.branch }}/data/changes), [`runs.jsonl`]({{ blob }}/data/runs.jsonl) and the [dataset card]({{ blob }}/data/README.md).
+Other files: [`held.csv`]({{ blob }}/data/latest/held.csv) (set aside, and why), the [change log]({{ repo_url }}/tree/{{ pub.branch }}/data/changes), [`runs.jsonl`]({{ blob }}/data/runs.jsonl) (one line per run) and the [dataset card]({{ blob }}/data/README.md).
 
 <details>
 <summary><b>For engineers</b></summary>
 
-- **Stack:** Python 3.12, httpx, Protego (robots.txt), Pydantic, DuckDB (SCD2 history), PyArrow (Parquet), GitHub Actions, GitHub Pages. ruff, mypy strict, pytest.
-- **Pipeline:** `src/crossprice/run.py`: collect (catalogs, then GTIN probes within a fixed budget) → validate (Pydantic, batch guard) → match (`match.py`) → name check (`identity.py`) → blind precision (`precision.py`) → compare (`compare.py`) → SCD2 merge (`history.py`) → outputs.
-- **Politeness:** one runner per run, at least 3 s between requests per host, one run-wide pace, a 429 slows only that store (429s from several stores in a row pause the whole run), a challenge stops the store ([decisions D-004, D-016]({{ blob }}/docs/decisions.md)).
-- **Docs:** [architecture]({{ blob }}/docs/architecture.md), [decisions]({{ blob }}/docs/decisions.md), [plan]({{ blob }}/docs/plan.md), [sources]({{ blob }}/docs/sources.md), [precision]({{ blob }}/docs/precision.md), [incidents]({{ blob }}/docs/incidents.md), [maintainers]({{ blob }}/docs/maintainers.md).
-- **Run locally:** `uv sync && uv run pytest`. Live requests run only on GitHub Actions (`checks.yml` for recon, `daily.yml` for the pipeline).
-- **Reuse:** the polite HTTP client, witnesses, validation, history and status come from the store monitor [ecommerce-price-monitor](https://github.com/siddharthkumarx/ecommerce-price-monitor).
+- **Stack:** Python 3.12, httpx, Protego (robots.txt), Jinja2, GitHub Actions, GitHub Pages. ruff, mypy strict, pytest.
+- **Pipeline:** `run.py`: read (`reading.py`, `pricelists.py`) → guard (`guard.py`) → match and compare (`compare.py`, `products.py`) → outputs → page (`site.py`).
+- **Docs:** [architecture]({{ blob }}/docs/architecture.md), [matching]({{ blob }}/docs/matching.md), [sources]({{ blob }}/docs/sources.md), [decisions]({{ blob }}/docs/decisions.md), [incidents]({{ blob }}/docs/incidents.md), [maintainers]({{ blob }}/docs/maintainers.md).
+- **Run locally:** `uv sync && uv run pytest`. Live requests run only on GitHub Actions.
+- **The first version** (Nov and Dec 2026) compared US beauty stores by barcode, part number and name; it is kept under the tag [`v1-us-beauty`]({{ repo_url }}/tree/v1-us-beauty).
+- **Related:** the store monitor [ecommerce-price-monitor](https://github.com/siddharthkumarx/ecommerce-price-monitor), live at [monitor.steadydata.co](https://monitor.steadydata.co/).
 
 </details>
 
-## Data use and compliance
-
-Public prices and stock only, read from public pages within robots.txt rules. No personal data, no images, no product descriptions. Prices are shown as found; differences are shown as numbers. Store and product names belong to their owners. A store that wants to be left out can email [{{ pub.email }}](mailto:{{ pub.email }}); it is removed within 24 hours.
-
 ## License
 
-Code: [PolyForm Noncommercial 1.0.0](LICENSE). Data: prices and stock are facts; the compiled dataset is shared under [CC BY-NC 4.0](LICENSE-DATA.md) with attribution to {{ pub.company }}. Free to read, learn from and use for non-commercial purposes; for commercial use or a managed feed for your own competitors, contact {{ pub.email }}. Earlier terms: [license history](LICENSE-HISTORY.md).
+Code: [PolyForm Noncommercial 1.0.0](LICENSE). Data: prices are facts that the chains publish; the compiled dataset is shared under [CC BY-NC 4.0](LICENSE-DATA.md) with attribution to {{ pub.company }}. For commercial use or a report on your own competitors, contact {{ pub.email }}. Earlier terms: [license history](LICENSE-HISTORY.md). Chain and product names belong to their owners. Questions about an entry: {{ pub.email }}.
 
 ---
 

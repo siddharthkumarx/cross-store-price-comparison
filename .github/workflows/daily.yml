@@ -49,7 +49,6 @@ jobs:
           sparse-checkout: |
             data/runs.jsonl
             src/crossprice
-            config/retailers.yml
           sparse-checkout-cone-mode: false
 
       - name: Decide
@@ -58,11 +57,6 @@ jobs:
           EVENT: ${{ github.event_name }}
           SLOT: ${{ inputs.slot }}
         run: |
-          if [ ! -f config/retailers.yml ]; then
-            echo "no retailer list yet (docs/plan.md item 6): skipped"
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
           # Fails open: if the gate itself fails, the pipeline runs (except for a
           # trigger check, which never runs it).
           if ! PYTHONPATH=src python3 -m crossprice.schedule gate --event "$EVENT" \
@@ -83,9 +77,9 @@ jobs:
     needs: slot
     if: ${{ !cancelled() && needs.slot.outputs.run == 'true' }}
     runs-on: ubuntu-24.04
-    # Owner limit: one daily run under 45 minutes on a single runner (D-005).
-    timeout-minutes: 45
-    # The data commit, the month's release files and the alert issues.
+    # Four pages and four files: a run takes about two minutes.
+    timeout-minutes: 25
+    # The data commit and the alert issues.
     permissions:
       contents: write
       issues: write
@@ -108,33 +102,16 @@ jobs:
       - name: Install
         run: uv sync --locked --no-dev
 
-      - name: Download this month's history
-        run: |
-          month="$(date -u +%Y-%m)"
-          echo "MONTH=$month" >> "$GITHUB_ENV"
-          echo "TAG=data-$month" >> "$GITHUB_ENV"
-          mkdir -p work
-          # A month file that exists must be downloaded: merging without it would drop
-          # the month's earlier closed versions (F1 D-009).
-          assets="$(gh release view "data-$month" --json assets --jq '.assets[].name' 2> /dev/null || true)"
-          if grep -qx "offer_history_$month.parquet" <<< "$assets"; then
-            gh release download "data-$month" -p "offer_history_$month.parquet" -D work
-          fi
-          ls -la work
-
       - name: Run pipeline
         id: run
-        timeout-minutes: 41
+        timeout-minutes: 18
         env:
           # The slot the gate resolved (so `auto` is recorded as the slot it filled).
           DISPATCH_SLOT: ${{ inputs.slot && (needs.slot.outputs.slot || inputs.slot) || '' }}
           DISPATCH_BY: ${{ inputs.by }}
         run: |
           set +e
-          args=(--retailers config/retailers.yml --data data --history-out "work/offer_history_$MONTH.parquet")
-          if [ -f "work/offer_history_$MONTH.parquet" ]; then
-            args+=(--history-in "work/offer_history_$MONTH.parquet")
-          fi
+          args=(--chains config/chains.yml --data data)
           if [ -n "$SLOT" ]; then
             args+=(--slot "$SLOT")
           fi
@@ -143,32 +120,17 @@ jobs:
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "pipeline exit code $code"
 
-      - name: Upload history to release
-        id: upload
-        if: steps.run.outputs.code == '0' || steps.run.outputs.code == '2'
-        run: |
-          if ! gh release view "$TAG" > /dev/null 2>&1; then
-            gh release create "$TAG" --title "Comparison data $MONTH" \
-              --notes "comparison.csv: today's cross-store comparison (one row per matched product). offer_history_$MONTH.parquet: every price and stock version of every offer this month. Both are replaced by every good run; the data dictionary is in the README. Data license: CC BY-NC 4.0 (LICENSE-DATA.md in the repository)."
-          fi
-          cp data/latest/comparison.csv work/comparison.csv
-          gh release upload "$TAG" "work/offer_history_$MONTH.parquet" work/comparison.csv --clobber
-          gh release edit "$TAG" --latest
-
-      - name: Build dashboard
+      - name: Build the page
         if: always() && steps.run.outputs.code != ''
-        run: uv run --no-dev python -m crossprice.site --data data --retailers config/retailers.yml --out site
+        run: uv run --no-dev python -m crossprice.site --data data --out site
 
       - name: Render README and visuals
         if: always() && steps.run.outputs.code != ''
         run: |
-          # The README renderer arrives with the first real runs (docs/plan.md, Phase C).
-          if [ -f src/crossprice/readme.py ]; then
-            uv run --no-dev python -m crossprice.visuals --data data --out assets
-            uv run --no-dev python -m crossprice.readme
-          fi
+          uv run --no-dev python -m crossprice.visuals --data data --out assets
+          uv run --no-dev python -m crossprice.readme
 
-      - name: Keep the dashboard as a run artifact
+      - name: Keep the page as a run artifact
         if: always() && steps.run.outputs.code != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -176,21 +138,16 @@ jobs:
           path: site
           retention-days: 14
 
-      - name: Package the dashboard for GitHub Pages
+      - name: Package the page for GitHub Pages
         id: pages_artifact
         if: always() && steps.run.outputs.code != '' && vars.PAGES_ENABLED == 'true'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: site
 
-      # Data is committed only when the history upload succeeded (or was not needed,
-      # as for a held run): a snapshot ahead of the Parquet history would lose the
-      # versions closed in this run.
       - name: Commit data
         id: commit
-        if: >-
-          always() && steps.run.outputs.code != '' &&
-          (steps.upload.outcome == 'success' || steps.upload.outcome == 'skipped')
+        if: always() && steps.run.outputs.code != ''
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -222,16 +179,9 @@ jobs:
           uv run --no-dev python -m crossprice.alert --data data --code "${{ steps.run.outputs.code }}" \
             --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
             --out alert.md || printf 'Alert script failed; see the workflow run.\n' > alert.md
-          for step in "upload:${{ steps.upload.outcome }}" "commit:${{ steps.commit.outcome }}"; do
-            case "$step" in
-              *:failure|commit:skipped)
-                if [ "$step" = "commit:skipped" ] && [ "${{ steps.run.outputs.code }}" = "" ]; then
-                  continue
-                fi
-                printf '\nStep `%s` did not complete; data was not committed.\n' "${step%%:*}" >> alert.md
-                ;;
-            esac
-          done
+          if [ "${{ steps.commit.outcome }}" = "failure" ]; then
+            printf '\nThe data commit did not complete.\n' >> alert.md
+          fi
           if [ ! -f alert.md ]; then
             exit 0
           fi
@@ -252,7 +202,7 @@ jobs:
 
   # Publishes site/ to GitHub Pages when the repository variable PAGES_ENABLED is
   # "true" and Settings, Pages, Source is "GitHub Actions". A held run is deployed
-  # too: the dashboard then shows the held status with the last good data.
+  # too: the page then shows the held status with the last good data.
   pages:
     needs: run
     if: ${{ !cancelled() && vars.PAGES_ENABLED == 'true' && needs.run.outputs.pages == 'success' }}
@@ -265,6 +215,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - name: Deploy the dashboard
+      - name: Deploy the page
         id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

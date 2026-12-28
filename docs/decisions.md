@@ -6,6 +6,10 @@ decision is changed by a new entry that supersedes it, not by editing history.
 [ecommerce-price-monitor](https://github.com/siddharthkumarx/ecommerce-price-monitor),
 whose decisions and incidents are referenced as F1 D-nnn and F1 INC-nnn.
 
+D-001 to D-027 belong to the first version, which compared US beauty stores (tag
+`v1-us-beauty`). Of these, D-003, D-004, D-008, D-012, D-019, D-020 and D-021 still hold;
+D-028 onwards describe the comparison of today.
+
 ## D-001 - Stack: F1's, reused where it is proven (2026-11-20)
 
 Python 3.12 with uv (`uv.lock` committed, CI uses `uv sync --locked`); httpx,
@@ -509,3 +513,51 @@ of one store. The causes, not the pairs, are rules now:
   cannot see".
 - **Unchanged:** what is read from the stores, the pace, the rest rule, the pass bar (D-022)
   and the daily switch of the matchers (D-011).
+
+## D-028 - New source: price files that chains publish for software (2026-12-28)
+
+The first version read the catalogs of US beauty stores. Fewer and fewer of them could be
+read, and stores with the same products are rare among them: 51 products were left on
+24 December. Twelve more US stores with several brands were looked at on 27 December and
+none could be used.
+
+Now four store chains in Croatia, from the price files that the law there has them publish
+for software to read ([sources](sources.md)). In the first run 5,500 products stand at two
+chains or more in our three groups, a hundred times as many.
+
+What follows:
+
+- Prices are in euro and the shops are in Europe, while a buyer's own report has his
+  competitors in his country. The page and the README say so in their second sentence.
+- The files hold no stock, so nothing is said about stock any more.
+- One branch per chain, the same one every day, never a file dated in the future.
+- Beauty, personal care and household only. No alcohol, tobacco or medicines.
+- Matching starts from the barcode, which every file has. The part-number and name
+  matchers of the first version are gone; the names are read to find contradictions
+  ([matching](matching.md)).
+- The run log starts again with the new source: 36 days of another comparison are not
+  days of this one. The old log and data are under the tag.
+
+**Undo:** the tag `v1-us-beauty` holds the first version with its data.
+
+## D-029 - What holds a chain, and what holds the day (2026-12-28)
+
+A chain is left out of the day when its page or file cannot be read, when the newest file
+of our branch is older than 3 days, when it has under half of its last number of rows with
+a barcode, or when its middle price moved by more than a quarter in one day or is under
+half or over twice that of the others (a unit or a column changed, not the prices).
+
+The day is held when fewer than three chains are left, or under half of the last number of
+products. Then only the run record is written; the page keeps the last good prices and
+says of which day they are (INC-008, INC-010).
+
+One missing chain does not hold the day: three chains still compare most products, and the
+page names the missing one. The alert issue opens for a held or crashed run, and when the
+same chain is missing in two runs in a row.
+
+## D-030 - Products by kind in plain English, never by brand (2026-12-28)
+
+The owner's rule of 9 December (no store's or brand's own name on a public page) meets
+short Croatian names here. So the page shows what the rules read from them: kind, size,
+pieces, shade ("Lip gloss, 14 ml, shade 102"). A kind that no rule knows is left out and
+counted. The names as published stay in `comparison.csv`, so that anyone can check a match.

@@ -1,0 +1,117 @@
+"""The comparison of a day, its changes and the price index (crossprice.compare)."""
+
+from __future__ import annotations
+
+import copy
+from pathlib import Path
+
+import pytest
+
+from crossprice import compare
+from crossprice.chains import load_chains
+from crossprice.compare import Comparison, Product
+from tests.lists import CHAINS, GOODS, A, B, C, D, Goods, gtin, read
+
+ORDER = [A, B, C, D]
+
+
+def build(goods: Goods = GOODS) -> Comparison:
+    return compare.build({c: read(c, goods).rows for c in ORDER}, ORDER)
+
+
+def by_number(items: list[Product]) -> dict[str, Product]:
+    return {p.gtin14: p for p in items}
+
+
+def test_what_is_compared_and_what_is_set_aside() -> None:
+    result = build()
+    assert [p.title for p in result.products] == [
+        "Shampoo, 950 ml",
+        "Dish soap, 450 ml",
+        "Lipstick, shade 30",
+    ]
+    assert {h.reason for h in result.held} == {"shade", "price"}
+    assert (result.shared, result.out_of_scope, result.kind_unknown) == (7, 1, 1)
+
+
+def test_the_gap_and_the_cheapest_chain() -> None:
+    shampoo = by_number(build().products)["0" + gtin(1)]
+    assert (shampoo.low, shampoo.high, shampoo.gap_pct) == (199, 550, 176.4)
+    assert shampoo.lowest == (D,)
+    assert [o.on_sale for o in shampoo.offers] == [False, False, False, True]
+    lipstick = by_number(build().products)["0" + gtin(2)]
+    assert (lipstick.gap_pct, lipstick.lowest) == (0.0, (A, B))
+
+
+def test_a_barcode_at_two_prices_in_one_file_is_set_aside() -> None:
+    catalogs = {c: list(read(c, GOODS).rows) for c in ORDER}
+    row = next(r for r in catalogs[A] if r.name.startswith("MARKA RUŽ"))
+    catalogs[A].append(row)
+    assert len(compare.build(catalogs, ORDER).products) == 3  # the same price twice is fine
+    catalogs[A].append(type(row)(row.name, row.brand, 1200, row.gtin14, False))
+    held = compare.build(catalogs, ORDER).held
+    assert [h.reason for h in held if h.gtin14 == row.gtin14] == ["twice"]
+
+
+def test_a_gift_at_two_cents_is_no_price() -> None:
+    goods = copy.deepcopy(GOODS)
+    goods[2][B] = ("MARKA LIPSTICK RUŽ 30", "0,02")
+    assert "0" + gtin(2) not in by_number(build(goods).products)
+
+
+def test_the_file_reads_back_the_same(tmp_path: Path) -> None:
+    chains = load_chains(CHAINS)
+    items = build().products
+    path = tmp_path / "latest" / "comparison.csv"
+    compare.write_comparison(path, items, chains)
+    assert compare.read_comparison(path, chains) == items
+    header = path.read_text(encoding="utf-8").splitlines()[0]
+    assert "url" not in header
+    assert "stock" not in header
+
+
+def test_price_moves_and_a_new_cheapest_chain() -> None:
+    goods = copy.deepcopy(GOODS)
+    goods[1][D] = ("Marka Šam.za kosu Kopriva 950ml", "5,99")
+    goods[1][B] = (goods[1][B][0], "4,50")
+    del goods[3][D]  # a chain that lists it no longer is no price move
+    rows = compare.changes(build().products, build(goods).products)
+    assert [(r["event"], r["chain"], r["before"], r["now"], r["change_pct"]) for r in rows] == [
+        ("price_down", B, "4.70", "4.50", "-4.3"),
+        ("price_up", D, "1.99", "5.99", "201.0"),
+        ("new_lowest", B, D, B, ""),
+    ]
+    assert [r["event"] for r in compare.biggest(rows, 2)] == ["price_up", "price_down"]
+    assert compare.changes(build().products, build().products) == []
+
+
+def test_the_price_index_of_a_chain() -> None:
+    view = compare.index_view(build().products, A)
+    assert view is not None
+    # 5.50 to a middle of 4.70, 2.00 to 1.65, 10.00 to 10.00
+    assert (view.shared, view.index, view.dearest) == (3, 117.0, 2)
+    assert [a.title for a in view.above] == ["Dish soap, 450 ml", "Shampoo, 950 ml"]
+    assert view.below == ()
+    assert compare.index_view([], A) is None
+
+
+def test_rows_that_are_alike_are_one_line() -> None:
+    rows = [compare.Against("Foundation", f"Foundation, shade {n}", 200, 400, False) for n in "123"]
+    rows.append(compare.Against("Mascara", "Mascara", 200, 400, False))
+    assert [(a.title, more) for a, more in compare.alike(rows, 5)] == [
+        ("Foundation, shade 1", 2),
+        ("Mascara", 0),
+    ]
+
+
+def test_the_summary_counts_what_it_says() -> None:
+    s = compare.summary(build(), load_chains(CHAINS))
+    assert s["products_matched"] == 3
+    assert s["by_chain"] == {A: 3, B: 2, C: 2, D: 2}
+    assert s["by_chains"] == {"2": 1, "3": 1, "4": 1}
+    assert s["gap_worth_a_look"] == 2
+    assert s["lowest_is_a_sale"] == 2
+    assert s["same_price"] == 1
+    assert s["median_spread_pct"] == pytest.approx(33.3)
+    assert s["held"] == {"shade": 1, "price": 1}
+    assert s["held_total"] == 2

@@ -14,8 +14,8 @@ docs/decisions.md D-018):
 * Phone-readable: in the 1000 px viewBox, headings at least 36 px and every other
   text at least 30 px.
 * Every number and row comes from the run files; the alt text repeats them.
-* Stores by alias and products by a generic name (owner decision, 9 Dec 2026): no
-  store's or brand's own name in any text or alt text.
+* Chains by alias and products by kind and size (owner decision, 9 Dec 2026): no
+  chain's or brand's own name in any text or alt text.
 * SteadyData light system: headings #0B1416, body #3D4B49, muted #5F716E, lower
   #0E8A7D, higher #D98E14 with text labels.
 * Canvas rule (owner decision, 22 Nov 2026): the outermost background is the canvas
@@ -27,17 +27,16 @@ from __future__ import annotations
 
 import argparse
 import base64
-import csv
 import html
-import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from crossprice.naming import brands, generic_name
-from crossprice.outputs import last_published
-from crossprice.retailers import load_retailers
+from crossprice.chains import load_chains
+from crossprice.compare import read_comparison
+from crossprice.outputs import last_published, read_runs
+from crossprice.readme import rows_to_show
 
 ASSETS = Path(__file__).parent / "site_assets" / "fonts"
 PAGE, ALT, LINE = "#FFFFFF", "#F3F8F7", "#E2EAE8"
@@ -46,7 +45,6 @@ ACCENT, LOWER, HIGHER, SOFT = "#0B7468", "#0E8A7D", "#D98E14", "#E3F3F0"
 LOOP_S = 8
 MIN_HEADING_PX = 36
 MIN_TEXT_PX = 30
-MATCHED = {"gtin": "Same barcode", "mpn": "Same part number", "fuzzy": "Same name and options"}
 FONTS = {
     ("PJ", 400): "plus-jakarta-sans-400.woff2",
     ("PJ", 700): "plus-jakarta-sans-700.woff2",
@@ -128,35 +126,32 @@ def _fit(text: str, limit: int) -> str:
 
 
 def money(cents: int) -> str:
-    return f"${cents / 100:,.2f}"
+    return f"€{cents / 100:,.2f}"
 
 
 def hero(facts: dict[str, Any]) -> Visual:
-    """Problem, one real product across retailers, result as one number."""
-    row = facts["hero_row"]
-    offers = row["offers"][:4]
+    """Problem, one real product at every chain that sells it, result as one number."""
+    offers = facts["hero_offers"]
     low = min(o["cents"] for o in offers)
     high = max(o["cents"] for o in offers)
-    w, h = 1000, 640
     parts = [
-        f'<g class="b1"><text class="h" x="48" y="84" font-size="46">Same product, different price</text>'
-        f'<text class="b" x="48" y="134" font-size="30">{facts["retailers"]} US {_esc(facts["vertical"])} stores, checked every day</text></g>',
+        '<g class="b1"><text class="h" x="48" y="84" font-size="46">Same product, different price</text>'
+        f'<text class="b" x="48" y="134" font-size="30">{facts["chains"]} store chains, compared every day</text></g>',
         f'<g class="b2"><rect x="32" y="168" width="936" height="{120 + 62 * len(offers)}" rx="14" fill="{PAGE}" stroke="{LINE}" stroke-width="2"/>'
-        f'<text class="m" x="64" y="214" font-size="30">{_esc(row["matched"])}</text>'
-        f'<text class="t" x="64" y="252" font-size="32">{_esc(_fit(row["product"], 46))}</text></g>',
+        '<text class="m" x="64" y="214" font-size="30">Same barcode</text>'
+        f'<text class="t" x="64" y="252" font-size="32">{_esc(_fit(facts["hero_title"], 46))}</text></g>',
     ]
     animation = _fade("b1", 0.0, 0.6) + _fade("b2", 0.8, 1.4)
-    final = ""
     for i, o in enumerate(offers):
         y = 300 + 62 * i
         is_low = o["cents"] == low
         bar_w = 300 * o["cents"] / high
         cls = f"r{i}"
-        label = "lowest" if is_low else f"+{(o['cents'] - low) / low * 100:.1f}%"
+        label = "lowest" if is_low else f"+{(o['cents'] - low) / low * 100:.0f}%"
         parts.append(
-            f'<g class="{cls}"><text class="b" x="64" y="{y + 12}" font-size="30">{_esc(_fit(o["retailer"], 16))}</text>'
-            f'<rect class="{cls}bar {"lower" if is_low else "higher"}" x="360" y="{y - 12}" width="{bar_w:.0f}" height="28" rx="4"/>'
-            f'<text class="t" x="{360 + bar_w + 16:.0f}" y="{y + 12}" font-size="30">{money(o["cents"])}</text>'
+            f'<g class="{cls}"><text class="b" x="64" y="{y + 12}" font-size="30">{_esc(_fit(o["chain"], 16))}</text>'
+            f'<rect class="{cls}bar {"lower" if is_low else "higher"}" x="330" y="{y - 12}" width="{bar_w:.0f}" height="28" rx="4"/>'
+            f'<text class="t" x="{330 + bar_w + 16:.0f}" y="{y + 12}" font-size="30">{money(o["cents"])}</text>'
             f'<text class="{"t" if is_low else "m"}" x="936" y="{y + 12}" font-size="30" text-anchor="end">{label}</text></g>'
         )
         animation += _fade(cls, 1.6 + 0.6 * i, 2.1 + 0.6 * i) + _grow(
@@ -164,71 +159,21 @@ def hero(facts: dict[str, Any]) -> Visual:
         )
     y0 = 168 + 120 + 62 * len(offers) + 66
     parts.append(
-        f'<g class="b3"><text class="h" x="48" y="{y0}" font-size="44">{facts["products_matched"]:,} products compared</text>'
-        f'<text class="b" x="48" y="{y0 + 46}" font-size="30">lowest price, price gap and stock, run of {facts["run_date"]}</text></g>'
+        f'<g class="b3"><text class="h" x="48" y="{y0}" font-size="44">{facts["products"]:,} products compared</text>'
+        f'<text class="b" x="48" y="{y0 + 46}" font-size="30">{facts["apart"]:,} of them 10% or more apart, {facts["run_date"]}</text></g>'
     )
     end = 1.6 + 0.6 * len(offers) + 0.8
     animation += _fade("b3", end, end + 0.6)
-    final += ""
-    h = y0 + 86
-    rows_text = "; ".join(f"{o['retailer']} {money(o['cents'])}" for o in offers)
+    rows_text = "; ".join(f"{o['chain']} {money(o['cents'])}" for o in offers)
     return Visual(
-        width=w,
-        height=h,
+        width=1000,
+        height=y0 + 86,
         title="Same product, different price",
         desc=(
-            f"{row['product']} at {len(offers)} stores on {facts['run_date']}: "
-            f"{rows_text}. {facts['products_matched']:,} products compared across "
-            f"{facts['retailers']} US {facts['vertical']} stores in that run."
+            f"{facts['hero_title']} with one barcode at {len(offers)} store chains on "
+            f"{facts['run_date']}: {rows_text}. {facts['products']:,} products compared in that "
+            f"run, {facts['apart']:,} of them 10% or more apart."
         ),
-        body="".join(parts),
-        animation=animation,
-        final=final,
-    )
-
-
-def hero_square(facts: dict[str, Any]) -> Visual:
-    """The hero as a 1080 x 1080 square for the LinkedIn video: same beats, text 40 px or more."""
-    row = facts["hero_row"]
-    offers = row["offers"][:4]
-    low = min(o["cents"] for o in offers)
-    high = max(o["cents"] for o in offers)
-    parts = [
-        f'<g class="b1"><text class="h" x="64" y="130" font-size="64">Same product,</text>'
-        f'<text class="h" x="64" y="206" font-size="64">different price</text>'
-        f'<text class="b" x="64" y="266" font-size="40">{facts["retailers"]} US {_esc(facts["vertical"])} stores, daily</text></g>',
-        f'<g class="b2"><rect x="40" y="310" width="1000" height="{150 + 86 * len(offers)}" rx="14" fill="{PAGE}" stroke="{LINE}" stroke-width="3"/>'
-        f'<text class="m" x="80" y="372" font-size="40">{_esc(row["matched"])}</text>'
-        f'<text class="t" x="80" y="422" font-size="42">{_esc(_fit(row["product"], 36))}</text></g>',
-    ]
-    animation = _fade("b1", 0.0, 0.6) + _fade("b2", 0.8, 1.4)
-    for i, o in enumerate(offers):
-        y = 500 + 86 * i
-        is_low = o["cents"] == low
-        bar_w = 230 * o["cents"] / high
-        cls = f"r{i}"
-        label = "lowest" if is_low else f"+{(o['cents'] - low) / low * 100:.1f}%"
-        parts.append(
-            f'<g class="{cls}"><text class="b" x="80" y="{y + 14}" font-size="40">{_esc(_fit(o["retailer"], 14))}</text>'
-            f'<rect class="{cls}bar {"lower" if is_low else "higher"}" x="370" y="{y - 16}" width="{bar_w:.0f}" height="36" rx="5"/>'
-            f'<text class="t" x="624" y="{y + 14}" font-size="40">{money(o["cents"])}</text>'
-            f'<text class="{"t" if is_low else "m"}" x="1000" y="{y + 14}" font-size="40" text-anchor="end">{label}</text></g>'
-        )
-        animation += _fade(cls, 1.6 + 0.6 * i, 2.1 + 0.6 * i) + _grow(
-            f"{cls}bar", 1.8 + 0.6 * i, 2.6 + 0.6 * i
-        )
-    y0 = 310 + 150 + 86 * len(offers) + 100
-    parts.append(
-        f'<g class="b3"><text class="h" x="64" y="{y0}" font-size="60">{facts["products_matched"]:,} products</text>'
-        f'<text class="b" x="64" y="{y0 + 60}" font-size="40">compared every day, {facts["run_date"]}</text></g>'
-    )
-    end = 1.6 + 0.6 * len(offers) + 0.8
-    animation += _fade("b3", end, end + 0.6)
-    return Visual(
-        width=1080,
-        height=1080,
-        title="Same product, different price",
-        desc=hero(facts).desc,
         body="".join(parts),
         animation=animation,
         final="",
@@ -238,21 +183,16 @@ def hero_square(facts: dict[str, Any]) -> Visual:
 def pipeline(facts: dict[str, Any]) -> Visual:
     """The four steps, each with its number from the latest run."""
     steps = [
-        (
-            "1 Read",
-            f"{facts['retailers_ok']} store catalogs",
-            f"{facts['offers']:,} product options",
-        ),
-        ("2 Match", "barcode, part number, name", facts["match_line"]),
-        ("3 Compare", "lowest price, gap, stock", f"{facts['products_matched']:,} products"),
-        ("4 Publish", "CSV, dashboard, feed", f"{facts['changes']:,} changes today"),
+        ("1 Read", f"{facts['chains_ok']} price files a day", f"{facts['barcodes']:,} barcodes"),
+        ("2 Match", "barcode, then the names", f"{facts['held']:,} set aside"),
+        ("3 Compare", "lowest price and gap", f"{facts['products']:,} products"),
+        ("4 Publish", "CSV, page, change log", "every day"),
     ]
     w, h = 1000, 700
     parts = ['<text class="h" x="48" y="76" font-size="44">How it works, every day</text>']
     animation = ""
     for i, (head, line1, line2) in enumerate(steps):
-        col, row = i % 2, i // 2
-        x, y = 32 + col * 484, 116 + row * 280
+        x, y = 32 + (i % 2) * 484, 116 + (i // 2) * 280
         cls = f"s{i}"
         parts.append(
             f'<g class="{cls}"><rect x="{x}" y="{y}" width="452" height="248" rx="14" fill="{PAGE}" stroke="{LINE}" stroke-width="2"/>'
@@ -267,11 +207,11 @@ def pipeline(facts: dict[str, Any]) -> Visual:
         height=h,
         title="How it works, every day",
         desc=(
-            f"1 Read: {facts['retailers_ok']} store catalogs, {facts['offers']:,} product options. "
-            f"2 Match: by barcode, part number and name; {facts['match_line']}. "
-            f"3 Compare: lowest price, gap and stock for {facts['products_matched']:,} products. "
-            f"4 Publish: CSV, dashboard and feed, {facts['changes']:,} changes today. "
-            f"Run of {facts['run_date']}."
+            f"1 Read: {facts['chains_ok']} price files, {facts['barcodes']:,} barcodes. "
+            f"2 Match: by barcode, then the chains' names are read against each other; "
+            f"{facts['held']:,} products set aside. "
+            f"3 Compare: lowest price and gap for {facts['products']:,} products. "
+            f"4 Publish: CSV, page and change log. Run of {facts['run_date']}."
         ),
         body="".join(parts),
         animation=animation,
@@ -279,71 +219,37 @@ def pipeline(facts: dict[str, Any]) -> Visual:
     )
 
 
-def collect(data: Path, retailers_path: Path) -> dict[str, Any]:
+def collect(data: Path, chains_path: Path) -> dict[str, Any]:
     """The facts the visuals show, from runs.jsonl and comparison.csv only."""
-    runs = [json.loads(x) for x in (data / "runs.jsonl").read_text().splitlines() if x]
-    last = last_published(runs)
-    if last is None:
+    shown = last_published(read_runs(data))
+    if shown is None:
         raise ValueError("no good run yet: nothing to draw")
-    comp = last["comparison"]
-    retailers = load_retailers(retailers_path)
-    names = {r.id: r.alias for r in retailers}
-    vertical = retailers[0].vertical
-    avoid = sorted(brands(data) | {r.name for r in retailers})
-    with (data / "latest" / "comparison.csv").open(encoding="utf-8", newline="") as fh:
-        rows = list(csv.DictReader(fh))
-    best = None
-    for r in rows:
-        offers = [
-            {"retailer": names.get(rid, rid), "cents": round(float(r[f"{rid}_price_usd"]) * 100)}
-            for rid in names
-            if r.get(f"{rid}_price_usd") and r.get(f"{rid}_in_stock") == "yes"
-        ]
-        if len(offers) < 2 or not r["spread_pct"]:
-            continue
-        # Prefer a real price gap, then products at 3+ stores, barcode-verified ones,
-        # and the largest gap.
-        spread = float(r["spread_pct"])
-        key = (spread > 0, min(len(offers), 3), r["match_tier"] == "gtin", spread)
-        if best is None or key > best[0]:
-            offers.sort(key=lambda o: (o["cents"], o["retailer"]))
-            best = (
-                key,
-                {
-                    "product": generic_name(r["product"], r["brand"], avoid),
-                    "matched": MATCHED.get(r["match_tier"], ""),
-                    "offers": offers,
-                },
-            )
-    prec = comp["matching_precision"]
-    precision_text = (
-        f"{prec['value'] * 100:.1f}%" if prec.get("value") is not None else "barcodes only"
-    )
+    chains = load_chains(chains_path)
+    names = {c.id: c.alias for c in chains}
+    # The first row of the README too: the widest gap among the products of most chains.
+    best = rows_to_show(read_comparison(data / "latest" / "comparison.csv", chains), 1)[0]
+    comp = shown["comparison"]
     return {
-        "vertical": vertical.replace("-", " "),
-        # Every store in the comparison: the ones asked plus the resting ones (D-021).
-        "retailers": last["retailers_total"] + len(last.get("retailers_resting") or []),
-        "retailers_ok": last["retailers_ok"],
-        "offers": last["offers_observed"],
-        "products_matched": comp["products_matched"],
-        "precision_text": precision_text,
-        "match_line": (
-            f"precision {precision_text}" if prec.get("value") is not None else "barcode matches"
+        "chains": len(chains),
+        "chains_ok": shown["retailers_ok"],
+        "barcodes": shown["offers_live"],
+        "products": comp["products_matched"],
+        "apart": comp["gap_worth_a_look"],
+        "held": comp["held_total"],
+        "run_date": shown["started_at"][:10],
+        "hero_title": best.title,
+        "hero_offers": sorted(
+            ({"chain": names[o.chain], "cents": o.cents} for o in best.offers),
+            key=lambda o: (o["cents"], o["chain"]),
         ),
-        "changes": last.get("changes_total", 0),
-        "run_date": last["started_at"][:10],
-        "hero_row": best[1] if best else {"product": "", "matched": "", "offers": []},
     }
 
 
-def write_all(data: Path, retailers: Path, out: Path) -> list[Path]:
-    facts = collect(data, retailers)
+def write_all(data: Path, chains: Path, out: Path) -> list[Path]:
+    facts = collect(data, chains)
     out.mkdir(parents=True, exist_ok=True)
     written = []
-    visuals = {"pipeline": pipeline(facts)}
-    if facts["hero_row"]["offers"]:
-        visuals["hero"] = hero(facts)
-    for name, v in visuals.items():
+    for name, v in {"pipeline": pipeline(facts), "hero": hero(facts)}.items():
         for suffix, animated in (("", True), ("-still", False)):
             path = out / f"{name}{suffix}.svg"
             path.write_text(v.render(animated), encoding="utf-8")
@@ -354,10 +260,10 @@ def write_all(data: Path, retailers: Path, out: Path) -> list[Path]:
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--data", type=Path, default=Path("data"))
-    p.add_argument("--retailers", type=Path, default=Path("config/retailers.yml"))
+    p.add_argument("--chains", type=Path, default=Path("config/chains.yml"))
     p.add_argument("--out", type=Path, default=Path("assets"))
     a = p.parse_args(argv)
-    for path in write_all(a.data, a.retailers, a.out):
+    for path in write_all(a.data, a.chains, a.out):
         print(path)
     return 0
 

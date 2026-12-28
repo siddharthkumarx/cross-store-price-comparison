@@ -2,42 +2,37 @@
 
     python -m crossprice.readme [--data data]
 
-Run by the daily workflow after every run, so every number, real row and
-"what changed today" line matches the newest committed data. Templates live in
-``templates/``; rendered files never contain template syntax or HTML comments
-(tests/test_readme.py).
+Run by the daily workflow after every run, so every number, real row and "what moved
+today" line matches the newest committed data. Templates live in ``templates/``;
+rendered files never contain template syntax or HTML comments (tests/test_readme.py).
 
 The owner's wording rule: no public text uses a word in ``BANNED`` ("free sample" is
 the one allowed use of "sample"; prose says "such as"). ``check_rendered`` fails the
 render on one, in every branch of the templates and in both rendered files, before
-anything is written; the stores' own text (store, brand and product names, links) is
-theirs and is left out of that check.
+anything is written.
 
-Owner decision (9 Dec 2026): the README shows stores by their alias (category and
-letter, config/retailers.yml) and products by a generic name (crossprice.naming),
-never a store's or a brand's own name; the data files keep the store ids.
+Owner decision (9 Dec 2026): the README shows chains by their alias (config/chains.yml)
+and products by kind, size and shade, never a chain's or a brand's own name.
 """
 
 from __future__ import annotations
 
 import argparse
-import csv
 import json
 import re
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
 import yaml
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
-from crossprice.naming import brands, generic_name
-from crossprice.outputs import last_published
-from crossprice.passbar import load as load_checked
-from crossprice.passbar import summary as checked_summary
-from crossprice.precision import held_back
-from crossprice.retailers import aliases, load_retailers
+from crossprice import compare
+from crossprice.chains import load_chains
+from crossprice.compare import Product
+from crossprice.outputs import last_published, read_runs
+from crossprice.site import LAW, today_changes
 
 ROOT = Path(__file__).resolve().parents[2]
 BANNED = re.compile(
@@ -46,59 +41,38 @@ BANNED = re.compile(
     re.IGNORECASE,
 )
 ALLOWED = re.compile(r"\bfree\s+samples?\b", re.IGNORECASE)
-TEMPLATES = ("README.md.j2", "DATASET_CARD.md.j2")
+ROWS_SHOWN = 6
 EVENT_WORDS = {
-    "price_down": ("price drop", "price drops"),
-    "price_up": ("price rise", "price rises"),
-    "new_lowest": ("new lowest-price store", "new lowest-price stores"),
-    "out_of_stock": ("sold out at a store", "sold out at a store"),
-    "back_in_stock": ("back in stock at a store", "back in stock at a store"),
+    "price_down": ("price went down", "prices went down"),
+    "price_up": ("price went up", "prices went up"),
+    "new_lowest": ("product has a new cheapest chain", "products have a new cheapest chain"),
 }
-COMPARISON_FIELDS = [
-    (
-        "product_key",
-        "text",
-        "The product's GTIN-14 barcode, or `M` + a stable id for a non-barcode match",
-    ),
-    ("brand", "text", "Brand, as the first store lists it"),
-    ("product", "text", "Product name and option (shade, size), as the first store lists it"),
-    ("gtin", "14 digits or empty", "GTIN-14 barcode when the two stores share one"),
-    (
-        "match_tier",
-        "text",
-        "`gtin` (barcode), `mpn` (brand + part number) or `fuzzy` (brand + name)",
-    ),
-    ("match_confidence", "0 to 1", "Score of the weakest link in the match; 1.00 for barcode"),
-    ("retailers", "integer", "Stores that sell the product"),
-    ("retailers_in_stock", "integer", "Stores that have it in stock"),
-    ("lowest_price_usd", "USD", "Lowest in-stock price (lowest of all when none is in stock)"),
-    ("lowest_price_retailers", "text", "Store id(s) at the lowest price"),
-    ("highest_price_usd", "USD", "Highest in-stock price"),
-    (
-        "spread_pct",
-        "percent or empty",
-        "(highest - lowest) / lowest x 100, in-stock prices, 2+ stores",
-    ),
-    ("<store>_price_usd", "USD or empty", "That store's price (one column per store)"),
-    ("<store>_in_stock", "yes / no / empty", "That store's stock"),
-    ("<store>_url", "URL or empty", "The product page at that store"),
+FIELDS = [
+    ("gtin", "14 digits", "The barcode (GTIN-14) that the chains share"),
+    ("group", "text", "Beauty, Personal care or Household"),
+    ("kind", "text", "The kind of product, read from the chains' own names"),
+    ("product", "text", "Kind, size, pieces and shade in plain English"),
+    ("chains", "integer", "Chains that list the barcode today"),
+    ("lowest_eur", "EUR", "Lowest price"),
+    ("lowest_at", "text", "Chain id(s) at the lowest price"),
+    ("highest_eur", "EUR", "Highest price"),
+    ("gap_pct", "percent", "(highest - lowest) / lowest x 100"),
+    ("<chain>_eur", "EUR or empty", "That chain's price (one column per chain)"),
+    ("<chain>_on_sale", "yes / no / empty", "Whether the chain's file marks it as a sale"),
+    ("<chain>_name", "text or empty", "The product name in that chain's file, as published"),
 ]
 
 
-def _read_csv(path: Path) -> list[dict[str, str]]:
-    if not path.exists():
-        return []
-    with path.open(encoding="utf-8", newline="") as fh:
-        return list(csv.DictReader(fh))
-
-
-def incidents(path: Path) -> list[dict[str, str]]:
-    """Headings and fix lines of docs/incidents.md."""
+def incidents(path: Path, first: int) -> list[dict[str, str]]:
+    """Heading, what happened and fix of docs/incidents.md, from INC-``first`` on."""
     if not path.exists():
         return []
     out: list[dict[str, str]] = []
     for block in re.split(r"^## ", path.read_text(encoding="utf-8"), flags=re.MULTILINE)[1:]:
         head = block.splitlines()[0].strip()
+        number = re.match(r"INC-(\d+)", head)
+        if number is None or int(number.group(1)) < first:
+            continue
         fix = re.search(r"\*\*Fix:\*\*\s*(.+?)(?:\n- \*\*|\Z)", block, re.DOTALL)
         what = re.search(r"\*\*What happened:\*\*\s*(.+?)(?:\n- \*\*|\Z)", block, re.DOTALL)
         out.append(
@@ -112,112 +86,61 @@ def incidents(path: Path) -> list[dict[str, str]]:
     return out
 
 
-def change_summary(rows: list[dict[str, str]]) -> str:
+def change_summary(rows: Sequence[dict[str, str]]) -> str:
     counts = Counter(r["event"] for r in rows)
-    parts = []
-    for key, (one, many) in EVENT_WORDS.items():
-        n = counts.get(key, 0)
-        if n:
-            parts.append(f"{n:,} {one if n == 1 else many}")
-    return ", ".join(parts) if parts else "no changes on the compared products"
+    parts = [
+        f"{counts[key]:,} {one if counts[key] == 1 else many}"
+        for key, (one, many) in EVENT_WORDS.items()
+        if counts[key]
+    ]
+    return ", ".join(parts) if parts else "no chain changed a price of a compared product"
 
 
-# Fields whose real value is a brand, a store's own text or a store id: the data
-# dictionary says where to find them instead of showing them.
-IN_FILE_ONLY = ("brand", "product", "lowest_price_retailers")
-
-
-def sample_rows(
-    rows: list[dict[str, str]],
-    names: dict[str, str],
-    n: int = 5,
-    avoid: Iterable[str] = (),
-) -> list[dict[str, Any]]:
-    """Real rows for the README: products with a price gap first, then most stores in
-    stock, barcode matches, and the widest gaps. ``names`` maps store ids to aliases."""
-
-    def key(r: dict[str, str]) -> tuple[bool, int, bool, float]:
-        spread = float(r["spread_pct"])
-        return (spread > 0, int(r["retailers_in_stock"]), r["match_tier"] == "gtin", spread)
-
-    picked = sorted((r for r in rows if r["spread_pct"]), key=key, reverse=True)[:n]
-    out = []
-    for r in picked:
-        lows = [names.get(x, x) for x in r["lowest_price_retailers"].split()]
-        out.append(
-            {
-                **r,
-                "lowest_names": ", ".join(lows),
-                "title": generic_name(r["product"], r["brand"], avoid),
-            }
-        )
-    return out
+def rows_to_show(items: Sequence[Product], n: int = ROWS_SHOWN) -> list[Product]:
+    """Real rows for the README: one of each kind, most chains first, widest gap first."""
+    out: list[Product] = []
+    kinds: set[str] = set()
+    for p in sorted(items, key=lambda p: (-len(p.offers), -p.gap_pct, p.title, p.gtin14)):
+        if p.kind not in kinds:
+            kinds.add(p.kind)
+            out.append(p)
+    return out[:n]
 
 
 def context(data: Path, root: Path = ROOT) -> dict[str, Any]:
     public = yaml.safe_load((root / "config" / "public.yml").read_text(encoding="utf-8"))
-    retailers = load_retailers(root / "config" / "retailers.yml")
-    names = aliases(retailers)
-    avoid = sorted(brands(data) | {r.name for r in retailers})
-    runs = [json.loads(x) for x in (data / "runs.jsonl").read_text().splitlines() if x]
-    last, last_good = runs[-1], last_published(runs)
-    if last_good is None:
+    chains = load_chains(root / "config" / "chains.yml")
+    runs = read_runs(data)
+    shown = last_published(runs)
+    if shown is None:
         raise ValueError("no good run yet: nothing to render")
-    status = json.loads((data / "status.json").read_text())
-    comparison = _read_csv(data / "latest" / "comparison.csv")
-    day = last_good["started_at"][:10]
-    changes = _read_csv(data / "changes" / day[:4] / f"{day}.csv")
-    precision_path = data / "precision" / "latest.json"
-    precision = json.loads(precision_path.read_text()) if precision_path.exists() else None
-    comp = last_good["comparison"]
-    checked = load_checked(data)
+    items = compare.read_comparison(data / "latest" / "comparison.csv", chains)
+    changes = today_changes(data, shown)
     repo_url = f"https://github.com/{public['repo']}"
-    blob = f"{repo_url}/blob/{public['branch']}"
-    first = runs[0]["started_at"][:10]
-    vertical = retailers[0].vertical.replace("-", " ") if retailers else ""
+    good = [r for r in runs if r["status"] in ("ok", "partial")]
     return {
         "pub": public,
+        "law": LAW,
         "repo_url": repo_url,
-        "blob": blob,
+        "blob": f"{repo_url}/blob/{public['branch']}",
         "badge": f"https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/{public['repo']}/{public['branch']}/data/badges",
-        "last": last,
-        "lg": last_good,
-        "status": status,
-        "comp": comp,
-        "precision": precision,
-        "held": held_back(precision),
-        # Barcode pairs not compared for their names (D-022); absent in older records.
-        "apart": comp.get("held"),
-        "checked": checked,
-        "checked_summary": checked_summary(checked),
-        "precision_file": f"{blob}/data/precision/{day[:4]}/{day}.json",
-        "retailers": retailers,
-        "names": names,
-        "vertical": vertical,
-        "day": day,
-        "first_day": first,
-        "rows": sample_rows(comparison, names, avoid=avoid),
-        "changes": [
-            {**c, "title": generic_name(c["product"], c["brand"], avoid)} for c in changes[:6]
-        ],
+        "run": shown,
+        "status": json.loads((data / "status.json").read_text(encoding="utf-8")),
+        "comp": shown["comparison"],
+        "chains": chains,
+        "names": {c.id: c.alias for c in chains},
+        "reports": {r["retailer_id"]: r for r in shown["retailers"]},
+        "day": shown["started_at"][:10],
+        "first_day": good[0]["started_at"][:10],
+        "first": len(good) < 2,
+        "rows": rows_to_show(items),
+        "changes": compare.biggest([c for c in changes if c["change_pct"]], 6),
         "change_count": len(changes),
         "change_summary": change_summary(changes),
-        "checks": last_good.get("checks", []),
-        "incidents": incidents(root / "docs" / "incidents.md"),
-        "fields": COMPARISON_FIELDS,
-        # The data dictionary's "Real value" column: the first row of the comparison.
-        "real_row": comparison[0] if comparison else {},
-        "in_file_only": IN_FILE_ONLY,
-        # The stores' own words shown in the README (check_rendered leaves them out):
-        # the real values of the first row and the options in the generic names.
-        "store_text": [
-            str(v)
-            for k, v in (comparison[0] if comparison else {}).items()
-            if v and k not in IN_FILE_ONLY
-        ]
-        + [r["title"] for r in sample_rows(comparison, names, avoid=avoid)]
-        + [generic_name(c["product"], c["brand"], avoid) for c in changes[:6]]
-        + list(names.values()),
+        "checks": shown.get("checks", []),
+        "held_why": compare.HELD_WHY,
+        "incidents": incidents(root / "docs" / "incidents.md", first=11),
+        "fields": FIELDS,
     }
 
 
@@ -231,14 +154,10 @@ def template_words(source: str) -> list[str]:
     return banned_words(re.sub(r"\{\{.*?\}\}|\{%.*?%\}|\{#.*?#\}", " ", source, flags=re.S))
 
 
-def check_rendered(text: str, store_text: list[str] | tuple[str, ...] = ()) -> list[str]:
-    """Problems of a rendered file: template leftovers, and banned words outside the
-    stores' own text (longest first, so a product name goes before its words)."""
+def check_rendered(text: str) -> list[str]:
+    """Problems of a rendered file: template leftovers and banned words."""
     problems = [f"contains {x!r}" for x in ("{{", "{%", "<!--") if x in text]
-    own = re.sub(r"\]\([^)\s]*\)", "]()", text)  # link targets: store URLs
-    for value in sorted(set(store_text), key=len, reverse=True):
-        if len(value) >= 3:
-            own = own.replace(value, " ")
+    own = re.sub(r"\]\([^)\s]*\)", "]()", text)  # link targets
     return problems + [f"banned word {w!r}" for w in banned_words(own)]
 
 
@@ -251,7 +170,7 @@ def render(template: Path, ctx: dict[str, Any]) -> str:
         autoescape=False,  # noqa: S701  (Markdown output, see above)
     )
     env.filters["md"] = lambda v: str(v).replace("|", "\\|")
-    env.filters["usd"] = lambda v: f"${float(v):,.2f}" if v not in ("", None) else ""
+    env.filters["eur"] = lambda v: f"€{float(v) if isinstance(v, str) else v / 100:,.2f}"
     env.filters["n"] = lambda v: f"{int(v):,}"
     text = env.get_template(template.name).render(**ctx)
     return "\n".join(line.rstrip() for line in text.splitlines()).strip() + "\n"
@@ -270,12 +189,9 @@ def main(argv: list[str] | None = None) -> int:
     problems: list[str] = []
     for name, target in targets.items():
         source = a.root / "templates" / name
-        if source.exists():
-            problems += [f"{name}: banned word {w!r}" for w in template_words(source.read_text())]
-            texts[target] = render(source, ctx)
-            problems += [
-                f"rendered {name}: {p}" for p in check_rendered(texts[target], ctx["store_text"])
-            ]
+        problems += [f"{name}: banned word {w!r}" for w in template_words(source.read_text())]
+        texts[target] = render(source, ctx)
+        problems += [f"rendered {name}: {p}" for p in check_rendered(texts[target])]
     # Every file is checked before any is written: a banned word fails the run.
     if problems:
         raise SystemExit(f"README did not render cleanly: {problems}")
