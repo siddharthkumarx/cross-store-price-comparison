@@ -186,7 +186,9 @@ class PriceFile:
 def files_on_page(page: str, base_url: str) -> list[PriceFile]:
     """Every dated price file that a page links to, newest first."""
     found: dict[str, PriceFile] = {}
-    for raw in _FILE.findall(page):
+    # A list in JSON can give a file's name and its address: the address is the one with
+    # a path, so those come first and a bare name counts only where there is no other.
+    for raw in sorted(_FILE.findall(page), key=lambda r: "/" not in r.split("?", 1)[0]):
         url = urljoin(base_url, html.unescape(raw).replace("\\/", "/"))
         name = unquote(url.split("?", 1)[0]).rsplit("/", 1)[-1]
         if not _STAMP.search(name):  # a download address that names the file in its query

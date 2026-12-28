@@ -10,7 +10,7 @@ ordinance in the [Official Gazette 132/2026](https://narodne-novine.nn.hr/clanci
 in force since 17 November 2026).
 
 Chains are shown by kind and a letter that each keeps; the addresses are in
-`config/chains.yml`. Evidence: `checks/results/chains-001/`.
+`config/chains.yml`. Evidence: `checks/results/chains-002/`.
 
 | chain | why | branch |
 |---|---|---|

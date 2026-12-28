@@ -118,7 +118,8 @@ def test_another_branch_is_never_read_in_place_of_ours() -> None:
 
 
 def test_a_list_named_in_json_and_a_long_quoted_block() -> None:
-    page = '[{"path":"\\/mpc\\/1_Zagreb_5630_cjenik robe_1_20261227_0730.csv","title":"x"}]'
+    name = "1_Zagreb_5630_cjenik robe_1_20261227_0730.csv"
+    page = f'[{{"label":"{name}","path":"\\/mpc\\/{name}","title":"x"}}]'
     found = pick(files_on_page(page, "https://shop.example/a.json"), "zagreb", NOON)
     assert found is not None
     assert found.url.startswith("https://shop.example/mpc/1_Zagreb")

@@ -1,6 +1,6 @@
 # Live check request. Started by hand: Actions, "checks", Run workflow
 # (workflow_dispatch). Results are committed to checks/results/<id>/.
-id: chains-001
+id: chains-002
 check: pricelists
 purpose: >-
   The four chains of config/chains.yml: is there one price file a day for our branch of
