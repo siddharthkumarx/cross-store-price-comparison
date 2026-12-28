@@ -29,7 +29,7 @@ open-data
 croatia
 ```
 
-Home page: Releases off (the monthly files of the first version stay under their tag), Packages off, Deployments on (GitHub Pages).
+Home page: Releases off (the monthly files of the first version stay under their own releases), Packages off, Deployments on (GitHub Pages).
 
 ## Social preview
 

@@ -6,7 +6,7 @@ decision is changed by a new entry that supersedes it, not by editing history.
 [ecommerce-price-monitor](https://github.com/siddharthkumarx/ecommerce-price-monitor),
 whose decisions and incidents are referenced as F1 D-nnn and F1 INC-nnn.
 
-D-001 to D-027 belong to the first version, which compared US beauty stores (tag
+D-001 to D-027 belong to the first version, which compared US beauty stores (branch
 `v1-us-beauty`). Of these, D-003, D-004, D-008, D-012, D-019, D-020 and D-021 still hold;
 D-028 onwards describe the comparison of today.
 
@@ -536,9 +536,9 @@ What follows:
   matchers of the first version are gone; the names are read to find contradictions
   ([matching](matching.md)).
 - The run log starts again with the new source: 36 days of another comparison are not
-  days of this one. The old log and data are under the tag.
+  days of this one. The old log and data are in the branch `v1-us-beauty`.
 
-**Undo:** the tag `v1-us-beauty` holds the first version with its data.
+**Undo:** the branch `v1-us-beauty` holds the first version with its data.
 
 ## D-029 - What holds a chain, and what holds the day (2026-12-28)
 

@@ -1,7 +1,7 @@
 # Incidents
 
 What broke, the evidence, the cause, the fix, and how a repeat is detected.
-Newest last. INC-001 to INC-010 belong to the first version (US beauty stores, tag
+Newest last. INC-001 to INC-010 belong to the first version (US beauty stores, branch
 `v1-us-beauty`). Incidents of the store monitor F1, whose fixes this project reuses,
 are in [its incident log](https://github.com/siddharthkumarx/ecommerce-price-monitor/blob/main/docs/incidents.md).
 
