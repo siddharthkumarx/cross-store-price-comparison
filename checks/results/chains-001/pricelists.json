@@ -1,0 +1,209 @@
+{
+  "meta": {
+    "id": "chains-001",
+    "check": "pricelists",
+    "purpose": "The four chains of config/chains.yml: is there one price file a day for our branch of each, how many of its rows carry a usable barcode, and how many products do the chains share?",
+    "started_utc": "2026-12-28T07:41:55+00:00",
+    "finished_utc": "2026-12-28T07:43:02+00:00",
+    "git_sha": "a7834bb919f33bae4160e6ee74f2f4ad4149fba1",
+    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/52249995827",
+    "runner": "Linux x86_64 / Python 3.12.3",
+    "user_agent": "cross-store-price-comparison/0.1 (+https://github.com/siddharthkumarx/cross-store-price-comparison)"
+  },
+  "results": [
+    {
+      "retailer_id": "Drugstore A",
+      "status": "ok",
+      "reason": "",
+      "file": "[66498917936]_ProdavaonicaZagrebAv.Dubrovnik6-8_P-7110_ROBA_53_20261228_0401.csv",
+      "file_date": "2026-12-28T04:01+01:00",
+      "bytes": 3570622,
+      "on_sale": 1771,
+      "lines": 44025,
+      "rows": 39352,
+      "no_name": 0,
+      "no_price": 4673,
+      "with_barcode": 38737,
+      "barcode_twice": 27,
+      "brands": 825,
+      "rows_shown": [
+        {
+          "name": "DUREX EXTRA SAFE 3 KOM",
+          "brand": "DUREX",
+          "price_cents": 410,
+          "gtin14": "05010232968028"
+        },
+        {
+          "name": "AFRODITA UNIVERZALNA KREMA MEN SEN.125ML",
+          "brand": "AFRODITA",
+          "price_cents": 595,
+          "gtin14": "03831070657637"
+        },
+        {
+          "name": "ŽENSKI PRSTEN 824821",
+          "brand": "BEELINE",
+          "price_cents": 699,
+          "gtin14": "04050261462501"
+        },
+        {
+          "name": "NOTE LUMINOUS SILK RUMENILO U KAMENU 03",
+          "brand": "NOTE",
+          "price_cents": 790,
+          "gtin14": "03701365719039"
+        },
+        {
+          "name": "MALA KOPČA ZA KOSU 848187",
+          "brand": "BEELINE",
+          "price_cents": 999,
+          "gtin14": "04050261244862"
+        },
+        {
+          "name": "BI GOOD KR. PROTIV ZAD. KOŽE BR/RIC.ULJ.",
+          "brand": "BI GOOD",
+          "price_cents": 445,
+          "gtin14": "09009827005336"
+        }
+      ]
+    },
+    {
+      "retailer_id": "Drugstore B",
+      "status": "ok",
+      "reason": "",
+      "file": "84698789700_prodavaonica_Trg bana Josipa Jelačića 8 Zagreb_1947_cjenik roba_4757_20261228_0601.csv",
+      "file_date": "2026-12-28T06:01+01:00",
+      "bytes": 8414855,
+      "on_sale": 2453,
+      "lines": 77714,
+      "rows": 77714,
+      "no_name": 0,
+      "no_price": 0,
+      "with_barcode": 74950,
+      "barcode_twice": 0,
+      "brands": 7754,
+      "rows_shown": [
+        {
+          "name": "WELEDA DJEČJI ZUBNI GEL 50ML",
+          "brand": "WELEDA",
+          "price_cents": 499,
+          "gtin14": "04001638081863"
+        },
+        {
+          "name": "OLIVAL SET ZA DNEVNU NJEGU LICA SMILJE",
+          "brand": "OLIVAL",
+          "price_cents": 1449,
+          "gtin14": "03859892751456"
+        },
+        {
+          "name": "LINDT KALENDAR FILC EDITION 275 g",
+          "brand": "LINDT",
+          "price_cents": 1399,
+          "gtin14": "04000539781346"
+        },
+        {
+          "name": "STEREO SUSTAV ZVUČNIKA MUELLER ŽIČANI STOLNI",
+          "brand": "",
+          "price_cents": 799,
+          "gtin14": "04260664874867"
+        },
+        {
+          "name": "SHISEIDO VITAL PERFECT. PUNJENJE LAGANA KREM50ml",
+          "brand": "SHISEIDO",
+          "price_cents": 14039,
+          "gtin14": "00768614210252"
+        },
+        {
+          "name": "N.RODRIGUEZ FOR HER PURE MUSC BLANC INT. EDP 30ml",
+          "brand": "N.RODRIGUEZ",
+          "price_cents": 9199,
+          "gtin14": "03423222143916"
+        }
+      ]
+    },
+    {
+      "retailer_id": "Supermarket C",
+      "status": "ok",
+      "reason": "",
+      "file": "20261228-62226620908,SUPERMARKET,ZAGREBAČKA AVENIJA 94 10000 ZAGREB,MAXI-3202,ROBA,131935,20261228_0526.CSV",
+      "file_date": "2026-12-28T05:26+01:00",
+      "bytes": 2164444,
+      "on_sale": 2207,
+      "lines": 21241,
+      "rows": 21241,
+      "no_name": 0,
+      "no_price": 0,
+      "with_barcode": 19535,
+      "barcode_twice": 0,
+      "brands": 1934,
+      "rows_shown": [
+        {
+          "name": "MLIJEKO OLEA DJEČJ SPF50 200ml",
+          "brand": "OLEA",
+          "price_cents": 699,
+          "gtin14": "03850334153890"
+        },
+        {
+          "name": "KREMA ZA KUHANJE RIŽA 250ml ALPRO",
+          "brand": "ALPRO",
+          "price_cents": 259,
+          "gtin14": "05411188120988"
+        },
+        {
+          "name": "MAJONEZA THOMY 165g TUBA",
+          "brand": "THOMY",
+          "price_cents": 269,
+          "gtin14": "07613287084606"
+        },
+        {
+          "name": "BRAŠNO OŠTRO T-400 1kg BELJE",
+          "brand": "BELJE",
+          "price_cents": 82,
+          "gtin14": "03850257015664"
+        },
+        {
+          "name": "GNOM 23CM BAT",
+          "brand": "DECORIS",
+          "price_cents": 179,
+          "gtin14": "08720093410242"
+        },
+        {
+          "name": "MAŠNA 23X21X5 cm SORT",
+          "brand": "DECORIS",
+          "price_cents": 499,
+          "gtin14": "08720725476554"
+        }
+      ]
+    },
+    {
+      "retailer_id": "Hypermarket D",
+      "status": "failed",
+      "reason": "StoreStopped: http 404",
+      "file": "47432874968_Hipermarket_Antuna_Soljana_43_Zagreb_5630_cjenik robe_1_20261228_0730.csv",
+      "file_date": "2026-12-28T07:30+01:00",
+      "bytes": 0,
+      "on_sale": 0,
+      "lines": 0,
+      "rows": 0,
+      "no_name": 0,
+      "no_price": 0,
+      "with_barcode": 0,
+      "barcode_twice": 0,
+      "brands": 0,
+      "rows_shown": []
+    }
+  ],
+  "overlap": {
+    "barcodes_in_2_or_more": 6810,
+    "by_number_of_shops": {
+      "2": 6315,
+      "3": 495
+    },
+    "pairs": {
+      "Drugstore A + Drugstore B": 4234,
+      "Drugstore A + Supermarket C": 2135,
+      "Drugstore B + Supermarket C": 1431
+    },
+    "same_price": 1089,
+    "median_gap": 0.058,
+    "gap_over_100_pct": 126
+  }
+}
