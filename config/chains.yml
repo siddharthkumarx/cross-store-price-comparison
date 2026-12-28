@@ -1,0 +1,26 @@
+# The four store chains of the comparison and the one branch we follow at each.
+# Chosen in checks/results/lists-002 and lists-003 (docs/sources.md): every chain is
+# obliged by Croatian law to publish its prices for software to read, and the branch is
+# the one with the widest range in Zagreb. The alias is the name shown on public pages;
+# a chain keeps its letter for life and a removed chain's letter is not used again.
+chains:
+- id: drugstore-a
+  alias: Drugstore A
+  kind: drugstore
+  page: https://bipa.hr/cjenici/
+  branch: "Zagreb.*_P-7110_"
+- id: drugstore-b
+  alias: Drugstore B
+  kind: drugstore
+  page: https://www.mueller.hr/usluge/popis-maloprodajnih-cijena/
+  branch: "Zagreb_1947_"
+- id: supermarket-c
+  alias: Supermarket C
+  kind: supermarket
+  page: https://www.konzum.hr/cjenici
+  branch: "ZAGREB,MAXI-3202,"
+- id: hypermarket-d
+  alias: Hypermarket D
+  kind: hypermarket
+  page: https://www.kaufland.hr/akcije-novosti/popis-mpc.assetSearch.id=assetList_1599847924.json
+  branch: "Hipermarket_.*_Zagreb_5630_"

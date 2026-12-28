@@ -6,32 +6,30 @@ Settings that live on GitHub, not in files. Paste them once.
 
 **Description** (under 350 characters):
 
-> Daily cross-store price comparison: the same skincare and beauty products at 11 US online stores, matched by barcode (GTIN), with lowest price, price gap and stock as CSV, a dashboard and a log of every run. Python, DuckDB, GitHub Actions. By SteadyData.
+> The same product at four store chains, every day: thousands of beauty, personal care and household products matched by barcode, with the lowest price and the price gap. CSV, live page and the log of every run. Python, GitHub Actions. By SteadyData.
 
 **Website:** https://compare.steadydata.co/
 
-**Topics** (16):
+**Topics** (14):
 
 ```
 price-comparison
 competitor-price-monitoring
 price-monitoring
 product-matching
-entity-resolution
 gtin
+barcode
 web-scraping
 ecommerce
-shopify
+retail
 data-pipeline
 python
-duckdb
-parquet
 github-actions
 open-data
-beauty
+croatia
 ```
 
-Home page: Releases on (data downloads), Packages off, Deployments on (GitHub Pages).
+Home page: Releases off (the monthly files of the first version stay under their tag), Packages off, Deployments on (GitHub Pages).
 
 ## Social preview
 
@@ -44,8 +42,8 @@ Settings, General, Social preview: upload `assets/social-preview.png` (1280 x 64
 3. The next `daily` run (or Actions, daily, Run workflow) deploys `site/`.
 4. Settings, Pages, Custom domain: `compare.steadydata.co` (DNS: CNAME `compare` to
    `siddharthkumarx.github.io` at the steadydata.co DNS host; the domain is verified on
-   the account), then Enforce HTTPS. The dashboard is https://compare.steadydata.co/;
-   the old project address forwards there (13 Dec 2026).
+   the account), then Enforce HTTPS. The page is https://compare.steadydata.co/;
+   the old project address forwards there.
 
 ## Actions
 

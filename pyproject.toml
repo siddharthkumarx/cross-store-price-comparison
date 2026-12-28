@@ -1,16 +1,13 @@
 [project]
 name = "cross-store-price-comparison"
-version = "0.1.0"
-description = "Daily cross-store price comparison: the same products at several US online retailers, matched by GTIN, compared every day."
+version = "2.0.0"
+description = "Daily cross-store price comparison: the same products at four store chains, matched by barcode and compared every day."
 requires-python = ">=3.12,<3.13"
 license = "PolyForm-Noncommercial-1.0.0"
 dependencies = [
-    "duckdb>=2.0.0,<3",
     "httpx>=0.28.1,<0.29",
     "jinja2>=3.1.6,<4",
     "protego>=0.7.0,<0.8",
-    "pyarrow>=26.0.1,<27",
-    "pydantic>=2.14.2,<3",
     "pyyaml>=6.0.3,<7",
 ]
 
@@ -40,8 +37,9 @@ ignore = ["S101"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S"]
-"src/crossprice/site.py" = ["E501", "RUF001"]
-"src/crossprice/visuals.py" = ["E501", "RUF001"]
+"src/crossprice/products.py" = ["E501"]
+"src/crossprice/visuals.py" = ["E501"]
+"src/crossprice/site.py" = ["RUF001"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -49,7 +47,7 @@ strict = true
 files = ["src", "tests"]
 
 [[tool.mypy.overrides]]
-module = ["protego", "pyarrow", "pyarrow.*"]
+module = ["protego"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

@@ -105,7 +105,7 @@ def build_status(
                 "duration_s": last.get("duration_s"),
                 "retailers_ok": last.get("retailers_ok"),
                 "retailers_total": last.get("retailers_total"),
-                "retailers_resting": last.get("retailers_resting") or [],
+                "retailers_not_updated": last.get("retailers_not_updated") or [],
                 "offers": last.get("offers_live"),
                 "hold_reasons": [h["message"] for h in last.get("guard", {}).get("holds", [])],
                 "run_url": last.get("run_url"),
@@ -114,7 +114,7 @@ def build_status(
             else None
         ),
         "products_matched": comparison.get("products_matched", 0),
-        "matching_precision": comparison.get("matching_precision"),
+        "held_total": comparison.get("held_total", 0),
     }
 
 
@@ -222,8 +222,9 @@ def build_feed(
         "comparison": {
             "products_matched": comparison.get("products_matched", 0),
             "retailers": comparison.get("retailers", 0),
-            "matching_precision": comparison.get("matching_precision"),
             "avg_spread_pct": comparison.get("avg_spread_pct"),
+            "median_spread_pct": comparison.get("median_spread_pct"),
+            "held_total": comparison.get("held_total", 0),
         },
     }
 

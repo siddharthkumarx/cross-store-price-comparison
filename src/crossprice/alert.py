@@ -3,8 +3,8 @@
     python -m crossprice.alert --data data --code 3 --out alert.md
 
 Alert when the run crashed (1) or was held (3), when the pipeline step produced
-no exit code (killed, timed out), or when a partial run (2) left more than
-``PARTIAL_ALERT_SHARE`` of retailers not updated. Writes ``--out`` only when an alert
+no exit code (killed, timed out), or when a partial run (2) left a chain out for the
+second run in a row. Writes ``--out`` only when an alert
 is needed; the workflow opens or comments on the ``run-alert`` issue from it.
 """
 
@@ -16,17 +16,17 @@ from typing import Any
 
 from crossprice.outputs import read_runs
 
-PARTIAL_ALERT_SHARE = 0.20
+
+def _left_out(record: dict[str, Any] | None) -> set[str]:
+    return {s["retailer_id"] for s in (record or {}).get("retailers_not_updated") or []}
 
 
-def needs_alert(code: int | None, record: dict[str, Any] | None) -> bool:
+def needs_alert(
+    code: int | None, record: dict[str, Any] | None, before: dict[str, Any] | None = None
+) -> bool:
     if code in (None, 1, 3) or record is None:
         return True
-    if code == 2:
-        total = record.get("retailers_total") or 0
-        not_updated = len(record.get("retailers_not_updated") or [])
-        return bool(total) and not_updated / total > PARTIAL_ALERT_SHARE
-    return False
+    return code == 2 and bool(_left_out(record) & _left_out(before))
 
 
 def render(code: int | None, record: dict[str, Any] | None, run_url: str | None) -> str:
@@ -37,7 +37,7 @@ def render(code: int | None, record: dict[str, Any] | None, run_url: str | None)
         lines += [
             "",
             f"- run: `{record['run_id']}`, status **{record['status']}**",
-            f"- retailers updated: {record.get('retailers_ok', '?')} of "
+            f"- chains read: {record.get('retailers_ok', '?')} of "
             f"{record.get('retailers_total', '?')}",
         ]
         if record.get("error"):
@@ -46,8 +46,6 @@ def render(code: int | None, record: dict[str, Any] | None, run_url: str | None)
             lines.append(f"- hold `{hold['key']}`: {hold['message']}")
         for s in record.get("retailers_not_updated") or []:
             lines.append(f"- not updated `{s['retailer_id']}` ({s['status']}): {s['reason']}")
-        for s in record.get("retailers_resting") or []:
-            lines.append(f"- resting `{s['retailer_id']}` until {s['until']}: {s['reason']}")
     lines += ["", "The last good data stays live until a run succeeds."]
     return "\n".join(lines) + "\n"
 
@@ -62,7 +60,7 @@ def main(argv: list[str] | None = None) -> int:
     code = int(a.code) if a.code.strip().isdigit() else None
     runs = read_runs(a.data)
     record = runs[-1] if runs else None
-    if needs_alert(code, record):
+    if needs_alert(code, record, runs[-2] if len(runs) > 1 else None):
         a.out.write_text(render(code, record, a.run_url), encoding="utf-8")
         print(f"alert written to {a.out}")
     else:

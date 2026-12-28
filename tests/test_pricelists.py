@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 import pytest
 
 from crossprice.pricelists import (
     PriceListRow,
     columns,
-    newest_link,
+    decode,
+    files_on_page,
     overlap_report,
     parse,
+    pick,
     price_cents,
     shared,
 )
@@ -69,6 +73,13 @@ def test_rows_without_a_price_are_left_out_and_counted() -> None:
 
 def test_a_windows_file_reads_the_same() -> None:
     assert parse(LAW.encode("cp1250"))[0] == parse(LAW.encode())[0]
+    assert parse(LAW.encode("iso8859_2"))[0] == parse(LAW.encode())[0]
+
+
+def test_three_encodings_read_the_same() -> None:
+    text = "ORBIT DRAŽEJA ŠAMPON ČĆĐ žšđ"
+    for encoding in ("utf-8", "utf-8-sig", "cp1250", "iso8859_2"):
+        assert decode(text.encode(encoding)) == text, encoding
 
 
 def test_the_sale_price_wins_where_a_shop_writes_both() -> None:
@@ -81,26 +92,39 @@ def test_the_sale_price_wins_where_a_shop_writes_both() -> None:
     assert [(r.price_cents, r.on_sale) for r in rows] == [(449, True), (310, False)]
 
 
-def test_the_newest_file_of_the_branch_we_follow() -> None:
-    page = (
-        '<a href="/f/1_Split_roba_4_20261227_0602.csv">a</a>'
-        '<a href="/f/1_Zagreb_roba_3_20261226_0603.csv">b</a>'
-        "<a href='/f/1_Zagreb_roba_4_20261227_0603.csv?x=1&amp;y=2'>c</a>"
-        '<a href="/f/terms.pdf">d</a>'
-    )
-    assert newest_link(page, "https://shop.example/lists", "zagreb") == (
-        "202612270603",
-        "https://shop.example/f/1_Zagreb_roba_4_20261227_0603.csv?x=1&y=2",
-    )
-    assert newest_link("<p>nothing</p>", "https://shop.example/") is None
+PAGE = (
+    '<a href="/f/1_Split_roba_4_20261227_0602.csv">a</a>'
+    '<a href="/f/1_Zagreb_roba_3_20261226_0603.csv">b</a>'
+    "<a href='/f/1_Zagreb_roba_4_20261227_0603.csv?x=1&amp;y=2'>c</a>"
+    '<a href="/f/1_Zagreb_roba_5_20261228_0603.csv">d</a>'
+    '<a href="/f/terms.pdf">e</a><a href="/f/undated.csv">f</a>'
+    '<a href="/f/1_Zagreb_roba_6_20269999_0603.csv">g</a>'
+)
+NOON = datetime(2026, 12, 27, 12, 0, tzinfo=UTC)
 
 
-def test_a_list_named_in_json_is_found_too() -> None:
-    page = '[{"path":"\\/mpc\\/1_Zagreb_5630_cjenik robe_1_20261227_0730.csv","title":"x"}]'
-    found = newest_link(page, "https://shop.example/a.json", "zagreb")
+def test_the_newest_file_of_our_branch_and_never_tomorrows() -> None:
+    files = files_on_page(PAGE, "https://shop.example/lists")
+    assert len(files) == 4  # dated files only
+    found = pick(files, "zagreb", NOON)
     assert found is not None
-    assert found[0] == "202612270730"
-    assert found[1].startswith("https://shop.example/mpc/1_Zagreb")
+    assert found.url == "https://shop.example/f/1_Zagreb_roba_4_20261227_0603.csv?x=1&y=2"
+    assert found.stamp.isoformat() == "2026-12-27T06:03:00+01:00"  # the shop's own time
+
+
+def test_another_branch_is_never_read_in_place_of_ours() -> None:
+    assert pick(files_on_page(PAGE, "https://shop.example/"), "Osijek", NOON) is None
+    assert files_on_page("<p>nothing</p>", "https://shop.example/") == []
+
+
+def test_a_list_named_in_json_and_a_long_quoted_block() -> None:
+    page = '[{"path":"\\/mpc\\/1_Zagreb_5630_cjenik robe_1_20261227_0730.csv","title":"x"}]'
+    found = pick(files_on_page(page, "https://shop.example/a.json"), "zagreb", NOON)
+    assert found is not None
+    assert found.url.startswith("https://shop.example/mpc/1_Zagreb")
+    # A page can quote a block that holds every link: it is no address.
+    block = "'" + "x" * 70_000 + "_20261227_0730.csv'"
+    assert files_on_page(block, "https://shop.example/") == []
 
 
 def test_a_sale_marked_with_a_letter() -> None:

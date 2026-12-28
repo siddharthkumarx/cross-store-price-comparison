@@ -1,0 +1,596 @@
+"""What a shop's product name says: the kind of product, its size, its pack and its shade.
+
+The names in the price lists are Croatian, short and often cut off ("OMEK.RUBLJA 1,5L").
+This module reads four things from them and nothing else:
+
+* the kind of product in plain English ("Shampoo"), from a fixed list of rules. Only
+  beauty, personal care and household goods have a rule; a name that no rule knows is
+  left out and counted, never guessed;
+* the amount (millilitres or grams) and the number of pieces, when the name states them;
+* the numbers that stand for a shade, a sun protection factor or a strength;
+* whether the names of one barcode contradict each other in any of these.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass, field
+
+from crossprice.pricelists import plain
+
+BEAUTY = "Beauty"
+CARE = "Personal care"
+HOME = "Household"
+GROUPS = (BEAUTY, CARE, HOME)
+
+# Never in this comparison (D-028): food and drink, alcohol, tobacco, medicines and food
+# supplements, products for adults, pet food, toys and clothes, and sets, whose content a
+# name does not state.
+_LEFT_OUT = re.compile(
+    r"\b(vino|pivo|rakija|liker|vodka|viski|gin|cigaret\w*|duhan\w*|nikotin\w*|vape|"
+    r"sirup|kapi za (nos|oci|uho)|dodatak prehrani|suplement\w*|protein(i|ski|ska|a)|whey|nutella|"
+    r"caj|kava|sok|cokolad(a|ica|ice)|keks\w*|bombon\w*|zvak\w*|kasica|hrana|mlijeko zamj|nan|"
+    r"pas|pse|psa|mack\w*|mace|poslastic\w*|proslaz\w*|"
+    r"prezervativ\w*|kondom\w*|durex|lubrikant|intimni gel|test (trud|na)\w*|"
+    r"poklon\w*|set|pokl|gift|kalendar|tester|slikovnic\w*|lego|igrack\w*|lutka|bojank\w*|"
+    r"cestitk\w*|vicev\w*|ukrasni|carap\w*|hulahop\w*|gacic\w*|naocal\w*|torbic\w*|neseser|"
+    r"majic\w*|bat|baterij\w*|varta|duracell|zarulj\w*|susil\w*|aparat za|ure\W?\s?za|remington|grundig|"
+    r"dezinfic\w*|dud[aeu]|dudu|sisac|bocic\w*|scholl|protiv (komar|molj|mrav|zohar|muh)\w*|raid|"
+    r"autan|krpelj\w*|lopt[aeu]|biljeznic\w*|gwp|gratis uz|promo set|"
+    r"pernic\w*|ruksak\w*|torb[aeu]|knjig\w*|ig(ra|re)|puzzle|figur\w*|fug|svijec\w*|cips|griz|"
+    r"whiskas|wanpy|proof|zele\w*|cat|kolac\w*|cookies?|bar|namaz|kreker\w*|vafl\w*|cokolino|kas|zitar\w*|biblij\w*|"
+    r"encik\w*|mozak|suprotn\w*|bazen|flaster\w*|hansaplast|fiole|medex|guma za desni|salic[ae]|"
+    r"erdal|obuc\w*|cipel\w*|glacal\w*|turban|ogledal\w*|kopc\w*|gumic\w*|clip\w*|invisibobble|"
+    r"klup\w*|prematanje|podlog\w* za premat\w*)\b"
+)
+# The categories of the one chain whose file has them.
+_CATEGORIES = frozenset(
+    {
+        "kozmetika",
+        "toaletne potrepstine",
+        "sredstva za ciscenje",
+        "proizvodi za kucanstvo",
+    }
+)
+
+
+@dataclass(frozen=True)
+class Kind:
+    name: str
+    group: str
+    # A wide word ("krema") that another shop may say more exactly ("krema za ruke").
+    wide: bool = False
+
+
+def _rule(name: str, group: str, pattern: str, wide: bool = False) -> tuple[Kind, re.Pattern[str]]:
+    return Kind(name, group, wide), re.compile(pattern)
+
+
+# The first rule that matches a name wins: exact words before general ones.
+RULES: tuple[tuple[Kind, re.Pattern[str]], ...] = (
+    # Hands off the wide words below: these names hold them for another reason.
+    _rule("Wet toilet paper", CARE, r"(vlaz\w*|\bvl)\.? ?toal|\btp vl|toal\w*\W? ?pap\w*\W? ?vl"),
+    _rule("Stain wipes", HOME, r"vesh to go"),
+    _rule(
+        "Dry shampoo",
+        CARE,
+        r"\bsuhi samp|samp\w*\W? ?(za )?suho|\bbatiste\b|\bdry samp|samp\w*.*\b(suho|dry)\b",
+    ),
+    _rule(
+        "Sanitary pads", CARE, r"^\W*(oc )?(always|libresse|naturella|vir 90|discreet)\b|\bdn ul\b"
+    ),
+    _rule(
+        "After-shave",
+        CARE,
+        r"after ?sh|(po(s|sl|sli|slije|sljije)|nakon)\W* ?(b|br|brij\w*)\b|\blos\w*\W? ?(za )?bri\b|\bpb gill|\blosion\b.*\b(as|pos b)\b",
+    ),
+    _rule("Colour catcher sheets", HOME, r"(upij|hvat|skuplj)\w*.*\bboj"),
+    _rule("Cleaning wipes", HOME, r"(\barf|sanytol|sanitar|pronto|dezinf).*maram|maram\w*.*dezinf"),
+    _rule("Washing machine cleaner", HOME, r"\bk2r\b.*\bper|cis\w*.*per\w*\W? ?rub"),
+    # Household
+    _rule("Washing scent beads", HOME, r"\bperlic\w*"),
+    _rule(
+        "Fabric softener",
+        HOME,
+        r"\bomek\w*|\bom (ornel|silan|lenor|violeta|coccolino|softlan)|^\W*(silan|ornel)\b(?!.*(det|kaps|prasak))",
+    ),
+    _rule("Dishwasher salt", HOME, r"\bsol\b.*(finish|somat|peril)|(finish|somat).*\bsol\b"),
+    _rule(
+        "Dishwasher rinse aid",
+        HOME,
+        r"\bsjaj\w*\b.*(finish|somat|peril|posud|\bsud)|(finish|somat).*(\bsjaj|ispir)",
+    ),
+    _rule("Limescale remover", HOME, r"\bcalgon\b|kamenc\w*|\bkamenac"),
+    _rule(
+        "Dishwasher care",
+        HOME,
+        r"cis\w*\W? ?(za )?per\w*\W? ?(su|po)|njeg\w*.*peril\w*.*su|(finish|somat).*(machine|\bdeo|\bcisc|\bnjeg|tek\W? za)|(machine|\bdeo\b).*(finish|somat)",
+    ),
+    _rule(
+        "Dishwasher tablets",
+        HOME,
+        r"\bjar\b.*\b(tab|kaps)\w*|^\W*(finish|somat)\b|\btab (finish|somat|likvi)|(tab\w*|kaps\w*).*(perilic|strojno|\bsud[ea]|posud)|\blikvi\b.*(tab|kaps|all in one|aio)",
+    ),
+    _rule(
+        "Dish soap",
+        HOME,
+        r"^\W*(jar|fairy|carli|pur)\b|\b(det|deter\w*|balz\w*|sred\w*|gel)\b.*(\bsud[eaj]?\w*|posud|\bpos\W|ruc\W? ?pr|rucno pr)|\bdet (jar|likvi|pur|carli|cisto)|\blikvi\b",
+    ),
+    _rule(
+        "Stain remover",
+        HOME,
+        r"\bvanis\w*|(odstr\w*|uklanj\w*|protiv|sred\w*|prasak).*\bmrlj\w* (?!.*(tij|koz|lic))|\bace\b.*mrlj|dr\W? ?beckm?ann?.*mrlj|\bsil\b.*mrlj",
+    ),
+    _rule(
+        "Laundry detergent",
+        HOME,
+        r"\bdet(?!ox)\w*\b.*(\btek|\bosj|prasak|\bpr\W? ?rub|color|\bblack|\bwhite|\bwl\b)(?!.*(sud|posud|ruc))|\brub(lj\w*|l|\b)|\b(ariel|persil|perwoll|weisser rie\w*|faks|nila|vesh|dash|meri merino)\b|kaps\w* za pr",
+    ),
+    _rule("Detergent", HOME, r"\bdet(?!ox)\w*\b", wide=True),
+    _rule("Toilet cleaner", HOME, r"\bwc\b|\bbref\b|\bdomestos\b|\bharpic\b"),
+    _rule("Limescale remover", HOME, r"\bcillit.*\bkam"),
+    _rule("Glass cleaner", HOME, r"\bstakl(o|a)\b(?!ker)|\bstaklene\b|window|\bglass clean"),
+    _rule("Sponge or cloth", HOME, r"\bspuzv\w*|\bkrp(a|e|u|ica|ice)\b|\bspuz\b|\bmikrofib"),
+    _rule(
+        "Air freshener",
+        HOME,
+        r"^\W*osvj?\w*|\bosvj\w*\W? ?(za )?(zr|pro|auto|el)|\bair ?wick\b|\bairw\b|\barw\b|\bglade\b|\bfebreze\b|\bbrise\b|\bambi ?pur\b",
+    ),
+    _rule(
+        "Kitchen roll",
+        HOME,
+        r"\b(rucnik|rucnici|ruc)\b.*(pap|kuh|sl\b|perfex|olala|violeta|paloma|zewa)|(pap\w*|kuh\w*|papirn\w*)\W? ?(rucn|ruc\b|ubr|rol)|\bubrusi\b",
+    ),
+    _rule("Toilet paper", HOME, r"toal\w*\W* ?pap|pap\w*\W* ?toal|^\W*tp\b"),
+    _rule("Bin bags", HOME, r"(vrec\w*|\bvre\b).*smec|\bvr\w*\W? ?(za )?smec"),
+    _rule(
+        "Household cleaner",
+        HOME,
+        r"\bajax\b|\bcif\b|\bmr\W? ?proper|\bsanytol\b|\bsanitar\b|\barf\b|\bcillit|\bpermetal|\bpero\b|\bfrosch\b(?!.*(sapun|tus))|odmasc|\bcis\w*.*(podov|povrs|kuhinj|kupaon|pecni)|za pecnic|univerz\w*\W? ?sred",
+    ),
+    # Make-up
+    _rule("Tweezers", BEAUTY, r"\bpincet\w*|tweezer"),
+    _rule("Lash curler", BEAUTY, r"uvij\w*.*trep|curler"),
+    _rule("Lash serum", BEAUTY, r"ser\w*.*trep|trep\w*.*ser"),
+    _rule("False lashes", BEAUTY, r"umj\w*\W? ?tr|false lashes|ljepil\w*.*(trep|u\W? ?tr)"),
+    _rule(
+        "Eyebrow product", BEAUTY, r"\bobrv\w*|\bbrows?\b|\beyebr\w*|\bob\b.*olov|olov\w*.*\bob\b"
+    ),
+    _rule("Mascara", BEAUTY, r"\bmaskar\w*|\bmascara\b|\bmasc\b|(lash|mayb\w*|mny).*\bmaska\b"),
+    _rule("Lip liner", BEAUTY, r"olov?\w*.*\busn\w*|lip ?liner|\bol\w*\W? ?(z\W?|za) ?usn|\bll\b"),
+    _rule(
+        "Eyeliner",
+        BEAUTY,
+        r"\beye ?li\w*|\btus (za|u|z)\b.*o(c|k)|\bkajal\w*|olov\w*.*\boc(i|iju)\b|\bol\w*\W? ?(z\W?|za) ?oci|\bkohl|^(?!.*(\bgel|njeg|kup|krem)).*\btus\b",
+    ),
+    _rule("Eyeshadow", BEAUTY, r"\bsjenil\w*|eye ?shadow|\bpal\w*\W?.*\boci\b|\bsjen\b"),
+    _rule(
+        "Lip balm",
+        BEAUTY,
+        r"balz\w*\W? ?(za |z\W? ?)?usn|lip ?balm|\blabello\b|njeg\w* usn|(krema|melem|maska|mask|maslac) (za )?usn|povec\w* usana|lip (treat|mask|butter|care)|^melem.*(stick|u st)|melem za usn",
+    ),
+    _rule(
+        "Lip gloss",
+        BEAUTY,
+        r"\bsjajil\w*|\bsjaj\w*\W? ?(za |z\W? ?)?usn|lip ?gloss|\blip oil|ulje za usn|serum za usn|tint za usn|\blg\b|\blip glaze",
+    ),
+    _rule(
+        "Lipstick", BEAUTY, r"\bruz\b(?!\W? ?(vod|grej|mar|uni|950))|\bruzevi\b|\blipst\w*|\bls\b"
+    ),
+    _rule("Concealer", BEAUTY, r"\bkorekt\w*|\bconceal(?!.*pud)\w*|kamufl?\w*|prekriv"),
+    _rule("Blush", BEAUTY, r"\brumen\w*|\bblush\b(?!.*(ed[pt]|samp))|\bcrvenilo"),
+    _rule("Bronzer", BEAUTY, r"\bbron?z(er\w*|ing)?\b|\bcontour\b"),
+    _rule("Highlighter", BEAUTY, r"\bhighl\w*|\bhigh\b|\bhajlajt\w*|\bhighligt\w*"),
+    _rule(
+        "Make-up base",
+        BEAUTY,
+        r"\bprimer\b|podloga za (sm|kap)|\bfiks\w*|setting (spr|mist)|\bfixing spr",
+    ),
+    _rule(
+        "Foundation",
+        BEAUTY,
+        r"\b(t|tek\w*)\W? ?pud|\bfound\w*|\bfdt\b|make ?up|\bpuder tek|\b(bb|cc)\b|\bkremi puder|tonirani serum|puder u kremi",
+    ),
+    _rule(
+        "Face powder", BEAUTY, r"^(?!.*(\bdeo|\bkos|sampon)).*(\bpuder|\bpowd|\bpud\b)", wide=True
+    ),
+    _rule(
+        "Make-up remover", BEAUTY, r"\bmice\w*|skid\w*.*(sm|make)|odstr\w*.*sminke|\bmic\W? ?voda"
+    ),
+    _rule("Nail polish remover", BEAUTY, r"(ods\w*|skid\w*).*(\blaka?\b|nok)|\baceton"),
+    _rule(
+        "False nails",
+        BEAUTY,
+        r"umj\w*\W? nok|press.?on|nail tips|ljepil\w* .*nok|\bkiss (nails|nokti|classy|bare)",
+    ),
+    _rule(
+        "Hairspray",
+        CARE,
+        r"\blak\b.*(\bkos|taft|syoss|wella|3 ?wetter|got2b|nivea)|(taft|syoss|wellaflex|got2b|nivea).*\blak\b",
+    ),
+    _rule(
+        "Nail polish",
+        BEAUTY,
+        r"\blak\w*\b|nail ?(pol|lac|col)|\bessie\b|\btop coat|\bbase coat|nadlak|podlak|\bpolish\b",
+    ),
+    _rule("Nail care", BEAUTY, r"\bnok(ti|te|at)\b(?!.*ruk)|\bnail\b|\bmanik|\bturpij", wide=True),
+    _rule(
+        "Deodorant",
+        CARE,
+        r"\bdeo\b|\bdeod?\w*\b(?!bad)|\bdezod\w*|\bantipers\w*|\banti ?persp|roll ?-?on",
+    ),
+    _rule("Self-tanner", CARE, r"samotam\w*|self tan|samot"),
+    _rule("Face mist", CARE, r"(vod\w*|maglica|mist|sprej)\b.*\blice\b|cream mist"),
+    _rule(
+        "Body mist",
+        BEAUTY,
+        r"\bmist\b(?!.*(tan|lic|hydr))|body spray|(vod\w*|mirisni sprej).*(za|i) ?(tij|kos)|mir\W?\s?za tij",
+    ),
+    _rule(
+        "Perfume",
+        BEAUTY,
+        r"\bed[pt]\b|\bparf(em|um|umsk\w*|emska)?\b(?!.*0%)|toal\w*\W? ?voda|\bedc\b",
+    ),
+    _rule("Make-up brush", BEAUTY, r"\bkist\w*\b|\bbrush\b|\bcopic\b"),
+    # Hair
+    _rule(
+        "Hair dye",
+        CARE,
+        r"\bboj\w*\W? ?(za |z\W? ?)?kos|\bfarba za kos|^\W*(garnier )?(palette|color sens|color nat|olia|koleston|preference|casting|excell|colorsens)|\btinta color|\bboja\b.*(palette|color|loreal|syoss|excell|casting|olia|wella|koleston|smed|plav|crn)|(syoss|garnier|loreal).*(color sens|color nat|olia|casting|excell|prefer)|\bizrast|magic retouch|magic ret\b",
+    ),
+    _rule("Hair developer", CARE, r"\bhidrogen\b|\bhydrogen\b"),
+    _rule(
+        "Hairbrush",
+        CARE,
+        r"\b(cetka|cesalj|cet)\b.*\bkos|tangle teezer|\bcetka\b.*(spiral|parsa)|parsa.*\bcet",
+    ),
+    _rule("Shampoo", CARE, r"\bsamp\w*|\bsham\w*|\bsam\W?\s?(za )?kos"),
+    _rule(
+        "Hair conditioner",
+        CARE,
+        r"\breg(en\w*|e)?\b(?!.*krema)|\bbalz\w*\W? ?(za |z\W? ?)?kos|conditioner|(elseve|pantene|fructis|gliss|syoss|schauma|herbal|\bh&s).*\bbalz\w*|\bbalz\w*.*(elseve|pantene|fructis|gliss|syoss|schauma)",
+    ),
+    _rule(
+        "Hair mask",
+        CARE,
+        r"mask\w*.*\bkos|\bkos\w*.*mask|hair ?mask|hair ?food|(pantene|fructis|elseve|gliss|syoss|schauma|ogx|vitalcare).*\bmask|\bmask\w*.*(pantene|fructis|elseve|gliss|syoss)",
+    ),
+    _rule(
+        "Hair styling",
+        CARE,
+        r"\bstyling\b|(gel|pjena|vosak|pasta|glina|puder)\b(?!.*(tus|tij)).*\bkos[ue]\b|(taft|got2b).*(gel|pjena|vosak|pasta|sprej)|(gel|pjena|vosak|pasta|sprej).*(taft|got2b)",
+    ),
+    _rule(
+        "Hair care", CARE, r"\bkos[aeu]\b(?!.*(tus|tij))|\bvlasist\w*|\bhair\b(?!.*body)", wide=True
+    ),
+    # Mouth, shave, hygiene
+    _rule(
+        "Toothbrush",
+        CARE,
+        r"cetk\w*.*(zub|colg|oral)|zub\w*.*\bcet|colgate.*\bcet|^\W*cetkica\b|toothbr|zamj\w*\W? ?gla",
+    ),
+    _rule("Dental floss", CARE, r"\bkonac\b|interdent"),
+    _rule(
+        "Mouthwash",
+        CARE,
+        r"(vod\w*|isp\w*|tek\w*|otop\w*).*\bust[ai]\b|mouthw|\blisterine\b|\bcurapro\w*.*\bperio(?!.*past)",
+    ),
+    _rule("Tooth whitening", CARE, r"izbj\w*.*\bzub|\bzub\w*.*izbj"),
+    _rule(
+        "Toothpaste",
+        CARE,
+        r"past\w*\W? ?(za |z\W? ?)?zub|zub\w*\W? ?past|\bz\W? ?(pasta|krema)|\bzp\b|toothp|zubni gel|gel\w* za zub|^\W*(sensodyne|parodontax|colgate|aquafresh|kalodont|elmex|lacalut|signal|blend.a.med)\b",
+    ),
+    _rule("Denture care", CARE, r"\bproteza?\w*|\bcorega\b|blend.a.dent|\bkukident"),
+    _rule(
+        "Razor or blades",
+        CARE,
+        r"\bbrijac\w*|\bpatron\w*|\bbritv\w*|\bzilet\w*|\brazor|\bdopun\w*.*(brij|gill)|^\W*(wilkinson|venus|gillette)(?!.*(gel|pjen|krem|los|deo|balz|stick))",
+    ),
+    _rule("Shaving product", CARE, r"\bbrij\w*|\bshav\w*"),
+    _rule(
+        "Hair removal",
+        CARE,
+        r"\bdep(il)?\w*\W? ?(lic|krem|trak)|depil\w*|\bveet\b|\bcupko\b|\btrake\b.*(vos|lic|noge)|\bepil\w*",
+    ),
+    _rule(
+        "Sanitary pads",
+        CARE,
+        r"\bulos\w*|\buloz\w* (hig|dnev)|\bul\W? ?hig|\bhig\w*\W? ?ul|\bdn ul|\balways\b|\blibresse\b|\bvir 90\b|\bnaturella\b|\bdiscreet\b",
+    ),
+    _rule("Tampons", CARE, r"\btampon\w*|\bo\W?b\W? pro"),
+    _rule(
+        "Wet wipes",
+        CARE,
+        r"int\w*\W? ?(njeg\w*)?\W? ?maram|maram\w*\W? ?(za )?int|(vlaz\w*|\bvl)\W? ?mar|mar\w*\W? ?vl|wet wipes|\bosvj\w*\W? ?mar",
+    ),
+    _rule("Nappies", CARE, r"\bpelen(e|a|ice)?\b|\bpampers\b|\bhuggies\b"),
+    _rule("Tissues", CARE, r"\bmaram\w*|\bpap\w*\W? ?mar\b|\btissue\b(?!.*mask)", wide=True),
+    _rule("Cotton pads or buds", CARE, r"\bvat[aeu]\b|\bstapic\w*|\bblazinic\w*"),
+    _rule("Intimate wash", CARE, r"\bintim\w*.*(pran|gel|sapun|los)|(pran|gel|los)\w*.*\bintim"),
+    # Skin
+    _rule("Soap", CARE, r"\bsapun\w*|\bsap\b|\bsoap"),
+    _rule(
+        "Sun care",
+        CARE,
+        r"\bspf ?\d+|\bsun\b(?!.*(glow|sculpt|beam|kiss))|\bsunc\w*|\bzf ?\d+|\btam\w*\b(?=.*(ulje|krem|ubrz|sun|spr))|ubrz\w*\W? ?tam|after ?sun|\bsunc\W",
+    ),
+    _rule("Hand cream", CARE, r"\bruk[eu]\b|hand ?cr|hand balm"),
+    _rule("Foot care", CARE, r"\bstopal\w*|\bza sto\b|za pete|\bza noge\b|\bfoot"),
+    _rule(
+        "Shower gel",
+        CARE,
+        r"\btus\w*\W? ?gel|\bgel\w*\b.*\btu(s\w*|\b)|\btusir\w*|shower|\bkupk\w*|za kup\w*|\bkupelj|\bkrem\w* (za )?tus|\bkup\W|body ?(and|&) ?hair|duschgel|\btij\w*.*\bkos[aeu]\b",
+    ),
+    _rule("Scrub", CARE, r"\bpiling\w*|\bscrub|\bpeeling"),
+    _rule(
+        "Eye cream",
+        CARE,
+        r"\boko ociju|\bokoloc\w*|\bokoo\w*|\beye cr|\bociju\b|za pod\w*\W? ?oko|podocnj",
+    ),
+    _rule(
+        "Face cleanser",
+        CARE,
+        r"\btonik|\btoner|\bton\W|\bcleans|\bumiv\w*|\bcisc\w*\W? ?(za )?lic|(gel|pjen\w*|mlijek\w*|emulz\w*|kremasti).*\bcis\w*",
+    ),
+    _rule("Hand cream", CARE, r"^\W*atrix"),
+    _rule(
+        "Face cream",
+        CARE,
+        r"\b(krem?\w*|gel|fluid|emul\w*|njeg\w*|cream|creme|kr)\b.*\b(lic\w*|dn\w*|noc\w*|day|night|n/m)\b|\b(dnev\w*|noc\w*|dn)\b.*\b(krem?\w*|njeg\w*|gel|flu\w*|kr)\b|\bvisage\b",
+    ),
+    _rule("Baby care", CARE, r"\bbaby\b|\bbeb[ae]\b|\bdjec(j|a|u)\w*", wide=True),
+    _rule("Face mask", CARE, r"\bmask[aeu]?\b|\bsheet mask", wide=True),
+    _rule("Serum", CARE, r"\bserum\w*|\bkoncentrat\w*|\bampul\w*|\bbooster\b|\bser\b", wide=True),
+    _rule(
+        "Body lotion",
+        CARE,
+        r"\blosion\w*|\blos\b|\bmlij\w*\W? ?(za )?ti|\bmlijeko\b(?!.*zamj)|\bmaslac\b|(krem\w*|balz\w*|kr)\W? ?(za )?t(ij|i)\w*|body ?(lot|milk|butter|cream)",
+        wide=True,
+    ),
+    _rule("Body oil", CARE, r"\bulj[ea]\w*\b|\boil\b(?!.*(free|rich))", wide=True),
+    _rule(
+        "Cream",
+        CARE,
+        r"\bkrem\w*|\bcream|\bcreme|\bmelem\b|\bbalzam\b|\bmast\b|\bkr\b\W? ?(za|lic|tij|prot|od|cin|s)\b",
+        wide=True,
+    ),
+)
+
+# "Not in the middle of a number": no digit, and no digit with a point, right before.
+_START = r"(?<!\d)(?<!\d[.,])"
+_AMOUNT = re.compile(
+    _START + r"(?:(\d{1,2}) ?x ?)?(\d{1,4}(?:[.,]\d{1,3})?)(?: ?\+ ?(\d{1,3}))? ?"
+    r"(ml|cl|lit|l|kg|gr|g)(?![a-z])"
+)
+_PIECES = re.compile(
+    _START + r"(\d{1,4}) ?(?:/ ?1(?![\d.,])|kom(?:ada)?\b|tab\w*|kaps\w*|kapsula|pcs\b)"
+)
+_PIECES_TIMES = re.compile(
+    _START + r"(\d{1,2}) ?x ?(\d{1,3})(?! ?(?:ml|cl|l|kg|gr|g|cm|m)\b)(?![\d.,])"
+)
+_WASHES = re.compile(_START + r"(\d{1,3}) ?(?:wl|pr(?:anja)?)\b")
+_SPF = re.compile(r"\b(?:spf|zf|sf) ?(\d{1,2})\b")
+_PERCENT = re.compile(_START + r"(\d{1,2}(?:[.,]\d)?) ?%")
+# Eau de parfum, de toilette and de cologne: three products of one name.
+_SCENT = (
+    ("edp", re.compile(r"\bedp\b|parfemska voda|\bvod\w* parf")),
+    ("edt", re.compile(r"\bedt\b|toaletna voda|\btoal\w*\W? ?voda")),
+    ("edc", re.compile(r"\bedc\b|kolonjska")),
+)
+_NUMBER = re.compile(r"\d+")
+# Ages and weights of children ("2-6 g.", "4-9kg") are no amounts.
+_RANGE = re.compile(r"\d+ ?[-+] ?\d+ ?(?:kg|g|god|mj|m)\b(?!\w)")
+# A shade as the shop writes it; "24h", "3u1", "2in1" and "2000 cal" are no shades.
+_SHADE = re.compile(
+    r"(?<![\d.,-])(\d{1,4}(?:[.,-]\d{1,3})?)(?!\d)(?! ?(?:h\b|u ?\d|in ?\d|cal|x\b|%))"
+)
+# Litres and kilos are the size of a detergent, not of a lipstick or a hair dye ("9L").
+_BIG = 3000
+_UNIT = {"ml": ("ml", 1), "cl": ("ml", 10), "l": ("ml", 1000), "lit": ("ml", 1000)} | {
+    "g": ("g", 1),
+    "gr": ("g", 1),
+    "kg": ("g", 1000),
+}
+AMOUNT_TOLERANCE = 0.03
+
+
+@dataclass(frozen=True)
+class Said:
+    """What one name states. Empty sets mean that it says nothing about it."""
+
+    kind: Kind | None = None
+    # Unit -> total amounts (a pack of 2 x 75 ml states 150).
+    amounts: dict[str, frozenset[float]] = field(default_factory=dict)
+    amount_text: str = ""
+    pieces: frozenset[int] = frozenset()
+    washes: frozenset[int] = frozenset()
+    spf: frozenset[int] = frozenset()
+    percent: frozenset[str] = frozenset()
+    scent: frozenset[str] = frozenset()
+    numbers: frozenset[int] = frozenset()
+    shades: tuple[str, ...] = ()
+
+
+def tidy(name: str) -> str:
+    """The name as the rules read it: a broken letter of a shop's export mended first."""
+    return plain(name.replace("\x00", " ").replace("\u00b4", "z").replace("\u00a6", "s"))
+
+
+def kind(name: str) -> Kind | None:
+    """The kind of product that one name states, or ``None``."""
+    text = tidy(name)
+    for found, rule in RULES:
+        if rule.search(text):
+            return found
+    return None
+
+
+def left_out(names: Iterable[str], categories: Iterable[str] = ()) -> bool:
+    """Not in scope: a word of the list above, or a shop's own category says so."""
+    if any(plain(c) not in _CATEGORIES for c in categories):
+        return True
+    return any(_LEFT_OUT.search(tidy(n)) for n in names)
+
+
+def outside_brands(rows: Iterable[tuple[str, str]]) -> frozenset[str]:
+    """Brands that the chain with categories sells mostly outside our groups (food, toys),
+    from its (brand, category) pairs: another chain's product of such a brand is left out
+    when the chain with categories does not list it itself."""
+    count: dict[str, list[int]] = {}
+    for brand, category in rows:
+        seen = count.setdefault(plain(brand), [0, 0])
+        seen[0] += 1
+        seen[1] += plain(category) in _CATEGORIES
+    return frozenset(b for b, (n, ours) in count.items() if b and n >= 5 and ours * 2 < n)
+
+
+def _value(raw: str) -> float:
+    return float(raw.replace(",", "."))
+
+
+def _amount_text(times: int, value: float, unit: str) -> str:
+    base, factor = _UNIT[unit]
+    total = value * factor
+    big = "l" if base == "ml" else "kg"
+    shown = f"{total / 1000:g} {big}" if total >= 1000 else f"{total:g} {base}"
+    return f"{times} x {shown}" if times > 1 else shown
+
+
+def read(name: str) -> Said:
+    """Everything this module reads from one name."""
+    text = tidy(name)
+    amounts: dict[str, set[float]] = {}
+    amount_text = ""
+    text = _RANGE.sub(" ", text)
+    for times_raw, value_raw, more_raw, unit in _AMOUNT.findall(text):
+        times = int(times_raw or 1)
+        value = _value(value_raw) + float(more_raw or 0)
+        if not value or not times:
+            continue
+        base, factor = _UNIT[unit]
+        amounts.setdefault(base, set()).add(round(times * value * factor, 2))
+        amount_text = amount_text or _amount_text(times, value, unit)
+    rest = _AMOUNT.sub(" ", text)
+    spf = {int(x) for x in _SPF.findall(rest)}
+    percent = {x.replace(",", ".") for x in _PERCENT.findall(rest)}
+    rest = _PERCENT.sub(" ", _SPF.sub(" ", rest))
+    washes = {int(x) for x in _WASHES.findall(rest)}
+    rest = _WASHES.sub(" ", rest)
+    pieces = {int(a) * int(b) for a, b in _PIECES_TIMES.findall(rest)}
+    rest = _PIECES_TIMES.sub(" ", rest)
+    pieces |= {int(x) for x in _PIECES.findall(rest)}
+    rest = _PIECES.sub(" ", rest)
+    return Said(
+        kind=kind(name),
+        amounts={u: frozenset(v) for u, v in amounts.items()},
+        amount_text=amount_text,
+        pieces=frozenset(p for p in pieces if p > 1),
+        washes=frozenset(washes),
+        spf=frozenset(spf),
+        percent=frozenset(percent),
+        scent=frozenset(key for key, rule in _SCENT if rule.search(text)),
+        numbers=frozenset(int(n) for n in _NUMBER.findall(rest) if len(n) <= 4),
+        shades=tuple(_shade(x) for x in _SHADE.findall(rest)),
+    )
+
+
+def _shade(raw: str) -> str:
+    """ "030" and "30" are one shade, "7,31" and "7.31" too, "8.0" is 8."""
+    main, _, part = re.sub(r"[,-]", ".", raw).partition(".")
+    main = main.lstrip("0") or "0"
+    return f"{main}.{part}" if part.strip("0") else main
+
+
+def _apart(sets: Sequence[frozenset[int]] | Sequence[frozenset[str]]) -> bool:
+    """Two names state something and share none of it."""
+    stated = [s for s in sets if s]
+    return any(not (a & b) for i, a in enumerate(stated) for b in stated[i + 1 :])
+
+
+def _amounts_apart(said: Sequence[Said]) -> bool:
+    for unit in ("ml", "g"):
+        stated = [s.amounts[unit] for s in said if unit in s.amounts]
+        for i, a in enumerate(stated):
+            for b in stated[i + 1 :]:
+                if not any(abs(x - y) <= AMOUNT_TOLERANCE * max(x, y) for x in a for y in b):
+                    return True
+    return False
+
+
+def one_kind(said: Sequence[Said]) -> tuple[Kind | None, bool]:
+    """(the kind the names agree on, whether they contradict each other). A wide word
+    gives way to an exact one; two exact ones that differ are a contradiction. A wide
+    word alone ("cream") counts only with an amount: without one it says too little."""
+    stated = [s.kind for s in said if s.kind]
+    if not stated:
+        return None, False
+    exact = {k.name: k for k in stated if not k.wide}
+    if len(exact) > 1:
+        return None, True
+    if exact:
+        return next(iter(exact.values())), False
+    if not any(s.amounts or s.pieces for s in said) and stated[0].name != "Face powder":
+        return None, False
+    order = {k.name: i for i, (k, _) in enumerate(RULES)}
+    return min(stated, key=lambda k: order[k.name]), False
+
+
+# Kinds whose number is the shade: two shops that give another number sell another shade.
+_SHADED = frozenset(
+    {
+        "Eyebrow product", "Mascara", "Lip liner", "Eyeliner", "Eyeshadow", "Lip balm", "Lip gloss",
+        "Lipstick", "Concealer", "Blush", "Bronzer", "Highlighter", "Make-up base", "Foundation",
+        "Face powder", "Nail polish", "Hair dye", "False lashes", "False nails",
+    }
+)  # fmt: skip
+
+
+def contradiction(said: Sequence[Said], found: Kind) -> str:
+    """Why these names of one barcode are not the same product, or ""."""
+    if _amounts_apart(said):
+        return "size"
+    if _apart([s.pieces for s in said]) or _apart([s.washes for s in said]):
+        return "pack"
+    if (
+        _apart([s.spf for s in said])
+        or _apart([s.percent for s in said])
+        or _apart([s.scent for s in said])
+    ):
+        return "strength"
+    if found.name in _SHADED and _apart([s.numbers for s in said]):
+        return "shade"
+    return ""
+
+
+def shown_name(said: Sequence[Said], found: Kind) -> str:
+    """The product as the page shows it: its kind, amount, pack and shade, no brand."""
+    parts = [found.name]
+    if found.name != "Hair dye":
+        parts += [s.amount_text for s in said if s.amount_text and _plausible(s, found)][:1]
+    counts = [s.pieces for s in said if s.pieces]
+    if counts:
+        both = frozenset.intersection(*counts)
+        if both and " x " not in "".join(parts):  # "3 x 2 g" says the pieces already
+            parts.append(f"{max(both)} pieces")
+    if found.name in _SHADED:
+        shade = _common_shade(said)
+        if shade:
+            parts.append(f"shade {shade}")
+    return ", ".join(parts)
+
+
+def _plausible(said: Said, found: Kind) -> bool:
+    if found.group == HOME:
+        return True
+    return all(x <= _BIG for amounts in said.amounts.values() for x in amounts)
+
+
+def _common_shade(said: Sequence[Said]) -> str:
+    """The last number that every name with a number states: shops put the shade last."""
+    lists = [s.shades for s in said if s.shades]
+    if len(lists) < 2:
+        return ""
+    common = [x for x in lists[0] if all(x in other for other in lists[1:])]
+    return common[-1] if common else ""

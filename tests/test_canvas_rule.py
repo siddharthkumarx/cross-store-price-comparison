@@ -51,23 +51,18 @@ def test_the_check_fails_on_a_white_svg_background(tmp_path: Path) -> None:
 
 
 FACTS = {
-    "vertical": "outdoor",
-    "retailers": 6,
-    "retailers_ok": 5,
-    "offers": 1234,
-    "products_matched": 321,
-    "precision_text": "barcodes only",
-    "match_line": "barcode matches",
-    "changes": 12,
-    "run_date": "2026-12-08",
-    "hero_row": {
-        "product": "Serum, 30 ml",
-        "matched": "Same barcode",
-        "offers": [
-            {"retailer": "Beauty store A", "cents": 1000},
-            {"retailer": "Beauty store B", "cents": 1200},
-        ],
-    },
+    "chains": 4,
+    "chains_ok": 4,
+    "barcodes": 1234,
+    "products": 321,
+    "apart": 160,
+    "held": 12,
+    "run_date": "2026-12-28",
+    "hero_title": "Serum, 30 ml",
+    "hero_offers": [
+        {"chain": "Drugstore A", "cents": 1000},
+        {"chain": "Drugstore B", "cents": 1200},
+    ],
 }
 
 

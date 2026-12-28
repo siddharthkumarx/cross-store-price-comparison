@@ -35,8 +35,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 # One daily slot at a quiet minute (off the hour and the half hour, where GitHub's
-# scheduler queues most jobs; 07:43 UTC is 02:43 US Eastern, after nightly price
-# updates). No extra runs around Black Friday (owner rule).
+# scheduler queues most jobs; 07:43 UTC is 08:43 or 09:43 in Zagreb, after the chains'
+# files of the morning). No extra runs around Black Friday (owner rule).
 CRONS: tuple[str, ...] = ("43 7 * * *",)
 
 

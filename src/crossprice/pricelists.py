@@ -4,9 +4,10 @@ Croatia's rules on publishing price lists (Official Gazette 132/2026, in force s
 17 November 2026) oblige every trader with a website to publish its current prices as a
 ``.csv`` or ``.xml`` file, name, brand, price and barcode included, and to let automated
 programs collect them (Article 5). Reading such a file needs one page and one download a
-shop a day, and no shop has to be asked for pages it does not want read.
+chain a day.
 
-This module finds the newest file on a shop's price list page and turns it into rows.
+This module finds the newest file of one branch on a chain's price list page and turns it
+into rows.
 """
 
 from __future__ import annotations
@@ -18,13 +19,18 @@ import re
 import unicodedata
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 from urllib.parse import unquote, urljoin
+from zoneinfo import ZoneInfo
 
 from crossprice.gtin import normalize_gtin
 
-# A link in a page, or a file named in the JSON that a page loads its list from.
-_FILE = re.compile(r"""["']([^"'<>]+?\.csv(?:\?[^"'<>]*)?)["']""", re.I)
+# The file names carry the shop's local time.
+ZAGREB = ZoneInfo("Europe/Zagreb")
+# A link in a page, or a file named in the JSON that a page loads its list from. The
+# lengths are bounded: a page can hold one quoted block that contains every link.
+_FILE = re.compile(r"""["']([^"'<>]{1,400}?\.csv(?:\?[^"'<>]{0,4000})?)["']""", re.I)
 _STAMP = re.compile(r"(20\d{6})[_-](\d{4})")
 _SPACES = re.compile(r"\s+")
 _NO_SALE = frozenset({"", "ne", "n", "0", "0,00", "0.00", "false", "-"})
@@ -56,6 +62,8 @@ class PriceListRow:
     price_cents: int
     gtin14: str | None
     on_sale: bool
+    # The shop's own category, where its file has one (the law does not ask for it).
+    category: str = ""
 
 
 @dataclass
@@ -76,11 +84,17 @@ def plain(text: str) -> str:
 
 
 def decode(body: bytes) -> str:
-    """The file's text. The law asks for UTF-8; older exports are Windows-1250."""
+    """The file's text. The law asks for UTF-8; two chains' exports are older code pages.
+
+    ISO 8859-2 and Windows-1250 share most Croatian letters but not Š and Ž: Windows
+    puts those at 0x80 to 0x9F, where ISO has only control codes. A file without such a
+    byte is ISO 8859-2 (read as Windows-1250 its "DRAŽEJA" came out as "DRA®EJA").
+    """
     try:
         return body.decode("utf-8-sig")
     except UnicodeDecodeError:
-        return body.decode("cp1250", errors="replace")
+        windows = re.search(rb"[\x80-\x9f]", body) is not None
+        return body.decode("cp1250" if windows else "iso8859_2", errors="replace")
 
 
 def columns(header: Iterable[str]) -> dict[str, int]:
@@ -153,28 +167,47 @@ def parse(body: bytes) -> tuple[list[PriceListRow], ParseStats, dict[str, int]]:
                 price_cents=price,
                 gtin14=gtin,
                 on_sale=bool(said - _NO_SALE),
+                category=cell(line, "category"),
             )
         )
     stats.rows = len(rows)
     return rows, stats, cols
 
 
-def newest_link(page: str, base_url: str, prefer: str = "") -> tuple[str, str] | None:
-    """(date and time, address) of the newest list on a price list page. ``prefer`` is a
-    pattern for the one branch we follow, so that the same branch is read every day."""
-    found: list[tuple[bool, str, str]] = []
+@dataclass(frozen=True)
+class PriceFile:
+    """One file on a price list page: its name, when the shop dated it, its address."""
+
+    name: str
+    stamp: datetime
+    url: str
+
+
+def files_on_page(page: str, base_url: str) -> list[PriceFile]:
+    """Every dated price file that a page links to, newest first."""
+    found: dict[str, PriceFile] = {}
     for raw in _FILE.findall(page):
         url = urljoin(base_url, html.unescape(raw).replace("\\/", "/"))
-        readable = unquote(url)
-        stamps = _STAMP.findall(readable)
+        name = unquote(url.split("?", 1)[0]).rsplit("/", 1)[-1]
+        if not _STAMP.search(name):  # a download address that names the file in its query
+            name = unquote(url).rsplit("/", 1)[-1]
+        stamps = _STAMP.findall(name)
         if not stamps:
             continue
-        liked = bool(prefer and re.search(prefer, readable, re.I))
-        found.append((liked, "".join(stamps[-1]), url))
-    if not found:
-        return None
-    _, stamp, url = max(found, key=lambda f: (f[0], f[1], f[2]))
-    return stamp, url
+        try:
+            stamp = datetime.strptime("".join(stamps[-1]), "%Y%m%d%H%M").replace(tzinfo=ZAGREB)
+        except ValueError:
+            continue
+        found.setdefault(name, PriceFile(name, stamp, url))
+    return sorted(found.values(), key=lambda f: (f.stamp, f.name), reverse=True)
+
+
+def pick(files: Iterable[PriceFile], branch: str, now: datetime) -> PriceFile | None:
+    """The newest file of the one branch we follow. ``branch`` is a pattern for its name:
+    another branch is never read in its place, because its prices can differ. A file
+    dated after ``now`` is not used: one chain publishes tomorrow's prices a day ahead."""
+    mine = [f for f in files if re.search(branch, f.name, re.I) and f.stamp <= now]
+    return max(mine, key=lambda f: (f.stamp, f.name)) if mine else None
 
 
 def shared(catalogs: Mapping[str, Iterable[PriceListRow]]) -> dict[str, dict[str, PriceListRow]]:

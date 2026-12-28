@@ -1,7 +1,8 @@
 # Incidents
 
 What broke, the evidence, the cause, the fix, and how a repeat is detected.
-Newest last. Incidents of the store monitor F1, whose fixes this project reuses,
+Newest last. INC-001 to INC-010 belong to the first version (US beauty stores, tag
+`v1-us-beauty`). Incidents of the store monitor F1, whose fixes this project reuses,
 are in [its incident log](https://github.com/siddharthkumarx/ecommerce-price-monitor/blob/main/docs/incidents.md).
 
 ## INC-001 - Commits showed as "Unverified" on GitHub (2026-11-20)
@@ -279,3 +280,15 @@ are in [its incident log](https://github.com/siddharthkumarx/ecommerce-price-mon
   `test_the_prices_shown_are_of_the_last_run_that_compared_a_product`.
 - **Detection:** the hold reason `none_compared:run` in the run record, on the dashboard and
   in the run-alert issue.
+
+## INC-011 - Only 51 products were left to compare (2026-12-24 to 2026-12-28)
+
+- **What happened:** most of the US beauty stores stopped answering our reader in December,
+  and the page showed 51 products of 24 December for four days.
+- **Cause:** a small group of stores that sell few of the same products, read from catalogs
+  that were never meant for software. When a few of them paused us, nothing was left.
+- **Fix:** another source. Four chains whose price files are published for software to read,
+  thousands of shared products, and a run that is held when too little can be read (D-028,
+  D-029).
+- **Detection:** the number of products against the run before, the age of each file, and an
+  issue when a chain is missing twice in a row.

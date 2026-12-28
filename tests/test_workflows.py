@@ -48,20 +48,23 @@ def test_live_checks_run_only_when_started_by_hand() -> None:
     assert set(_on(WF / "checks.yml")) == {"workflow_dispatch"}  # never on a push or tag
 
 
-@pytest.mark.skipif(not (WF / "daily.yml").exists(), reason="daily workflow not added yet")
-def test_daily_is_one_job_under_45_minutes_and_commits_after_upload() -> None:
+def test_daily_is_one_short_job_that_renders_before_it_commits() -> None:
     daily = _load(WF / "daily.yml")
     run = daily["jobs"]["run"]
-    assert run["timeout-minutes"] <= 45  # owner limit, one runner
+    assert run["timeout-minutes"] <= 25
     assert "strategy" not in run  # never split across runners
-    steps = {s.get("id"): s for s in run["steps"] if s.get("id")}
-    assert "steps.upload.outcome" in steps["commit"]["if"]
     names = [s.get("name") for s in run["steps"]]
-    assert names.index("Upload history to release") < names.index("Commit data")
+    order = ["Run pipeline", "Build the page", "Render README and visuals", "Commit data"]
+    assert [n for n in names if n in order] == order
     assert daily["concurrency"] == {"group": "daily", "cancel-in-progress": False}
 
 
-@pytest.mark.skipif(not (WF / "daily.yml").exists(), reason="daily workflow not added yet")
+def test_every_module_a_workflow_calls_exists() -> None:
+    for path in WORKFLOWS:
+        for module in re.findall(r"python3? -m crossprice\.(\w+)", path.read_text()):
+            assert (WF.parents[1] / "src" / "crossprice" / f"{module}.py").exists(), module
+
+
 def test_pages_deploy_is_gated_and_least_privilege() -> None:
     daily = _load(WF / "daily.yml")
     pages = daily["jobs"]["pages"]
