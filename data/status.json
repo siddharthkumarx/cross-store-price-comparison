@@ -1,0 +1,46 @@
+{
+  "generated_at": "2026-12-28T07:49:33Z",
+  "first_run": "2026-12-28T07:48:21Z",
+  "days_running": 1,
+  "runs_total": 1,
+  "runs_good": 1,
+  "runs_held": 0,
+  "missed_runs": 0,
+  "missed_slots": [],
+  "schedule": {
+    "on_time_window_h": 2,
+    "delivered": 1,
+    "on_time_since": null,
+    "since": {
+      "slots": 0,
+      "on_time": 0,
+      "late": 0,
+      "held": 0,
+      "missed": 0
+    },
+    "on_time_pct": null,
+    "note": "So far GitHub's scheduler did not start the daily run; the day was still delivered (INC-003).",
+    "slots": 1,
+    "on_time": 1,
+    "late": 0,
+    "held": 0,
+    "missed": 0,
+    "pending": 0,
+    "late_slots": [],
+    "missed_slots": []
+  },
+  "last_run": {
+    "run_id": "20261228T074821Z",
+    "started_at": "2026-12-28T07:48:21Z",
+    "status": "ok",
+    "duration_s": 71.6,
+    "retailers_ok": 4,
+    "retailers_total": 4,
+    "retailers_not_updated": [],
+    "offers": 155960,
+    "hold_reasons": [],
+    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/52250873526"
+  },
+  "products_matched": 5547,
+  "held_total": 323
+}
