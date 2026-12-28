@@ -7,12 +7,15 @@ rows carry a usable barcode, and how many products the shops share.
 from __future__ import annotations
 
 import asyncio
+import gzip
+import html
 import json
+import re
 from collections import Counter
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urljoin, urlsplit
 
 import httpx
 
@@ -25,7 +28,15 @@ from crossprice.polite import (
     detect_block,
     make_client,
 )
-from crossprice.pricelists import PriceListRow, newest_link, overlap_report, parse
+from crossprice.pricelists import (
+    _FILE,
+    _STAMP,
+    PriceListRow,
+    decode,
+    newest_link,
+    overlap_report,
+    parse,
+)
 
 
 async def read_url(
@@ -75,6 +86,35 @@ async def read_shop(
         return out, rows
     except (StoreStopped, RobotsDisallowed, httpx.HTTPError) as exc:
         return out | {"problem": f"{type(exc).__name__}: {exc}"}, []
+
+
+async def survey_shop(
+    client: httpx.AsyncClient,
+    shop: dict[str, Any],
+    config: PoliteConfig,
+    edge: EdgeGuard,
+    out_dir: Path,
+) -> list[dict[str, Any]]:
+    """Scratch: the branch names on a shop's page, and the raw file of a few of them."""
+    page = await read_url(client, shop["page"], config, edge)
+    links = [urljoin(str(page.url), html.unescape(x).replace("\\/", "/")) for x in _FILE.findall(page.text)]
+    today = max("".join(_STAMP.findall(unquote(u))[-1])[:8] for u in links if _STAMP.findall(unquote(u)))
+    day = str(shop.get("day") or today)
+    names = {}
+    for u in links:
+        s = _STAMP.findall(unquote(u))
+        if s and "".join(s[-1])[:8] == day:
+            names[re.sub(r"\?.*", "", unquote(u)).rsplit("/", 1)[-1]] = u
+    liked = [n for n in sorted(names) if re.search(shop["prefer"], n)]
+    out = [{"shop": shop["shop"], "day": day, "files": len(names), "liked": liked}]
+    step = max(1, len(liked) // int(shop.get("take", 1)))
+    for n in liked[::step][: int(shop.get("take", 1))]:
+        body = (await read_url(client, names[n], config, edge)).content
+        rows, stats, cols = parse(body)
+        (out_dir / f"{shop['shop']}-{len(out)}.csv.gz").write_bytes(gzip.compress(body, 9))
+        out.append({"file": n, "bytes": len(body), "stats": asdict(stats), "head": decode(body)[:300]})
+        print(shop["shop"], n, len(body), stats.rows, flush=True)
+    return out
 
 
 async def read_all(request: dict[str, Any], edge: EdgeGuard) -> dict[str, Any]:
@@ -134,3 +174,18 @@ def write(out_dir: Path, meta: dict[str, Any], payload: dict[str, Any]) -> None:
         json.dumps({"meta": meta} | payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     (out_dir / "pricelists.md").write_text(render_md(meta, payload), encoding="utf-8")
+
+
+def survey(request: dict[str, Any], edge: EdgeGuard, out_dir: Path) -> None:
+    async def go() -> list[Any]:
+        config = PoliteConfig(delay_s=4.0, jitter_s=2.0)
+        out = []
+        async with make_client(timeout_s=120.0) as client:
+            for shop in request["shops"]:
+                try:
+                    out.append(await survey_shop(client, shop, config, edge, out_dir))
+                except Exception as exc:
+                    out.append([{"shop": shop["shop"], "problem": repr(exc)}])
+        return out
+
+    (out_dir / "survey.json").write_text(json.dumps(asyncio.run(go()), indent=1, ensure_ascii=False))

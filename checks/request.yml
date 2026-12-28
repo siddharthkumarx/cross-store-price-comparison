@@ -1,27 +1,23 @@
-# Live check request. Started by hand: Actions, "checks", Run workflow
-# (workflow_dispatch). Results are committed to checks/results/<id>/.
-id: lists-002
+# Scratch branch only: branch names and a few raw files, to choose one branch a chain.
+id: lists-003
 check: pricelists
-purpose: >-
-  Can shops that must publish their price list for software (Croatia, Official Gazette
-  132/2026) replace the shops of today, most of whose Terms forbid robots? One price
-  list page and one file per shop: rows, usable barcodes, products they share. Second
-  round: lists-001 without dm, which refused GitHub's address (http 403), and with the
-  daily list of Kaufland, whose page showed one old file only.
-delay_s: 4.0
-jitter_s: 2.0
-edge_interval_s: 3.0
-edge_jitter_s: 1.5
+survey: true
+purpose: choose one big Zagreb branch for each chain
 shops:
-  - shop: Bipa
+  - shop: bipa
     page: https://bipa.hr/cjenici/
-    prefer: "Zagreb"
-  - shop: Mueller
+    prefer: "Prodavaonica_?Zagreb[A-Z0-9_]"
+    take: 4
+  - shop: mueller
     page: https://www.mueller.hr/usluge/popis-maloprodajnih-cijena/
-    prefer: "Zagreb"
-  - shop: Konzum
+    prefer: "Zagreb_\\d{3,4}_"
+    take: 4
+  - shop: konzum
     page: https://www.konzum.hr/cjenici
-    prefer: "MAXI|SUPER"
-  - shop: Kaufland
+    prefer: "MAXI-3202"
+    take: 1
+  - shop: kaufland
     page: https://www.kaufland.hr/akcije-novosti/popis-mpc.assetSearch.id=assetList_1599847924.json
-    prefer: "Zagreb"
+    prefer: "Hipermarket.*_Zagreb_\\d{4}"
+    day: "20261228"
+    take: 2

@@ -184,6 +184,9 @@ def run_request(request_path: Path) -> int:
             interval_s=float(request.get("edge_interval_s", 3.0)),
             jitter_s=float(request.get("edge_jitter_s", 1.5)),
         )
+        if request.get("survey"):
+            pricelistcheck.survey(request, guard, out_dir)
+            return 0
         lists = pricelistcheck.run_check(request, guard)
         pricelistcheck.write(out_dir, run_meta(request, started), lists)
         return 0
