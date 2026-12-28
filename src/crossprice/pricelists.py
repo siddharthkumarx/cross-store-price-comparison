@@ -24,7 +24,7 @@ from urllib.parse import unquote, urljoin
 from crossprice.gtin import normalize_gtin
 
 # A link in a page, or a file named in the JSON that a page loads its list from.
-_FILE = re.compile(r"""["']([^"'<>]+?\.csv(?:\?[^"'<>]*)?)["']""", re.I)
+_FILE = re.compile(r"""["']([^"'<>]{1,400}?\.csv(?:\?[^"'<>]{0,4000})?)["']""", re.I)
 _STAMP = re.compile(r"(20\d{6})[_-](\d{4})")
 _SPACES = re.compile(r"\s+")
 _NO_SALE = frozenset({"", "ne", "n", "0", "0,00", "0.00", "false", "-"})

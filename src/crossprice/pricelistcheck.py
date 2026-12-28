@@ -106,7 +106,7 @@ async def survey_shop(
         if s and "".join(s[-1])[:8] == day:
             names[re.sub(r"\?.*", "", unquote(u)).rsplit("/", 1)[-1]] = u
     liked = [n for n in sorted(names) if re.search(shop["prefer"], n)]
-    out = [{"shop": shop["shop"], "day": day, "files": len(names), "liked": liked}]
+    out = [{"shop": shop["shop"], "day": day, "files": len(names), "liked": liked, "links": {n: names[n][:200] for n in liked[:3]}, "len": {n: len(names[n]) for n in liked[:5]}, "all": sorted(names)[:80]}]
     step = max(1, len(liked) // int(shop.get("take", 1)))
     for n in liked[::step][: int(shop.get("take", 1))]:
         body = (await read_url(client, names[n], config, edge)).content

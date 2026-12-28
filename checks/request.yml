@@ -1,23 +1,10 @@
 # Scratch branch only: branch names and a few raw files, to choose one branch a chain.
-id: lists-003
+id: lists-004
 check: pricelists
 survey: true
-purpose: choose one big Zagreb branch for each chain
+purpose: choose one big Zagreb branch for Mueller
 shops:
-  - shop: bipa
-    page: https://bipa.hr/cjenici/
-    prefer: "Prodavaonica_?Zagreb[A-Z0-9_]"
-    take: 4
   - shop: mueller
     page: https://www.mueller.hr/usluge/popis-maloprodajnih-cijena/
     prefer: "Zagreb_\\d{3,4}_"
-    take: 4
-  - shop: konzum
-    page: https://www.konzum.hr/cjenici
-    prefer: "MAXI-3202"
-    take: 1
-  - shop: kaufland
-    page: https://www.kaufland.hr/akcije-novosti/popis-mpc.assetSearch.id=assetList_1599847924.json
-    prefer: "Hipermarket.*_Zagreb_\\d{4}"
-    day: "20261228"
-    take: 2
+    take: 3
