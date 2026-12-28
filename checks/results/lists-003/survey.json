@@ -1,0 +1,170 @@
+[
+ [
+  {
+   "shop": "bipa",
+   "day": "20261228",
+   "files": 153,
+   "liked": [
+    "[66498917936]_ProdavaonicaZagrebAv.Dubrovnik6-8_P-7110_ROBA_53_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebDobroniceva3_P-7115_ROBA_53_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebDonjeSvetice46_P-7128_ROBA_53_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebDraskoviceva10_P-7104_ROBA_53_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebDubrava47_P-7102_ROBA_55_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebGradaMainza16_P-7123_ROBA_53_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebHorvacanskaCesta37_P-7146_ROBA_53_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebIlica42_P-7144_ROBA_53_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebJaruscica4_P-7170_ROBA_53_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebKanalskiPut34_P-7135_ROBA_53_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebKnezaBranimira163_P-7125_ROBA_53_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebKnezaBranimira181_P-7152_ROBA_53_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebKuzmineckaUlica10a_P-7175_ROBA_20_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebKvaternikovTrg4a_P-7155_ROBA_53_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebLaniste22_P-7121_ROBA_53_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebLastovska1a_P-7109_ROBA_53_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebLovincicevaUlica3d_P-7161_ROBA_53_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebMaksimirska123_P-7118_ROBA_53_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebRadnickaCesta230_P-7153_ROBA_53_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebRapskaUlica33_P-7134_ROBA_53_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebStarcevicevTrgBb_P-7114_ROBA_53_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebTrgIvanaKukuljevica12_P-7130_ROBA_53_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebTrgZrtavaFasizma9_P-7133_ROBA_53_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebUl.JulijaKnifera6_P-7168_ROBA_53_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebUlicaIvanaRabara1b_P-7142_ROBA_53_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebUlicaIvaneBrlicMazuranic2a_P-7149_ROBA_53_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebUlicaKnezaBranimira119c_P-7154_ROBA_53_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebUlicaKnezaBranimira71d_P-7137_ROBA_53_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebUlicaMilanaPavelica1a_P-7140_ROBA_53_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebUlicaVelimiraSkorpikaBr.11_P-7156_ROBA_53_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebUlicaVladeGotovca2a_P-7136_ROBA_53_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebUlicaZdeslavaTurica6_P-7158_ROBA_53_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebUtinjska10b_P-7167_ROBA_53_20261228_0401.csv",
+    "[66498917936]_ProdavaonicaZagrebZagrebacka3_P-7117_ROBA_53_20261228_0401.csv"
+   ]
+  },
+  {
+   "file": "[66498917936]_ProdavaonicaZagrebAv.Dubrovnik6-8_P-7110_ROBA_53_20261228_0401.csv",
+   "bytes": 3570622,
+   "stats": {
+    "lines": 44025,
+    "rows": 39352,
+    "no_name": 0,
+    "no_price": 4673,
+    "with_barcode": 38737,
+    "barcode_twice": 27
+   },
+   "head": "Naziv;Sifra;Marka;Neto_Kolicina;Jedinica_mjere;Maloprodajna_cijena;Posebni_oblik_prodaje;Cijena_za_jedinicu_mjere;Barkod_artikla;EAN_barkod;Bazna_cijena\narticle_name;code;brand;net_quantity;unit_of_measure;retail_price;promo_active;price_per_uom;barcode;ean_barcode;base_price\nDUREX EXTRA SAFE 3 KOM;"
+  },
+  {
+   "file": "[66498917936]_ProdavaonicaZagrebJaruscica4_P-7170_ROBA_53_20261228_0401.csv",
+   "bytes": 3570622,
+   "stats": {
+    "lines": 44025,
+    "rows": 39352,
+    "no_name": 0,
+    "no_price": 4673,
+    "with_barcode": 38737,
+    "barcode_twice": 27
+   },
+   "head": "Naziv;Sifra;Marka;Neto_Kolicina;Jedinica_mjere;Maloprodajna_cijena;Posebni_oblik_prodaje;Cijena_za_jedinicu_mjere;Barkod_artikla;EAN_barkod;Bazna_cijena\narticle_name;code;brand;net_quantity;unit_of_measure;retail_price;promo_active;price_per_uom;barcode;ean_barcode;base_price\nDUREX EXTRA SAFE 3 KOM;"
+  },
+  {
+   "file": "[66498917936]_ProdavaonicaZagrebLovincicevaUlica3d_P-7161_ROBA_53_20261228_0401.csv",
+   "bytes": 3570622,
+   "stats": {
+    "lines": 44025,
+    "rows": 39352,
+    "no_name": 0,
+    "no_price": 4673,
+    "with_barcode": 38737,
+    "barcode_twice": 27
+   },
+   "head": "Naziv;Sifra;Marka;Neto_Kolicina;Jedinica_mjere;Maloprodajna_cijena;Posebni_oblik_prodaje;Cijena_za_jedinicu_mjere;Barkod_artikla;EAN_barkod;Bazna_cijena\narticle_name;code;brand;net_quantity;unit_of_measure;retail_price;promo_active;price_per_uom;barcode;ean_barcode;base_price\nDUREX EXTRA SAFE 3 KOM;"
+  },
+  {
+   "file": "[66498917936]_ProdavaonicaZagrebUlicaIvanaRabara1b_P-7142_ROBA_53_20261228_0401.csv",
+   "bytes": 3570622,
+   "stats": {
+    "lines": 44025,
+    "rows": 39352,
+    "no_name": 0,
+    "no_price": 4673,
+    "with_barcode": 38737,
+    "barcode_twice": 27
+   },
+   "head": "Naziv;Sifra;Marka;Neto_Kolicina;Jedinica_mjere;Maloprodajna_cijena;Posebni_oblik_prodaje;Cijena_za_jedinicu_mjere;Barkod_artikla;EAN_barkod;Bazna_cijena\narticle_name;code;brand;net_quantity;unit_of_measure;retail_price;promo_active;price_per_uom;barcode;ean_barcode;base_price\nDUREX EXTRA SAFE 3 KOM;"
+  }
+ ],
+ [
+  {
+   "shop": "mueller",
+   "problem": "InvalidURL('URL too long')"
+  }
+ ],
+ [
+  {
+   "shop": "konzum",
+   "day": "20261228",
+   "files": 50,
+   "liked": [
+    "20261228-62226620908,SUPERMARKET,ZAGREBAČKA AVENIJA 94 10000 ZAGREB,MAXI-3202,ROBA,131935,20261228_0526.CSV"
+   ]
+  },
+  {
+   "file": "20261228-62226620908,SUPERMARKET,ZAGREBAČKA AVENIJA 94 10000 ZAGREB,MAXI-3202,ROBA,131935,20261228_0526.CSV",
+   "bytes": 2164444,
+   "stats": {
+    "lines": 21241,
+    "rows": 21241,
+    "no_name": 0,
+    "no_price": 0,
+    "with_barcode": 19535,
+    "barcode_twice": 0
+   },
+   "head": "NAZIV PROIZVODA;ŠIFRA PROIZVODA;MARKA PROIZVODA;NETO KOLIČINA;JEDINICA MJERE;MALOPRODAJNA CIJENA;POSEBAN OBLIK PRODAJE;CIJENA ZA JEDINICU MJERE;BARKOD;EAN BARKOD;BAZNA CIJENA\nMLIJEKO OLEA DJEČJ SPF50 200ml;90360515;OLEA;0,20 l;ko;6,99;NE;34,95;3850334153890;3850334153890;6,99\nBOCA PASSATA 720ml ČEP "
+  }
+ ],
+ [
+  {
+   "shop": "kaufland",
+   "day": "20261228",
+   "files": 54,
+   "liked": [
+    "47432874968_Hipermarket_Antuna_Soljana_43_Zagreb_5630_cjenik robe_1_20261228_0730.csv",
+    "47432874968_Hipermarket_Bistricka_6_Zagreb_3430_cjenik robe_1_20261228_0730.csv",
+    "47432874968_Hipermarket_Jablanska_ulica_br_80_Zagreb_5930_cjenik robe_1_20261228_0730.csv",
+    "47432874968_Hipermarket_Julija_Knifera_1_Zagreb_4430_cjenik robe_1_20261228_0730.csv",
+    "47432874968_Hipermarket_Kneza_Branimira_119_Zagreb_1930_cjenik robe_1_20261228_0730.csv",
+    "47432874968_Hipermarket_Planinska_2F_Zagreb_7130_cjenik robe_1_20261228_0730.csv",
+    "47432874968_Hipermarket_Ul__Karela_Zahradnika_16a_Zagreb_1830_cjenik robe_1_20261228_0730.csv",
+    "47432874968_Hipermarket_Vile_Velebita_6_Zagreb_3630_cjenik robe_1_20261228_0730.csv",
+    "47432874968_Hipermarket_Zagrebacka_cesta_136_Zagreb_5830_cjenik robe_1_20261228_0730.csv"
+   ]
+  },
+  {
+   "file": "47432874968_Hipermarket_Antuna_Soljana_43_Zagreb_5630_cjenik robe_1_20261228_0730.csv",
+   "bytes": 3029187,
+   "stats": {
+    "lines": 23154,
+    "rows": 23154,
+    "no_name": 0,
+    "no_price": 0,
+    "with_barcode": 22738,
+    "barcode_twice": 0
+   },
+   "head": "naziv proizvoda\tšifra proizvoda\tmarka proizvoda\tneto količina(KG)\tjedinica mjere\tmaloprod.cijena(EUR)\takc.cijena, A=akcija\tkol.jed.mj.\tjed.mj. (1 KOM/L/KG)\tcijena jed.mj.(EUR)\tMPC poseb.oblik prod\tNajniža MPC u 30dana\tSidrena cijena\tbarkod\tkategorija proizvoda\r\nVileda spužvasta krpa 10kom\t00010016\tV"
+  },
+  {
+   "file": "47432874968_Hipermarket_Kneza_Branimira_119_Zagreb_1930_cjenik robe_1_20261228_0730.csv",
+   "bytes": 2937715,
+   "stats": {
+    "lines": 22420,
+    "rows": 22420,
+    "no_name": 0,
+    "no_price": 0,
+    "with_barcode": 22014,
+    "barcode_twice": 0
+   },
+   "head": "naziv proizvoda\tšifra proizvoda\tmarka proizvoda\tneto količina(KG)\tjedinica mjere\tmaloprod.cijena(EUR)\takc.cijena, A=akcija\tkol.jed.mj.\tjed.mj. (1 KOM/L/KG)\tcijena jed.mj.(EUR)\tMPC poseb.oblik prod\tNajniža MPC u 30dana\tSidrena cijena\tbarkod\tkategorija proizvoda\r\nVileda spužvasta krpa 10kom\t00010016\tV"
+  }
+ ]
+]
