@@ -1,0 +1,27 @@
+gtin,product,event,chain,before,now,change_pct
+03574661500478,"Body lotion, 200 ml",price_down,hypermarket-d,7.39,2.69,-63.6
+03574661332581,"Body oil, 50 ml",price_down,hypermarket-d,7.39,2.69,-63.6
+03574660183818,"Foot care, 100 ml",price_down,hypermarket-d,5.95,2.19,-63.2
+03859892638740,"Deodorant, 50 ml",price_down,hypermarket-d,3.99,1.49,-62.7
+03859892638740,"Deodorant, 50 ml",new_lowest,hypermarket-d,drugstore-a,hypermarket-d,
+03856020913410,"Deodorant, 50 ml",price_down,hypermarket-d,3.99,1.49,-62.7
+03856020913410,"Deodorant, 50 ml",new_lowest,hypermarket-d,drugstore-a,hypermarket-d,
+04895248002475,"Deodorant, 120 ml",price_down,hypermarket-d,5.39,3.79,-29.7
+04895248002499,"Shower gel, 85 g",price_down,hypermarket-d,5.99,4.19,-30.1
+04895248002499,"Shower gel, 85 g",new_lowest,hypermarket-d,drugstore-a,hypermarket-d,
+04895248002536,"Shower gel, 85 g",price_down,hypermarket-d,5.99,4.19,-30.1
+04895248002550,"Shower gel, 85 g",price_down,hypermarket-d,5.99,4.19,-30.1
+04895248002598,"Shower gel, 85 g",price_down,hypermarket-d,5.99,4.19,-30.1
+04895248005322,"Shower gel, 265 ml",price_down,hypermarket-d,6.39,4.49,-29.7
+04895248005353,"Shower gel, 265 ml",price_down,hypermarket-d,6.39,4.49,-29.7
+04895248002444,"Deodorant, 120 ml",price_down,hypermarket-d,5.39,3.79,-29.7
+04895248002451,"Deodorant, 120 ml",price_down,hypermarket-d,5.39,3.79,-29.7
+04895248002512,"Shower gel, 85 g",price_down,hypermarket-d,5.99,4.19,-30.1
+04895248002512,"Shower gel, 85 g",new_lowest,hypermarket-d,drugstore-a,hypermarket-d,
+04895248005360,"Scrub, 510 g",price_down,hypermarket-d,8.89,6.29,-29.2
+04895248005360,"Scrub, 510 g",new_lowest,hypermarket-d,drugstore-a,hypermarket-d,
+04895248005414,"Scrub, 510 g",price_down,hypermarket-d,8.89,6.29,-29.2
+04895248005605,"Lip balm, 7 g",price_down,hypermarket-d,2.79,1.99,-28.7
+04895248002420,"Body mist, 100 ml",price_down,hypermarket-d,6.29,4.49,-28.6
+04895248005391,"Scrub, 510 g",price_down,hypermarket-d,8.89,6.29,-29.2
+04895248005391,"Scrub, 510 g",new_lowest,hypermarket-d,drugstore-a,hypermarket-d,

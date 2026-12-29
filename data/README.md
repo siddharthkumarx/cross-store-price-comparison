@@ -16,16 +16,16 @@ size_categories:
 
 # Dataset card: cross-store price comparison
 
-The same beauty, personal care and household products at 4 store chains in Croatia, matched by barcode (GTIN), with each chain's price in euro, compared once a day. Rendered from the run of 2026-12-28.
+The same beauty, personal care and household products at 4 store chains in Croatia, matched by barcode (GTIN), with each chain's price in euro, compared once a day. Rendered from the run of 2026-12-29.
 
 ## Files
 
 | file | rows | what |
 |---|---:|---|
-| `latest/comparison.csv` | 5,547 | one row per product that two chains or more sell |
+| `latest/comparison.csv` | 5,524 | one row per product that two chains or more sell |
 | `latest/held.csv` | 323 products | one barcode, but the chains' names or prices disagree: not compared, with the reason |
-| `changes/YYYY/YYYY-MM-DD.csv` | 0 on 2026-12-28 | price moves and new cheapest chains |
-| `runs.jsonl` | 1 | one line per run, with every data check |
+| `changes/YYYY/YYYY-MM-DD.csv` | 26 on 2026-12-29 | price moves and new cheapest chains |
+| `runs.jsonl` | 2 | one line per run, with every data check |
 
 The files carry chain ids and the product names as the chains publish them; the README and the page show chains by kind and letter and products by kind, size and shade.
 
@@ -37,10 +37,10 @@ The files carry chain ids and the product names as the chains publish them; the 
 
 | chain | price file of | prices read |
 |---|---|---:|
-| Drugstore A | 2026-12-28 | 38,737 |
-| Drugstore B | 2026-12-28 | 74,950 |
-| Supermarket C | 2026-12-28 | 19,535 |
-| Hypermarket D | 2026-12-28 | 22,738 |
+| Drugstore A | 2026-12-29 | 38,741 |
+| Drugstore B | 2026-12-29 | 74,268 |
+| Supermarket C | 2026-12-29 | 19,536 |
+| Hypermarket D | 2026-12-29 | 22,777 |
 
 
 ## Limits

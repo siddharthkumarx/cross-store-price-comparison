@@ -5,15 +5,15 @@
     "name": "Cross-store price comparison",
     "repo": "https://github.com/siddharthkumarx/cross-store-price-comparison",
     "dashboard": "https://compare.steadydata.co/",
-    "generated_at": "2026-12-28T07:49:33Z"
+    "generated_at": "2026-12-29T10:45:25Z"
   },
   "last_run": {
-    "run_id": "20261228T074821Z",
-    "started_at": "2026-12-28T07:48:21Z",
-    "finished_at": "2026-12-28T07:49:33Z",
+    "run_id": "20261229T104412Z",
+    "started_at": "2026-12-29T10:44:12Z",
+    "finished_at": "2026-12-29T10:45:25Z",
     "status": "ok",
-    "duration_s": 71.6,
-    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/52250873526"
+    "duration_s": 72.8,
+    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/52503626374"
   },
   "checks": [
     {
@@ -26,13 +26,13 @@
       "id": "file_age",
       "label": "Oldest price file used, hours",
       "ok": true,
-      "value": 4.8
+      "value": 7.7
     },
     {
       "id": "barcodes",
       "label": "Rows with a usable barcode",
       "ok": true,
-      "value": 155960
+      "value": 155322
     },
     {
       "id": "barcode_twice",
@@ -54,13 +54,13 @@
     }
   ],
   "totals": {
-    "runs": 1,
-    "runs_good": 1,
-    "days_running": 1,
+    "runs": 2,
+    "runs_good": 2,
+    "days_running": 2,
     "missed_runs": 0,
-    "runs_delivered": 1,
+    "runs_delivered": 2,
     "retailers": 4,
-    "offers": 155960
+    "offers": 155322
   },
   "daily": [
     {
@@ -69,13 +69,20 @@
       "offers": 155960,
       "products_matched": 5547,
       "changes": 0
+    },
+    {
+      "date": "2026-12-29",
+      "status": "ok",
+      "offers": 155322,
+      "products_matched": 5524,
+      "changes": 26
     }
   ],
   "comparison": {
-    "products_matched": 5547,
+    "products_matched": 5524,
     "retailers": 4,
-    "avg_spread_pct": 21.7,
-    "median_spread_pct": 9.2,
+    "avg_spread_pct": 22.0,
+    "median_spread_pct": 9.5,
     "held_total": 323
   }
 }
