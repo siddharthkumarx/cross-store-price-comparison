@@ -1,0 +1,27 @@
+gtin,product,event,chain,before,now,change_pct
+03600524143916,"Hair conditioner, 150 ml",price_up,hypermarket-d,8.99,10.29,14.5
+03600524127886,"Shampoo, 200 ml",price_up,hypermarket-d,8.99,10.29,14.5
+03600524128388,"Hair care, 200 ml",price_up,hypermarket-d,9.99,10.49,5.0
+03600521373002,Hair dye,price_up,hypermarket-d,8.79,9.09,3.4
+03600521373019,Hair dye,price_up,hypermarket-d,8.79,9.09,3.4
+03600521372654,"Hair dye, shade 200",price_up,hypermarket-d,8.79,9.09,3.4
+03600521372692,"Hair dye, shade 300",price_up,hypermarket-d,8.79,9.09,3.4
+03600521372722,"Hair dye, shade 415",price_up,hypermarket-d,8.79,9.09,3.4
+03600523612895,"Hair dye, shade 500",price_up,hypermarket-d,8.79,9.09,3.4
+03600521372784,"Hair dye, shade 550",price_up,hypermarket-d,8.79,9.09,3.4
+03600521372807,"Hair dye, shade 600",price_up,hypermarket-d,8.79,9.09,3.4
+03600520297262,"Face cream, 50 ml",price_up,hypermarket-d,7.99,10.49,31.3
+03600520297262,"Face cream, 50 ml",new_lowest,drugstore-a,hypermarket-d,drugstore-a,
+03600542114240,"Shampoo, 400 ml",price_up,hypermarket-d,4.69,4.99,6.4
+03600542632072,"Shampoo, 400 ml",price_up,hypermarket-d,4.69,4.99,6.4
+03414206010423,"Perfume, 30 ml",price_down,drugstore-b,26.57,26.49,-0.3
+03600521372678,Hair dye,price_up,hypermarket-d,8.79,9.09,3.4
+03600523373109,Hair dye,price_up,hypermarket-d,8.79,9.09,3.4
+03600521831083,"Hair dye, shade 1010",price_up,hypermarket-d,8.79,9.09,3.4
+03600523807123,"Hair dye, shade 410",price_up,hypermarket-d,8.79,9.09,3.4
+03600521935088,"Hair dye, shade 515",price_up,hypermarket-d,8.79,9.09,3.4
+03600523281817,"Hair dye, shade 780",price_up,hypermarket-d,8.79,9.09,3.4
+03600542415071,"Foundation, 50 ml",price_up,hypermarket-d,10.49,10.99,4.8
+03600542415194,"Foundation, 50 ml",price_up,hypermarket-d,10.49,10.99,4.8
+03600542416405,"Foundation, 50 ml",price_up,hypermarket-d,10.49,10.99,4.8
+03600542416436,"Foundation, 50 ml",price_up,hypermarket-d,10.49,10.99,4.8
