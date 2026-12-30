@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from crossprice.run import run
-from crossprice.site import build
+from crossprice.site import apart, build
 from tests.lists import CHAINS, GOODS, PUBLIC, T0, B, C, D, reader
 from tests.test_run import cfg
 
@@ -55,7 +55,7 @@ def test_prices_are_in_euro_and_nothing_is_said_about_stock(published: Path) -> 
 
 def test_a_sale_and_the_lowest_price_are_marked(published: Path) -> None:
     html = page(published)
-    assert '<span class="chip low">Hypermarket D <b>€1.99</b><i>sale</i></span>' in html
+    assert '<span class="chip low">Hypermarket D <b>€1.99</b> <i>sale</i></span>' in html
     assert '<span class="chip">Drugstore A <b>€5.50</b></span>' in html
 
 
@@ -118,3 +118,24 @@ def test_structured_data_is_valid_json(published: Path) -> None:
 
 def test_before_the_first_run(tmp_path: Path) -> None:
     assert "No run yet" in words(page(tmp_path))
+
+
+def test_the_page_and_the_readme_promise_what_the_website_sells(published: Path) -> None:
+    """Weekly Watch checks once a week, so "a short email every morning" was no true promise
+    (until 30 Dec 2026). The plans: https://steadydata.co/pricing/"""
+    readme = (Path(__file__).resolve().parents[1] / "templates" / "README.md.j2").read_text()
+    for text in (words(page(published)), " ".join(readme.split())):
+        assert "a change report comes every day or once a week, with your own Google Sheet" in text
+        assert "every morning" not in text
+
+
+def test_words_and_numbers_stand_apart_without_the_layout(published: Path) -> None:
+    """Search engines read the text without the layout: "compared5,485" is no word."""
+    html = page(published)
+    body = re.sub(r"<(script|style|svg)\b.*?</\1>", "", html[html.index("<main") :], flags=re.S)
+    block = r"</?(?:li|p|ul|ol|h\d|div|section|figure|figcaption|table|t[rdh]|br|dt|dd|dl)\b[^>]*>"
+    text = re.sub(r"<[^>]+>", "", re.sub(block, "\n", body))
+    assert re.findall(r"[a-z]{3}[€\d][\d,.]+|\d[A-Z][a-z]+|\d(?:sale|lowest)\b", text) == []
+    assert "Drugstore A €5.50 " in text
+    assert "€1.99 sale" in text
+    assert apart("<b>10</b>% of <i>it</i>.") == "<b>10</b>% of <i>it</i>."

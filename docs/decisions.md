@@ -561,3 +561,12 @@ The owner's rule of 9 December (no store's or brand's own name on a public page)
 short Croatian names here. So the page shows what the rules read from them: kind, size,
 pieces, shade ("Lip gloss, 14 ml, shade 102"). A kind that no rule knows is left out and
 counted. The names as published stay in `comparison.csv`, so that anyone can check a match.
+
+## D-031 - The offer under the page is the website's, and the text reads without the layout (2026-12-30)
+
+- The page and the README promised "a short email every morning". That is no plan of
+  steadydata.co: the change report comes every day or once a week, with a Google Sheet that is
+  updated after every delivery. A test holds both texts to these words.
+- A label and its number stood side by side by their style alone, so a search engine read
+  "Drugstore A €5.90Hypermarket D €1.99sale". The page is built with a space between them now
+  (`site.apart`); it looks the same.

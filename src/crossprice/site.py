@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import re
 import shutil
 from collections import Counter
 from collections.abc import Sequence
@@ -148,13 +149,23 @@ def environment() -> Environment:
     return env
 
 
+# A label and its number, a chip and the next one, stand side by side by their style alone. Who
+# reads the page without it (a search engine, a screen reader) needs a space: "€5.90 Hypermarket".
+# A closing sign after the element keeps its place: "<b>10</b>%".
+_SIDE_BY_SIDE = re.compile(r"(</(?:span|b|i|a|option|select)>)(?=<(?!/|br|img)|[^\s<.,;:!?)%])")
+
+
+def apart(html: str) -> str:
+    return _SIDE_BY_SIDE.sub(r"\1 ", html)
+
+
 def build(
     data: Path, chains_path: Path, public_path: Path, out: Path, preview: Path | None = None
 ) -> Path:
     chains = load_chains(chains_path)
     public = yaml.safe_load(public_path.read_text(encoding="utf-8"))
     ctx = context(data, chains, public)
-    page = environment().get_template("page.html.j2").render(**ctx)
+    page = apart(environment().get_template("page.html.j2").render(**ctx))
     if out.exists():
         shutil.rmtree(out)
     (out / "assets").mkdir(parents=True)
