@@ -45,6 +45,7 @@ ignore = ["S101"]
 "src/crossprice/products.py" = ["E501"]
 "src/crossprice/visuals.py" = ["E501"]
 "src/crossprice/site.py" = ["RUF001"]
+"scripts/recount.py" = ["E501", "RUF001"]
 
 [tool.mypy]
 python_version = "3.12"
