@@ -1,6 +1,6 @@
 {% set groups_text = (groups|map('lower')|list)|listing if groups else 'beauty, personal care and household' %}
 {% set stores = facts.chains|number ~ ' store chains' %}
-{% set about = (total|n ~ ' ' ~ groups_text ~ ' products at ' ~ stores ~ ' in Croatia, matched by barcode. Shelf prices read on ' ~ facts.shown_day ~ '.') if total else ('Beauty, personal care and household products at ' ~ stores ~ ' in Croatia, matched by barcode and compared once a day.') %}
+{% set about = (total|n ~ ' ' ~ groups_text ~ ' products at ' ~ stores ~ ' in Croatia, each sold by at least two of them. Shelf prices read on ' ~ facts.shown_day ~ '.') if total else ('Beauty, personal care and household products at ' ~ stores ~ ' in Croatia, matched by barcode and compared once a day.') %}
 {% set repo = 'https://github.com/' ~ public.repo %}
 {% set blob = repo ~ '/blob/' ~ public.branch %}
 {% set changelog = repo ~ '/tree/' ~ public.branch ~ '/data/changes' %}

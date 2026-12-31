@@ -16,7 +16,7 @@ size_categories:
 
 # Dataset card: cross-store price comparison
 
-The same beauty, personal care and household products at {{ stores }} in Croatia, matched by barcode (GTIN), with each chain's price in euro, compared once a day. Rendered from the run of {{ day }}.
+The same beauty, personal care and household products at {{ stores }} in Croatia, each sold by at least two of them, matched by barcode (GTIN), with each chain's price in euro, compared once a day. Rendered from the run of {{ day }}.
 {% if facts.trouble %}
 {{ facts.trouble }} These are still the numbers of {{ facts.shown_day }}.
 {% endif %}{% for sentence in facts.left_out %}

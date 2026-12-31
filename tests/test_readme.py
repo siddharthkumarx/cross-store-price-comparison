@@ -231,3 +231,9 @@ def test_workflow_step_names_pass_the_wording_rule() -> None:
     for wf in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
         names = re.findall(r"^\s*-?\s*name:\s*(.+)$", wf.read_text(), re.M)
         assert banned_words("\n".join(names)) == [], wf.name
+
+
+def test_nobody_is_told_that_every_chain_sells_every_product(tmp_path: Path) -> None:
+    run(cfg(tmp_path), T0, reader(GOODS))
+    for name, text in told(tmp_path).items():
+        assert "each sold by at least two of them" in text, name

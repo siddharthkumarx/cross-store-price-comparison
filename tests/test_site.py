@@ -296,6 +296,7 @@ def test_the_head_tells_a_search_engine_what_the_page_is(published: Path) -> Non
     assert len(title) <= 60
     assert 70 <= len(about) <= 160
     assert "four store chains in Croatia" in about
+    assert "each sold by at least two of them" in about
     assert "28 Dec 2026" in about
     assert of(r'<link rel="canonical" href="([^"]*)"') == "https://compare.steadydata.co/"
     assert of(r'<meta property="og:image:alt" content="([^"]*)"')
@@ -348,6 +349,8 @@ def test_structured_data_is_valid_json(published: Path) -> None:
     assert body["spatialCoverage"] == {"@type": "Country", "name": "Croatia"}
     assert 50 <= len(body["description"]) <= 5000
     assert "3 beauty, personal care and household products" in body["description"]
+    # Not every chain sells every product, and no description may sound as if.
+    assert "each sold by at least two of them" in body["description"]
     assert [d["contentUrl"] for d in body["distribution"]] == [
         "https://compare.steadydata.co/data/comparison.csv",
         "https://compare.steadydata.co/data/feed.json",

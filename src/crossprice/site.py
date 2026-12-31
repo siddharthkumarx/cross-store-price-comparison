@@ -126,9 +126,10 @@ def structured(facts: Facts, total: int, public: dict[str, Any]) -> dict[str, An
         "@type": "Dataset",
         "name": "Cross-store price comparison",
         "description": (
-            f"Shelf prices in euro of the same {f'{total:,} ' if total else ''}beauty, personal "
-            f"care and household products at {stores} in Croatia, matched by barcode and "
-            "compared once a day: the lowest price, the highest price and the gap."
+            f"Shelf prices in euro of {f'{total:,} ' if total else ''}beauty, personal care and "
+            f"household products at {stores} in Croatia, each sold by at least two of them, "
+            "matched by barcode and compared once a day: every chain's price, the lowest, the "
+            "highest and the gap."
         ),
         "url": home,
         "sameAs": f"https://github.com/{public['repo']}",

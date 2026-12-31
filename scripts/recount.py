@@ -528,7 +528,7 @@ def check_page(rep: Report, raw: Raw, page: str, site: Path) -> None:
         f"{raw.day} {run['started_at']}",
         "runs.jsonl",
     )
-    rep.find("structured data", "products", r"same ([\d,]+) ", ld["description"], n, CSV_)
+    rep.find("structured data", "products", r"in euro of ([\d,]+) ", ld["description"], n, CSV_)
     rep.find(
         "sitemap.xml",
         "last change",
