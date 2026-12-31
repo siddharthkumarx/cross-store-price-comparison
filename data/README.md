@@ -16,7 +16,7 @@ size_categories:
 
 # Dataset card: cross-store price comparison
 
-The same beauty, personal care and household products at 4 store chains in Croatia, matched by barcode (GTIN), with each chain's price in euro, compared once a day. Rendered from the run of 2026-12-31.
+The same beauty, personal care and household products at four store chains in Croatia, each sold by at least two of them, matched by barcode (GTIN), with each chain's price in euro, compared once a day. Rendered from the run of 2026-12-31.
 
 ## Files
 
@@ -35,17 +35,16 @@ The files carry chain ids and the product names as the chains publish them; the 
 - Prices in euro as in the file; a price that the file marks as a sale is marked here too.
 - Left out: food, alcohol, tobacco, medicines, products for adults, toys and sets.
 
-| chain | price file of | prices read |
+| chain | price file of | barcodes read |
 |---|---|---:|
 | Drugstore A | 2026-12-31 | 38,717 |
 | Drugstore B | 2026-12-31 | 76,153 |
 | Supermarket C | 2026-12-31 | 19,550 |
 | Hypermarket D | 2026-12-31 | 22,544 |
 
-
 ## Limits
 
-- Shelf prices of one branch per chain: other branches can differ. No loyalty prices, no coupons, no stock.
+- Shelf prices of one branch per chain: other branches can differ. No loyalty prices, no coupons and no stock are used.
 - A match is made by barcode and by reading the names against each other. Two chains that write a wrong barcode and a vague name can still slip through; the kind of product is read from short Croatian names by fixed rules ([matching](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/docs/matching.md)).
 
 ## Use

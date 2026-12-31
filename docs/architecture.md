@@ -31,7 +31,8 @@ config/chains.yml
 | `outputs.py` | Run log, status, badges, change files, public feed. |
 | `schedule.py` | The daily slot as data, the gate and the watchdog's question. From F1. |
 | `run.py` | The daily entry point and its exit codes. |
-| `site.py`, `site_assets/` | The page: `page.html.j2`, `style.css`, `app.js`, fonts, icons. |
+| `facts.py` | What the page and the README may say about the run they show: its day, missing chains, a late or held run, older files, which moves cannot be known (D-032). |
+| `site.py`, `site_assets/` | The page: `page.html.j2`, `style.css`, `app.js` (the search only; the page works without it), fonts, icons, `sitemap.xml`, `robots.txt`. |
 | `readme.py`, `visuals.py` | README, dataset card and SVGs, rendered from the latest run. |
 | `alert.py` | Whether a run needs an issue, and its text. |
 | `checks.py` | Tries a new chain on GitHub before it is added (`checks/request.yml`). |

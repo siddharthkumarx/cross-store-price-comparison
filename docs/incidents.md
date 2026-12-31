@@ -292,3 +292,25 @@ are in [its incident log](https://github.com/siddharthkumarx/ecommerce-price-mon
   D-029).
 - **Detection:** the number of products against the run before, the age of each file, and an
   issue when a chain is missing twice in a row.
+
+## INC-012 - Some counts were not what their label said (2026-12-28 to 2026-12-31)
+
+- **What happened:** on 31 December the page said "Price moves today 817". Those were 566 price
+  moves and 251 products with a new cheapest chain. On the three days before, the number of
+  products whose lowest price is a sale price was one too low. The run log counted 20 to 31
+  products too many as "the same price at every chain". Of 300 products checked by lot, one was
+  a wrong match (30 ml and 50 ml) and 15 had a wrong word or number in the title. A late run on
+  29 December was not named as late. No wrong price was found.
+- **Cause:** a gap was rounded to one decimal before it was counted, so 0.04 % became "the same
+  price". Two kinds of rows were added up under one label. A number glued to a word was not
+  read ("SERUM30"), and a sun factor or "3 in 1" was read as a size or a shade. The tests used
+  the same code as the page, so they agreed with it.
+- **Fix:** the counts are made from cents. Price moves and new cheapest chains are two numbers.
+  The rules read sizes, sun factors and packs better, and they read the size column of a
+  chain's file too. The page and the README name the day of every number, and a late run.
+- **Data:** nothing in `data/` was edited. The run log keeps the old counts of these four days.
+  The wrong pair and the wrong titles leave the page with the first daily run after the change.
+- **Tests:** `test_counts_are_made_from_cents_not_from_rounded_gaps`,
+  `test_moves_are_told_by_kind_and_chain`, `tests/test_attacks.py` and `tests/test_recount.py`.
+- **Detection:** `scripts/recount.py` counts every published number again without the page's
+  code (D-032).

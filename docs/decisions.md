@@ -570,3 +570,30 @@ counted. The names as published stay in `comparison.csv`, so that anyone can che
 - A label and its number stood side by side by their style alone, so a search engine read
   "Drugstore A €5.90Hypermarket D €1.99sale". The page is built with a space between them now
   (`site.apart`); it looks the same.
+
+## D-032 - A still page tells its day, long lists are told by kind, and every number is counted twice (2026-12-31)
+
+- **No "today".** The page, the README and the pictures are files. They stay the same until
+  the next run, also when that run is late, held or missing. So each number names its day, and
+  the words for it come from one place, `facts.py`, for the page and the README alike. A chain
+  that is missing, a late run, an older price file and a price move that cannot be known are
+  each said in one sentence.
+- **Long lists are told by kind.** The page was 21 phone screens long and said "Hair dye"
+  14 times in one list. Now one line holds the price moves of one kind at one chain in one
+  direction, and the comparison has one line for each kind: the one with the widest gap. The
+  rest folds behind a checkbox and its label, by style alone. Every row stays in the text, so a
+  search engine and a reader without a script get all of it. A browser that does not know the
+  selector shows everything.
+- **On a phone a table becomes cards** with the name of each column beside its value. No column
+  is hidden.
+- **Price moves and new cheapest chains are two numbers.** One price move can make a new
+  cheapest chain, so one sum counted it twice.
+- **Counts are made from cents,** never from a gap that was rounded for the eye.
+- **A set of two products is left out,** such as a razor with a gel. Its name does not say how
+  much of the price belongs to which part. More of the same ("250 + 50 ml") is no set.
+- **A price for members, with a coupon or in an app is never the price,** and a sale price
+  above the shelf price leaves the row out: nobody can say which of the two is right.
+- **Every published number is counted again** by `scripts/recount.py`, which imports none of
+  the page's code. The tests run it for ten kinds of day. The first result, with 300 products
+  checked by lot, is in `checks/results/compare-audit-0101/`.
+- No check, hold, limit or pace was changed.

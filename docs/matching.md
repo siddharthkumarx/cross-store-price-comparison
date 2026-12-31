@@ -8,7 +8,9 @@ cannot see. Code: `src/crossprice/products.py` and `src/crossprice/compare.py`.
 A barcode is normalised to 14 digits. It counts only with a right check digit, and not
 when its prefix is reserved for a shop's own use or when it is a filler such as
 123456789012. A price under 5 cents is no price: one chain lists its gifts with purchase
-at 2 cents.
+at 2 cents. The price is what everybody pays for one piece at the shelf: a price for members,
+with a coupon, in an app or for a kilo or a litre is never taken for it. A row whose sale price
+is above its shelf price is left out.
 
 A shared barcode is strong evidence, not the truth. In the first files, two chains wrote
 one barcode for different shades of one powder (four times in one series), for a 25 ml and
@@ -17,8 +19,8 @@ a 55 ml cream, and for an eau de toilette and an eau de parfum of one name.
 ## 2. In scope
 
 Beauty, personal care and household. Left out: food and drink, alcohol, tobacco,
-medicines and food supplements, products for adults, pet food, toys, clothes, and sets,
-whose content a name does not state.
+medicines and food supplements, products for adults, pet food, toys, clothes, and sets of two
+products, such as a perfume with a shower gel. More of the same ("250 + 50 ml") is no set.
 
 - One chain's file has a category column. Its answer decides for the products it lists,
   and a brand that it sells mostly outside our groups is left out at the others too.
@@ -31,13 +33,15 @@ whose content a name does not state.
 
 Every chain writes its own short Croatian name. From each one the rules read the kind,
 the amount in ml or g, the pieces or washes, the shade, the sun protection factor or
-percentage, and whether a scent is an eau de parfum, de toilette or de cologne. The
-product is set aside when two names state one of these and do not agree:
+percentage, and whether a scent is an eau de parfum, de toilette or de cologne. Where a name
+states no amount, the size column of the chain's own file counts, if that column mostly agrees
+with the names beside it. A sun factor ("SPF 50+"), an age ("45+") and "3 in 1" are no size and
+no shade. "6 + 2" is a pack of 8. The product is set aside when two names state one of these and do not agree:
 
 | reason | what the names say |
 |---|---|
 | `kind` | two exact kinds that differ, such as eyeliner and lip liner |
-| `size` | amounts more than 3 % apart, 2.25 l and 2.5 l |
+| `size` | amounts more than 3 % apart, 2.25 l and 2.5 l, in the names or in a size column |
 | `pack` | another number of pieces or washes |
 | `shade` | numbers that share none, for make-up and hair dye |
 | `strength` | SPF 30 and SPF 50, 6 % and 12 %, EDT and EDP |
@@ -63,9 +67,28 @@ them, and 200 more drawn at random.
   set aside by a rule. The rest are real prices: most of the widest gaps are one chain's
   sale against the others' usual price.
 
+## What was read on 31 December 2026
+
+300 published products, drawn by lot with a fixed seed. 177 are the same product with a size
+that two chains or more state. For 108 the names fit, but the size could not be checked. 14
+could not be judged. One was a wrong match, and is now set aside. 15 had a wrong word or number
+in the title; most rules behind them were changed. Every line and what could not be checked:
+[`checks/results/compare-audit-0101/`](../checks/results/compare-audit-0101/matching.md).
+
+`tests/test_attacks.py` holds rows made up to fool the matcher: a barcode used again,
+multipacks, a price for a kilo, a price for members, a price of 0 or 1 cent, a changed name,
+the file of the day before.
+
+A barcode that stands for another product than the day before is no price move: the change
+file leaves it out.
+
 ## What the rules cannot see
 
 - Two chains that both write a vague name for one wrong barcode.
+- A shade that is told in words only ("light brown", "medium brown"): 2 of the 5,566 products
+  of 31 December.
+- A line or a variant of one brand whose name one chain cuts short.
+- An amount in ml at one chain and in g at another.
 - A changed recipe or a new pack design under an old barcode.
 - A kind that a rule reads wrongly from a cut-off word. The price is still right; the
   title is not.

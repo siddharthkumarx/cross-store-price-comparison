@@ -9,8 +9,8 @@ A daily cross-store price comparison: the same products at several store chains,
 by barcode, compared every day. Public portfolio repository of Siddharth Kumar, Founder
 of SteadyData (steadydata.co). Readers: clients first, engineers second. **Every number
 shown anywhere comes from a committed run** (`data/runs.jsonl`, `data/latest/`); none is
-typed by hand, except those of 28 December 2026 in `docs/matching.md` and
-`docs/sources.md`, which name their day.
+typed by hand, except those in `docs/matching.md`, `docs/sources.md` and
+`docs/incidents.md`, which name their day.
 
 ## Hard rules
 
@@ -141,7 +141,21 @@ uv run mypy
 uv run pytest
 uv run python -m crossprice.site --out site             # the page, from the committed data
 scripts/make_media.sh                                   # README visuals and the preview image
+python scripts/recount.py                               # every published number, counted again
 ```
+
+`scripts/recount.py` reads `site/index.html`, so build the page first. It must import nothing
+from `crossprice` (D-032). When you add a number to the page, add it there too.
+
+### Words about the day
+
+The page and the README are files that stay until the next run. Never write "today" or "now"
+beside a number. Take the day, a missing chain, a late run and the rest from `facts.py`.
+
+### Folds
+
+A long list folds with a checkbox and its label (`fold` in `page.html.j2`), never with a
+script, and never by leaving rows out. A table on a phone names each column beside its value.
 
 `UV_SYSTEM_CERTS=1` may be needed in the sandbox for uv to trust the proxy CA.
 
@@ -155,6 +169,7 @@ data/            outputs committed by the daily workflow
 docs/            maintainers (this guide), architecture, matching, sources, decisions,
                  incidents, repo-settings
 templates/       README and dataset card
+scripts/         media, checks, recount.py
 tests/           pytest; tests/lists.py holds the four small price files
 ```
 
