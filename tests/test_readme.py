@@ -19,9 +19,10 @@ from crossprice.readme import (
 )
 from crossprice.readme import main as readme_main
 from crossprice.run import run
-from tests.lists import GOODS, ROOT, T0, B, D, reader
+from tests.lists import GOODS, ROOT, T0, B, C, D, dyes, reader
 from tests.test_run import cfg
 
+DAY = timedelta(days=1)
 TEMPLATES = ("README.md.j2", "DATASET_CARD.md.j2")
 
 
@@ -58,7 +59,7 @@ def test_readme_client_part_comes_first(rendered: dict[str, str]) -> None:
         "Open the live page",
         "Your own report would use your products and your competitors",
         "## What does a daily cross-store price comparison give you?",
-        "### What moved in the newest run",
+        "### What moved between 2026-12-28 and 2026-12-29",
         "## How do you know it is the same product?",
         "## Why can you trust these numbers?",
         "## How does it work?",
@@ -89,9 +90,89 @@ def test_numbers_come_from_the_run(rendered: dict[str, str]) -> None:
     assert "| Shampoo, 950 ml | €5.50 | **€4.70** | €5.29 | €5.99 | 27.4% |" in text
     assert "MARKA" not in text
     assert "1 price went down, 1 price went up, 1 product has a new cheapest chain" in text
-    assert "| Lipstick, shade 30 | Drugstore B | €10.00 | €8.00 | -20.0% |" in text
+    assert "| Lipstick, shade 30 | Drugstore B | 1 | €10.00 to €8.00, down 20.0% |" in text
     assert "2026-12-29" in text
     assert "$" not in re.sub(r"\{.*?\}", "", text)
+
+
+def told(tmp_path: Path) -> dict[str, str]:
+    ctx = context(tmp_path / "data", ROOT)
+    return {name: render(ROOT / "templates" / name, ctx) for name in TEMPLATES}
+
+
+def test_long_lists_of_moves_are_told_by_kind(tmp_path: Path) -> None:
+    run(cfg(tmp_path), T0, reader({**GOODS, **dyes(14, "5,00")}))
+    run(cfg(tmp_path), T0 + DAY, reader({**GOODS, **dyes(14, "7,00")}))
+    text = told(tmp_path)["README.md.j2"]
+    moved = text[text.index("### What moved") : text.index("## How do you know")]
+    assert moved.count("Hair dye") == 1
+    assert "| Hair dye | Drugstore A | 14 | up 40.0% |" in moved
+    # A blank line would end the table: every row follows the one before.
+    assert re.search(r"\| products \| price \|\n\|[-|: ]+\|\n\| Hair dye [^\n]+\n", moved)
+    for name, whole in told(tmp_path).items():
+        lines = whole.splitlines()
+        for i, line in enumerate(lines[:-2]):
+            broken = line.startswith("|") and not lines[i + 1] and lines[i + 2].startswith("|")
+            assert not broken, (name, line)
+        assert "\n\n\n" not in whole
+
+
+def test_a_still_file_never_says_today(tmp_path: Path) -> None:
+    """The README is rendered by a run. On a day without one, "today" is untrue (INC-012)."""
+    for number, problems in enumerate([{}, {C: "http 403"}, {B: "x", C: "y"}]):
+        run(cfg(tmp_path), T0 + number * DAY, reader(GOODS, problems))
+        for name, text in told(tmp_path).items():
+            own = text.split("## What broke")[0] + text.partition("## Want this")[2]
+            assert not re.search(r"\b(today|yesterday|newest run)\b", own, re.I), name
+
+
+def test_the_readme_names_a_missing_chain(tmp_path: Path) -> None:
+    run(cfg(tmp_path), T0, reader(GOODS))
+    run(cfg(tmp_path), T0 + DAY, reader(GOODS, {C: "http 403"}))
+    files = told(tmp_path)
+    missing = (
+        "Supermarket C is not in this comparison: its price file could not be read on 29 Dec 2026."
+    )
+    text = files["README.md.j2"]
+    assert missing in text[: text.index("## What does")]
+    assert "three store chains" in text[: text.index("## What does")]
+    assert "four store chains" not in text[: text.index("## What does")].lower()
+    assert "4 store chains" not in text[: text.index("## What does")]
+    assert "| Shampoo, 950 ml | €5.50 | €4.70 | not used | **€1.99** (sale) | 176.4% |" in text
+    assert "so its price moves are not known." in text
+    card = files["DATASET_CARD.md.j2"]
+    assert missing in card
+    assert "| Supermarket C | not used | none |" in card
+
+
+def test_the_readme_of_a_held_day_dates_its_numbers(tmp_path: Path) -> None:
+    run(cfg(tmp_path), T0, reader(GOODS))
+    run(cfg(tmp_path), T0 + DAY, reader(GOODS, {B: "x", C: "y"}))
+    for name, text in told(tmp_path).items():
+        assert (
+            "The run of 29 Dec 2026, 08:00 UTC was held by our own checks (2 of 4 chains read), "
+            "so nothing new was published. These are still the numbers of 28 Dec 2026."
+        ) in text, name
+
+
+def test_the_readme_of_a_day_without_a_change(tmp_path: Path) -> None:
+    run(cfg(tmp_path), T0, reader(GOODS))
+    run(cfg(tmp_path), T0 + DAY, reader(GOODS))
+    text = told(tmp_path)["README.md.j2"]
+    assert "### What moved between 2026-12-28 and 2026-12-29" in text
+    assert "No chain changed a price of a compared product." in text
+
+
+def test_a_second_run_of_a_day_tells_its_own_moves(tmp_path: Path) -> None:
+    run(cfg(tmp_path), T0, reader(GOODS))
+    lower = {**GOODS, 2: {**GOODS[2], B: (GOODS[2][B][0], "8,00")}}
+    run(cfg(tmp_path), T0 + DAY, reader(lower))
+    run(cfg(tmp_path), T0 + DAY + timedelta(hours=3), reader(GOODS))
+    files = told(tmp_path)
+    text = files["README.md.j2"]
+    assert "1 price went up." in text
+    assert "went down" not in text
+    assert "| 2 on 2026-12-29 |" in files["DATASET_CARD.md.j2"]  # the day's file holds both runs
 
 
 def test_every_column_of_the_file_is_in_the_dictionary(

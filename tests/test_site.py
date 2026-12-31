@@ -15,7 +15,7 @@ from crossprice.chains import Chain
 from crossprice.reading import ChainRead
 from crossprice.run import run
 from crossprice.site import apart, build
-from tests.lists import CHAINS, GOODS, PUBLIC, T0, A, B, C, D, Goods, read, reader
+from tests.lists import CHAINS, GOODS, PUBLIC, T0, A, B, C, D, dyes, read, reader
 from tests.test_run import cfg
 
 DAY = timedelta(days=1)
@@ -211,13 +211,6 @@ def test_a_second_run_of_a_day_shows_its_own_moves_only(published: Path) -> None
 
 
 # -- a long list is folded, and nothing of it is lost -------------------------------------
-def dyes(n: int, price: str) -> Goods:
-    name = "MARKA BOJA ZA KOSU"
-    return {
-        200 + i: {A: (f"{name} {i + 1}", price), B: (f"{name} {i + 1}", "6,00")} for i in range(n)
-    }
-
-
 @pytest.fixture
 def dyed(tmp_path: Path) -> Path:
     run(cfg(tmp_path), T0, reader({**GOODS, **dyes(14, "5,00")}))

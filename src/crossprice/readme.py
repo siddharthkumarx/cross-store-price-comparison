@@ -2,8 +2,9 @@
 
     python -m crossprice.readme [--data data]
 
-Run by the daily workflow after every run, so every number, real row and "what moved
-today" line matches the newest committed data. Templates live in ``templates/``;
+Run by the daily workflow after every run, so every number, real row and price move
+matches the newest committed data. Both are still files: they name the day of their
+numbers and never say "today" (``facts.py``, INC-012). Templates live in ``templates/``;
 rendered files never contain template syntax or HTML comments (tests/test_readme.py).
 
 The owner's wording rule: no public text uses a word in ``BANNED`` ("free sample" is
@@ -31,8 +32,9 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from crossprice import compare
 from crossprice.chains import load_chains
 from crossprice.compare import Product
-from crossprice.outputs import last_published, read_runs
-from crossprice.site import LAW, changes_of
+from crossprice.facts import Facts, number
+from crossprice.outputs import read_runs
+from crossprice.site import LAW, changes_of, changes_of_day
 
 ROOT = Path(__file__).resolve().parents[2]
 BANNED = re.compile(
@@ -42,6 +44,7 @@ BANNED = re.compile(
 )
 ALLOWED = re.compile(r"\bfree\s+samples?\b", re.IGNORECASE)
 ROWS_SHOWN = 6
+MOVES_SHOWN = 6
 EVENT_WORDS = {
     "price_down": ("price went down", "prices went down"),
     "price_up": ("price went up", "prices went up"),
@@ -52,7 +55,7 @@ FIELDS = [
     ("group", "text", "Beauty, Personal care or Household"),
     ("kind", "text", "The kind of product, read from the chains' own names"),
     ("product", "text", "Kind, size, pieces and shade in plain English"),
-    ("chains", "integer", "Chains that list the barcode today"),
+    ("chains", "integer", "Chains that list the barcode"),
     ("lowest_eur", "EUR", "Lowest price"),
     ("lowest_at", "text", "Chain id(s) at the lowest price"),
     ("highest_eur", "EUR", "Highest price"),
@@ -111,13 +114,14 @@ def context(data: Path, root: Path = ROOT) -> dict[str, Any]:
     public = yaml.safe_load((root / "config" / "public.yml").read_text(encoding="utf-8"))
     chains = load_chains(root / "config" / "chains.yml")
     runs = read_runs(data)
-    shown = last_published(runs)
-    if shown is None:
+    facts = Facts(runs, {c.id: c.alias for c in chains})
+    shown = facts.shown
+    if not shown:
         raise ValueError("no good run yet: nothing to render")
     items = compare.read_comparison(data / "latest" / "comparison.csv", chains)
     changes = changes_of(data, shown)
     repo_url = f"https://github.com/{public['repo']}"
-    good = [r for r in runs if r["status"] in ("ok", "partial")]
+    moves = compare.moves(changes)
     return {
         "pub": public,
         "law": LAW,
@@ -128,14 +132,17 @@ def context(data: Path, root: Path = ROOT) -> dict[str, Any]:
         "status": json.loads((data / "status.json").read_text(encoding="utf-8")),
         "comp": shown["comparison"],
         "chains": chains,
-        "names": {c.id: c.alias for c in chains},
-        "reports": {r["retailer_id"]: r for r in shown["retailers"]},
+        "facts": facts,
+        "stores": f"{number(facts.chains)} store chains",
+        "names": facts.names,
+        "reports": facts.reports,
         "day": shown["started_at"][:10],
-        "first_day": good[0]["started_at"][:10],
-        "first": len(good) < 2,
+        "before": facts.previous["started_at"][:10] if facts.previous else "",
         "rows": rows_to_show(items),
-        "changes": compare.biggest([c for c in changes if c["change_pct"]], 6),
-        "change_count": len(changes),
+        "moves": moves[:MOVES_SHOWN],
+        "moves_more": len(moves) - MOVES_SHOWN,
+        "changes": changes,
+        "day_changes": len(changes_of_day(data, shown)),
         "change_summary": change_summary(changes),
         "checks": shown.get("checks", []),
         "held_why": compare.HELD_WHY,
@@ -172,8 +179,10 @@ def render(template: Path, ctx: dict[str, Any]) -> str:
     env.filters["md"] = lambda v: str(v).replace("|", "\\|")
     env.filters["eur"] = lambda v: f"€{float(v) if isinstance(v, str) else v / 100:,.2f}"
     env.filters["n"] = lambda v: f"{int(v):,}"
+    env.filters["number"] = number
     text = env.get_template(template.name).render(**ctx)
-    return "\n".join(line.rstrip() for line in text.splitlines()).strip() + "\n"
+    text = "\n".join(line.rstrip() for line in text.splitlines())
+    return re.sub(r"\n{3,}", "\n\n", text).strip() + "\n"
 
 
 def main(argv: list[str] | None = None) -> int:

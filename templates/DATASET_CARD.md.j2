@@ -16,15 +16,19 @@ size_categories:
 
 # Dataset card: cross-store price comparison
 
-The same beauty, personal care and household products at {{ chains | length }} store chains in Croatia, matched by barcode (GTIN), with each chain's price in euro, compared once a day. Rendered from the run of {{ day }}.
-
+The same beauty, personal care and household products at {{ stores }} in Croatia, matched by barcode (GTIN), with each chain's price in euro, compared once a day. Rendered from the run of {{ day }}.
+{% if facts.trouble %}
+{{ facts.trouble }} These are still the numbers of {{ facts.shown_day }}.
+{% endif %}{% for sentence in facts.left_out %}
+{{ sentence }}
+{% endfor %}
 ## Files
 
 | file | rows | what |
 |---|---:|---|
 | `latest/comparison.csv` | {{ comp.products_matched | n }} | one row per product that two chains or more sell |
 | `latest/held.csv` | {{ comp.held_total | n }} products | one barcode, but the chains' names or prices disagree: not compared, with the reason |
-| `changes/YYYY/YYYY-MM-DD.csv` | {{ change_count | n }} on {{ day }} | price moves and new cheapest chains |
+| `changes/YYYY/YYYY-MM-DD.csv` | {{ day_changes | n }} on {{ day }} | price moves and new cheapest chains |
 | `runs.jsonl` | {{ status.runs_total | n }} | one line per run, with every data check |
 
 The files carry chain ids and the product names as the chains publish them; the README and the page show chains by kind and letter and products by kind, size and shade.
@@ -35,14 +39,14 @@ The files carry chain ids and the product names as the chains publish them; the 
 - Prices in euro as in the file; a price that the file marks as a sale is marked here too.
 - Left out: food, alcohol, tobacco, medicines, products for adults, toys and sets.
 
-| chain | price file of | prices read |
+| chain | price file of | barcodes read |
 |---|---|---:|
-{% for c in chains %}{% set r = reports.get(c.id, {}) %}| {{ c.alias }} | {{ r.file_date[:10] if r.status == "ok" else "not used in this run" }} | {{ r.with_barcode | default(0) | n }} |
+{% for c in chains %}{% set r = reports.get(c.id, {}) %}| {{ c.alias }} | {% if r.get("status") == "ok" %}{{ r.file_date[:10] }} | {{ r.with_barcode | n }}{% else %}not used | none{% endif %} |
 {% endfor %}
 
 ## Limits
 
-- Shelf prices of one branch per chain: other branches can differ. No loyalty prices, no coupons, no stock.
+- Shelf prices of one branch per chain: other branches can differ. No loyalty prices, no coupons and no stock are used.
 - A match is made by barcode and by reading the names against each other. Two chains that write a wrong barcode and a vague name can still slip through; the kind of product is read from short Croatian names by fixed rules ([matching]({{ blob }}/docs/matching.md)).
 
 ## Use

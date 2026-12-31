@@ -1,22 +1,28 @@
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="assets/hero-still.svg">
-    <img src="assets/hero.svg" width="820" alt="Same product, different price: {% for p in rows[:1] %}{{ p.title }} costs {{ p.low | eur }} at one chain and {{ p.high | eur }} at another ({{ p.gap_pct }}% apart) on {{ day }}. {% endfor %}{{ comp.products_matched | n }} products compared across {{ chains | length }} store chains in that run.">
+    <img src="assets/hero.svg" width="820" alt="Same product, different price: {% for p in rows[:1] %}{{ p.title }} costs {{ p.low | eur }} at one chain and {{ p.high | eur }} at another ({{ p.gap_pct }}% apart) on {{ day }}. {% endfor %}{{ comp.products_matched | n }} products compared across {{ stores }} in that run.">
   </picture>
 </p>
 
-# Cross-store price comparison: one product, {{ chains | length }} store chains, every day
+# Cross-store price comparison: one product, {{ stores }}, once a day
 
-**The same beauty, personal care and household products at {{ chains | length }} store chains, matched by barcode and compared every day: who is cheapest and how far the prices are apart. {{ comp.products_matched | n }} products in the run of {{ day }}; on {{ comp.gap_worth_a_look | n }} of them the dearest chain asked at least 10% more than the cheapest.**
+**The same beauty, personal care and household products at {{ stores }} in Croatia, matched by barcode and compared once a day: who is cheapest and how far the prices are apart. {{ comp.products_matched | n }} products in the run of {{ day }}; on {{ comp.gap_worth_a_look | n }} of them the dearest chain asked at least 10% more than the cheapest.**
 
-[![last run]({{ badge }}/last-run.json)]({{ repo_url }}/actions/workflows/daily.yml)
+{% if facts.trouble %}**{{ facts.trouble }} These are still the numbers of {{ facts.shown_day }}.**
+
+{% endif %}{% for sentence in facts.left_out %}{{ sentence }}
+
+{% endfor %}{% if facts.older_files %}{{ facts.older_files }}
+
+{% endif %}[![last run]({{ badge }}/last-run.json)]({{ repo_url }}/actions/workflows/daily.yml)
 [![days running]({{ badge }}/days-running.json)]({{ blob }}/data/status.json)
 [![matched products]({{ badge }}/matched-products.json)]({{ blob }}/data/latest/comparison.csv)
 [![CI]({{ repo_url }}/actions/workflows/ci.yml/badge.svg)]({{ repo_url }}/actions/workflows/ci.yml)
 
-**[Open the live page]({{ pub.dashboard }})** · **[Download today's comparison (CSV)]({{ blob }}/data/latest/comparison.csv)** · [Change log]({{ repo_url }}/tree/{{ pub.branch }}/data/changes) · [Run feed (JSON)]({{ blob }}/data/public/feed.json)
+**[Open the live page]({{ pub.dashboard }})** · **[Download the comparison of {{ day }} (CSV)]({{ blob }}/data/latest/comparison.csv)** · [Change log]({{ repo_url }}/tree/{{ pub.branch }}/data/changes) · [Run feed (JSON)]({{ blob }}/data/public/feed.json)
 
-Your own report would use your products and your competitors, in your country. This repository shows the method in public with four chains in Croatia, because the law there makes traders publish their retail prices as a file and lets software collect them ([{{ law.name }}]({{ law.url }})).
+Your own report would use your products and your competitors, in your country. This repository shows the method in public with {{ chains | length | number }} chains in Croatia, because the law there makes traders publish their retail prices as a file and lets software collect them ([{{ law.name }}]({{ law.url }})).
 
 ## What does a daily cross-store price comparison give you?
 
@@ -24,20 +30,21 @@ One row per product that two chains or more sell: every chain's price in euro, w
 
 | product | {% for c in chains %}{{ c.alias }} | {% endfor %}gap |
 |---|{% for c in chains %}---:|{% endfor %}---:|
-{% for p in rows %}| {{ p.title | md }} | {% for c in chains %}{% for o in p.offers if o.chain == c.id %}{% if o.cents == p.low %}**{{ o.cents | eur }}**{% else %}{{ o.cents | eur }}{% endif %}{% if o.on_sale %} (sale){% endif %}{% endfor %} | {% endfor %}{{ p.gap_pct }}% |
+{% for p in rows %}| {{ p.title | md }} | {% for c in chains %}{% for o in p.offers if o.chain == c.id %}{% if o.cents == p.low %}**{{ o.cents | eur }}**{% else %}{{ o.cents | eur }}{% endif %}{% if o.on_sale %} (sale){% endif %}{% else %}{% if reports.get(c.id, {}).get("status") != "ok" %}not used{% endif %}{% endfor %} | {% endfor %}{{ p.gap_pct }}% |
 {% endfor %}
 Bold is the lowest price; "sale" is the mark in the chain's own file.
 
-### What moved {% if first %}since the first run{% else %}in the newest run{% endif %}
+### What moved{% if before and before != day %} between {{ before }} and {{ day }}{% elif before %} since {{ facts.since }}{% endif %}
 
-{% if first %}The comparison started on {{ first_day }}. From the second run on, every price that a chain changed stands here.{% else %}{{ change_summary[:1] | upper }}{{ change_summary[1:] }}.{% endif %}
-{% if changes %}
-
-| product | chain | before | now | |
-|---|---|---:|---:|---:|
-{% for c in changes %}| {{ c.product | md }} | {{ names.get(c.chain, c.chain) }} | {{ c.before | eur }} | {{ c.now | eur }} | {{ c.change_pct }}% |
+{% if not before %}The comparison started on {{ day }}. From the second run on, every price that a chain changed stands here.{% else %}{{ change_summary[:1] | upper }}{{ change_summary[1:] }}.{% endif %}
+{% for sentence in facts.unknown_moves %}
+{{ sentence }}
 {% endfor %}
-All {{ change_count | n }} rows of the day: [`data/changes/{{ day[:4] }}/{{ day }}.csv`]({{ blob }}/data/changes/{{ day[:4] }}/{{ day }}.csv).
+{% if moves %}
+| product | chain | products | price |
+|---|---|---:|---|
+{% for g in moves %}{% set way = "up" if g.up else "down" %}{% set r = g.rows[0] %}| {% if g.rows | length == 1 %}{{ r.product | md }} | {{ names[g.chain] }} | 1 | {{ r.before | eur }} to {{ r.now | eur }}, {{ way }} {{ g.most }}% |{% else %}{{ g.kind | md }} | {{ names[g.chain] }} | {{ g.rows | length | n }} | {{ way }} {% if g.least != g.most %}{{ g.least }}% to {% endif %}{{ g.most }}% |{% endif %}{{ "\n" }}{% endfor %}
+{% if moves_more > 0 %}{{ moves_more | n }} more lines like these are on [the page]({{ pub.dashboard }}). {% endif %}{% endif %}{% if changes %}Every row, one per product: [`data/changes/{{ day[:4] }}/{{ day }}.csv`]({{ blob }}/data/changes/{{ day[:4] }}/{{ day }}.csv).
 {% endif %}
 
 ## How do you know it is the same product?
@@ -65,7 +72,7 @@ A chain whose file is older than three days, has lost half of its rows or moved 
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="assets/pipeline-still.svg">
-    <img src="assets/pipeline.svg" width="760" alt="How it works: 1 Read {{ run.retailers_ok }} price files with {{ run.offers_live | n }} barcodes. 2 Match by barcode, then read the names against each other. 3 Compare {{ comp.products_matched | n }} products: lowest price and gap. 4 Publish CSV, page and change log every day.">
+    <img src="assets/pipeline.svg" width="760" alt="How it works: 1 Read {{ run.retailers_ok }} price files with {{ run.offers_live | n }} barcodes. 2 Match by barcode, then read the names against each other. 3 Compare {{ comp.products_matched | n }} products: lowest price and gap. 4 Publish CSV, page and change log once a day.">
   </picture>
 </p>
 
@@ -96,7 +103,7 @@ The same method works for your products and the competitors you name. You get a 
 
 **What does "gap" mean?** The highest price minus the lowest, as a percentage of the lowest, for one product on one day. It is a number, not a judgment of any chain.
 
-**Do the prices include sales, loyalty prices and coupons?** Sales yes, marked as such. Loyalty prices and coupons are not in the files. Stock is not in them either, so nothing here says whether a product is on the shelf.
+**Do the prices include sales, loyalty prices and coupons?** Sales yes, marked as such. Loyalty prices and coupons are not used. Stock is not in the files, so nothing here says whether a product is on the shelf.
 
 **Can I get my own products and competitors?** Yes, see [Want this for your own store?](#want-this-for-your-own-store). The first delivery is a free sample.
 

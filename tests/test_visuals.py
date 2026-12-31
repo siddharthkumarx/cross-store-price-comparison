@@ -11,7 +11,7 @@ import pytest
 
 from crossprice.run import run
 from crossprice.visuals import MIN_HEADING_PX, MIN_TEXT_PX, write_all
-from tests.lists import CHAINS, GOODS, ROOT, T0, reader
+from tests.lists import CHAINS, GOODS, ROOT, T0, C, reader
 from tests.test_run import cfg
 
 
@@ -52,6 +52,16 @@ def test_numbers_are_in_the_alt_text(svgs: Path) -> None:
     assert desc is not None
     assert "Hypermarket D €1.99" in desc.group(1)
     assert "3 products compared" in desc.group(1)
+
+
+def test_the_pictures_say_only_what_the_run_read(tmp_path: Path) -> None:
+    run(cfg(tmp_path), T0, reader(GOODS, {C: "http 403"}))
+    write_all(tmp_path / "data", CHAINS, tmp_path / "assets")
+    for name in ("hero", "pipeline"):
+        text = (tmp_path / "assets" / f"{name}.svg").read_text()
+        assert "every day" not in text
+        assert "4 store chains" not in text
+    assert "3 store chains" in (tmp_path / "assets" / "hero.svg").read_text()
 
 
 def _playwright() -> bool:

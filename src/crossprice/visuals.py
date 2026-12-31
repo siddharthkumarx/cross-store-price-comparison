@@ -136,7 +136,7 @@ def hero(facts: dict[str, Any]) -> Visual:
     high = max(o["cents"] for o in offers)
     parts = [
         '<g class="b1"><text class="h" x="48" y="84" font-size="46">Same product, different price</text>'
-        f'<text class="b" x="48" y="134" font-size="30">{facts["chains"]} store chains, compared every day</text></g>',
+        f'<text class="b" x="48" y="134" font-size="30">{facts["chains_ok"]} store chains, compared once a day</text></g>',
         f'<g class="b2"><rect x="32" y="168" width="936" height="{120 + 62 * len(offers)}" rx="14" fill="{PAGE}" stroke="{LINE}" stroke-width="2"/>'
         '<text class="m" x="64" y="214" font-size="30">Same barcode</text>'
         f'<text class="t" x="64" y="252" font-size="32">{_esc(_fit(facts["hero_title"], 46))}</text></g>',
@@ -186,10 +186,10 @@ def pipeline(facts: dict[str, Any]) -> Visual:
         ("1 Read", f"{facts['chains_ok']} price files a day", f"{facts['barcodes']:,} barcodes"),
         ("2 Match", "barcode, then the names", f"{facts['held']:,} set aside"),
         ("3 Compare", "lowest price and gap", f"{facts['products']:,} products"),
-        ("4 Publish", "CSV, page, change log", "every day"),
+        ("4 Publish", "CSV, page, change log", "once a day"),
     ]
     w, h = 1000, 700
-    parts = ['<text class="h" x="48" y="76" font-size="44">How it works, every day</text>']
+    parts = ['<text class="h" x="48" y="76" font-size="44">How it works, once a day</text>']
     animation = ""
     for i, (head, line1, line2) in enumerate(steps):
         x, y = 32 + (i % 2) * 484, 116 + (i // 2) * 280
@@ -205,7 +205,7 @@ def pipeline(facts: dict[str, Any]) -> Visual:
     return Visual(
         width=w,
         height=h,
-        title="How it works, every day",
+        title="How it works, once a day",
         desc=(
             f"1 Read: {facts['chains_ok']} price files, {facts['barcodes']:,} barcodes. "
             f"2 Match: by barcode, then the chains' names are read against each other; "
@@ -230,7 +230,6 @@ def collect(data: Path, chains_path: Path) -> dict[str, Any]:
     best = rows_to_show(read_comparison(data / "latest" / "comparison.csv", chains), 1)[0]
     comp = shown["comparison"]
     return {
-        "chains": len(chains),
         "chains_ok": shown["retailers_ok"],
         "barcodes": shown["offers_live"],
         "products": comp["products_matched"],

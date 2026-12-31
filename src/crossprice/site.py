@@ -45,18 +45,22 @@ LAW = {
 }
 
 
-def changes_of(data: Path, run: dict[str, Any] | None) -> list[dict[str, str]]:
-    """The change rows of one run. A second run of a day adds its rows to the day's file,
-    so the run's own rows are the last ones that were written up to it."""
+def changes_of_day(data: Path, run: dict[str, Any] | None) -> list[dict[str, str]]:
+    """Every change row of the day of ``run``: a second run of a day adds to its file."""
     if not run:
         return []
     at = parse_iso(run["started_at"])
     path = data / "changes" / f"{at:%Y}" / f"{at:%Y-%m-%d}.csv"
     if not path.exists():
         return []
-    own = int(run.get("changes_total") or 0)
     with path.open(encoding="utf-8", newline="") as fh:
-        rows = list(csv.DictReader(fh))
+        return list(csv.DictReader(fh))
+
+
+def changes_of(data: Path, run: dict[str, Any] | None) -> list[dict[str, str]]:
+    """The change rows of the newest published run: the last ones of its day's file."""
+    rows = changes_of_day(data, run)
+    own = int((run or {}).get("changes_total") or 0)
     return rows[len(rows) - own :] if own else []
 
 

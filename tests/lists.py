@@ -51,6 +51,14 @@ GOODS: Goods = {
 CATEGORY = {6: "HRANA"}
 
 
+def dyes(n: int, price: str) -> Goods:
+    """``n`` shades of one hair dye: at one chain for ``price``, at another for 6 euro."""
+    name = "MARKA BOJA ZA KOSU"
+    return {
+        200 + i: {A: (f"{name} {i + 1}", price), B: (f"{name} {i + 1}", "6,00")} for i in range(n)
+    }
+
+
 def gtin(number: int) -> str:
     body = f"40059{number:07d}"
     return next(body + str(d) for d in range(10) if check_digit_ok(body + str(d)))
