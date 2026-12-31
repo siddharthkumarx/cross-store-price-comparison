@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
+import subprocess
 from collections.abc import Sequence
 from datetime import datetime, timedelta
 from itertools import pairwise
@@ -16,7 +18,7 @@ from crossprice.chains import Chain
 from crossprice.reading import ChainRead
 from crossprice.run import Reader, run
 from crossprice.site import apart, build
-from tests.lists import CHAINS, GOODS, PUBLIC, T0, A, B, C, D, Goods, dyes, read, reader
+from tests.lists import CHAINS, GOODS, PUBLIC, ROOT, T0, A, B, C, D, Goods, dyes, read, reader
 from tests.test_run import cfg
 
 DAY = timedelta(days=1)
@@ -488,3 +490,62 @@ def test_words_and_numbers_stand_apart_without_the_layout(published: Path) -> No
     assert "Drugstore A €5.50 " in text
     assert "€1.99 sale" in text
     assert apart("<b>10</b>% of <i>it</i>.") == "<b>10</b>% of <i>it</i>."
+
+
+# -- the layout -----------------------------------------------------------------------------
+STYLE = ROOT / "src" / "crossprice" / "site_assets" / "style.css"
+
+
+def rules(css: str, media: str) -> str:
+    """The rules inside every ``@media`` block that opens with ``media``."""
+    out = []
+    for m in re.finditer(re.escape(media) + r"\s*\{", css):
+        depth, end = 1, m.end()
+        while depth:
+            depth += {"{": 1, "}": -1}.get(css[end], 0)
+            end += 1
+        out.append(css[m.end() : end - 1])
+    return "\n".join(out)
+
+
+def test_paper_shows_every_row_in_its_own_layout() -> None:
+    """Rows are hidden on a screen only. "display: revert" on paper broke the chart's grid."""
+    css = STYLE.read_text(encoding="utf-8")
+    screen = rules(css, "@media screen")
+    for hides in (".foldbox:not(", ".fold:not(:checked)", ".yours:has("):
+        assert css.count(hides) == screen.count(hides) > 0, hides
+    paper = rules(css, "@media print")
+    assert "revert" not in css
+    assert "print-color-adjust: exact" in paper  # the bars and their legend are colours
+
+
+def test_the_button_on_top_fits_the_smallest_phones() -> None:
+    narrow = rules(STYLE.read_text(encoding="utf-8"), "@media (max-width: 350px)")
+    assert re.search(r"\.topbar \.cta \{[^}]*white-space: normal", narrow)
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs a JavaScript runtime")
+def test_a_cleared_search_brings_the_first_list_back() -> None:
+    script = ROOT / "tests" / "clear_search.js"
+    app = STYLE.with_name("app.js")
+    done = subprocess.run(
+        [str(shutil.which("node")), str(script), str(app)],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=30,
+    )
+    got = json.loads(done.stdout)
+    assert got["found"]["count"] == "1 product"
+    assert not got["found"]["bar"]
+    assert got["after"] == got["before"]
+
+
+def test_a_long_list_says_how_much_of_it_is_shown(tmp_path: Path) -> None:
+    run(cfg(tmp_path), T0, reader({**GOODS, **dyes(3, "7,00")}))
+    text = words(page(tmp_path))
+    assert "You ask over 5% more than the middle of the others for" in text
+    assert "You ask over 5% less than the middle of the others for" in text
+    assert "cost more than 5% below" not in text
+    assert re.search(r"The widest differences, \d+ lines?:", text)
+    assert "run log" not in text

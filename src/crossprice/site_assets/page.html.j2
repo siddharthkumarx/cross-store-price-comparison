@@ -64,7 +64,7 @@
       <span>{{ facts.last.started_at[:16].replace('T', ' ') }} UTC</span>
       {% if facts.last.retailers_total is defined %}<span>{{ facts.last.retailers_ok }} of {{ facts.last.retailers_total }} chains read</span>{% endif %}
       {% if facts.stale %}<span>Prices from {{ shown.started_at[:16].replace('T', ' ') }} UTC</span>{% endif %}
-      {% if facts.last.run_url %}<a href="{{ facts.last.run_url }}">run log</a>{% endif %}
+      {% if facts.last.run_url %}<a href="{{ facts.last.run_url }}">public record of this run</a>{% endif %}
       <span>{{ facts.days }}</span>
       <span>next run planned for {{ facts.next_run }}</span>
       {% else %}
@@ -162,10 +162,10 @@
         </div>
         <div class="card foldbox">
           <h4>Where others are cheaper than you</h4>
-          <p class="muted small">{{ v.above|length|n }} products cost more than {{ index_look|int }}% above the middle of the others.{% if above %} The widest first:{% endif %}</p>
+          <p class="muted small">You ask over {{ index_look|int }}% more than the middle of the others for {{ v.above|length|n }} {{ 'product' if v.above|length == 1 else 'products' }}.{% if above %} The widest differences, {{ above|length }} {{ 'line' if above|length == 1 else 'lines' }}:{% endif %}</p>
           <ul class="list">{% for i, more in above %}<li class="against{% if loop.index > list_open %} x{% endif %}"><span class="prod">{{ i.title }}</span><span class="diff up">+{{ "%.1f"|format(i.difference_pct) }}%</span><span class="muted">you {{ i.cents|eur }}, middle of the others {{ i.market|eur }}{% if more %} · {{ more }} more like it{% endif %}</span></li>{% endfor %}</ul>
           <h4 class="second">Where you could ask more</h4>
-          <p class="muted small">{{ v.below|length|n }} products cost more than {{ index_look|int }}% below the middle of the others, your own sale prices left out.{% if below %} The widest first:{% endif %}</p>
+          <p class="muted small">You ask over {{ index_look|int }}% less than the middle of the others for {{ v.below|length|n }} {{ 'product' if v.below|length == 1 else 'products' }}, your own sale prices left out.{% if below %} The widest differences, {{ below|length }} {{ 'line' if below|length == 1 else 'lines' }}:{% endif %}</p>
           <ul class="list">{% for i, more in below %}<li class="against{% if loop.index > list_open %} x{% endif %}"><span class="prod">{{ i.title }}</span><span class="diff down">−{{ "%.1f"|format(-i.difference_pct) }}%</span><span class="muted">you {{ i.cents|eur }}, middle of the others {{ i.market|eur }}{% if more %} · {{ more }} more like it{% endif %}</span></li>{% endfor %}</ul>
           {% if above|length > list_open or below|length > list_open %}{{ fold('lists-' ~ store, 'more of both lists') }}{% endif %}
         </div>

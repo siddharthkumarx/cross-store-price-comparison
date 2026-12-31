@@ -126,11 +126,14 @@ td.title small { display: block; color: var(--muted); font-weight: 500; font-siz
 
 /* Folds: a checkbox and its label, no script. Every folded row stays in the page's text. A
    browser that does not know :has() ignores the rule and shows every row. */
-.foldbox:not(:has(> .foldbar > input:checked)) .x { display: none; }
+@media screen {
+  .foldbox:not(:has(> .foldbar > input:checked)) .x,
+  .foldbox:not(:has(> .foldbar > input:checked)) .list li.x { display: none; }
+  .fold:not(:checked) ~ .folded { display: none; }
+}
 .foldbar { position: relative; margin-top: 12px; }
 .foldbar input:checked + label span { display: none; }
 .foldbar input:checked + label::before { content: "Hide "; }
-.fold:not(:checked) ~ .folded { display: none; }
 .sr-only:focus-visible + label { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 .moves { margin: 8px 0 0; padding: 0; list-style: none; }
@@ -144,6 +147,8 @@ td.title small { display: block; color: var(--muted); font-weight: 500; font-siz
 label.mhead { cursor: pointer; }
 label.mhead:hover .prod { color: var(--accent-hover); text-decoration: underline; text-underline-offset: 2px; }
 label.mhead::after { content: ""; position: absolute; right: 6px; top: 18px; width: 8px; height: 8px; border: solid var(--accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.aside > label.mhead::after { right: 24px; top: 22px; }
+.aside > .fold:checked + label.mhead::after { top: 26px; }
 .fold:checked + label.mhead::after { top: 22px; transform: rotate(225deg); }
 .folded { margin: 0 0 12px; padding: 4px 0 4px 14px; border-left: 3px solid var(--accent-soft); list-style: none; font-size: 14px; }
 .folded li { padding: 5px 0; overflow-wrap: anywhere; }
@@ -156,9 +161,11 @@ label.mhead::after { content: ""; position: absolute; right: 6px; top: 18px; wid
 .picker legend { padding: 0; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .picker label { font-weight: 600; font-size: 14px; color: var(--accent); background: var(--card); border: 1px solid #B9DDD7; border-radius: 999px; padding: 10px 16px; cursor: pointer; }
 .picker input:checked + label { background: var(--accent); border-color: var(--accent); color: #fff; }
-.yours:has(#you-1:checked) .demo:not(.s1), .yours:has(#you-2:checked) .demo:not(.s2),
-.yours:has(#you-3:checked) .demo:not(.s3), .yours:has(#you-4:checked) .demo:not(.s4),
-.yours:has(#you-5:checked) .demo:not(.s5), .yours:has(#you-6:checked) .demo:not(.s6) { display: none; }
+@media screen {
+  .yours:has(#you-1:checked) .demo:not(.s1), .yours:has(#you-2:checked) .demo:not(.s2),
+  .yours:has(#you-3:checked) .demo:not(.s3), .yours:has(#you-4:checked) .demo:not(.s4),
+  .yours:has(#you-5:checked) .demo:not(.s5), .yours:has(#you-6:checked) .demo:not(.s6) { display: none; }
+}
 .demo > h3 { margin-bottom: 10px; }
 
 .demo-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
@@ -170,7 +177,6 @@ label.mhead::after { content: ""; position: absolute; right: 6px; top: 18px; wid
 .list li:last-child { border-bottom: 0; }
 .list li.against { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; }
 .list li.against > .muted { grid-column: 1 / -1; }
-.foldbox:not(:has(> .foldbar > input:checked)) .list li.x { display: none; }
 .diff { font-weight: 700; color: var(--ink); white-space: nowrap; }
 .diff::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; vertical-align: 1px; }
 .diff.up::before { background: var(--higher); }
@@ -225,9 +231,14 @@ footer p + p { margin-top: 8px; }
   .own { padding: 18px; }
 }
 
+@media (max-width: 350px) {
+  .topbar .cta { white-space: normal; text-align: center; line-height: 1.25; }
+}
+
 @media print {
-  .foldbox .x, .folded, .yours .demo { display: revert !important; }
-  .foldbar, .picker, .controls, .more button { display: none !important; }
+  .foldbar, .picker, .controls, .more button, label.mhead::after { display: none !important; }
+  .dhalf i, .legend i, .diff::before, .chip { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  tr, li, .drow, .kpi { break-inside: avoid; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }

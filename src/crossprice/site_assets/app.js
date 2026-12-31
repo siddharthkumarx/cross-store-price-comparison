@@ -11,6 +11,8 @@
   var box = document.getElementById("products");
   if (!tbody || !field.q || !tbody.querySelector(".chip")) return;
   var STEP = 20, shown = 0, data = null, loading = null;
+  var first = Array.prototype.slice.call(tbody.children), bar = box.querySelector(".foldbar");
+  var label = more.firstElementChild.textContent, sort = field.sort.value;
   document.getElementById("search").hidden = false;
   more.hidden = false;
 
@@ -75,8 +77,7 @@
   function render() {
     var list = filtered();
     count.textContent = list.length.toLocaleString("en-US") + (list.length === 1 ? " product" : " products");
-    var bar = box.querySelector(".foldbar");
-    if (bar) bar.remove(); // the search has its own "more"
+    if (bar && bar.parentNode) bar.remove(); // the search has its own "more"
     tbody.textContent = "";
     list.slice(0, shown).forEach(function (r) { tbody.appendChild(row(r)); });
     if (!list.length) {
@@ -89,8 +90,20 @@
   function update(step) {
     load().then(function () { shown = step(shown); render(); }, function () {});
   }
+  function restore() { // nothing is searched any more: the first list again
+    tbody.textContent = "";
+    first.forEach(function (tr) { tbody.appendChild(tr); });
+    if (bar) box.appendChild(bar);
+    count.textContent = "";
+    more.firstElementChild.textContent = label;
+    more.hidden = false;
+    shown = 0;
+  }
+  function unused() {
+    return !field.q.value.trim() && !field.group.value && !field.kind.value && field.sort.value === sort;
+  }
   ids.forEach(function (id) {
-    field[id].addEventListener("input", function () { update(function () { return STEP; }); });
+    field[id].addEventListener("input", function () { if (unused()) restore(); else update(function () { return STEP; }); });
     field[id].addEventListener("focus", function () { load().catch(function () {}); }, { once: true });
   });
   more.addEventListener("click", function () { update(function (n) { return n + STEP; }); });
