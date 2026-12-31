@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -59,6 +60,66 @@ def test_a_gift_at_two_cents_is_no_price() -> None:
     assert "0" + gtin(2) not in by_number(build(goods).products)
 
 
+def test_one_file_with_a_barcode_under_two_names() -> None:
+    """A barcode that one chain uses for two things, at one price: both names are read."""
+    catalogs = {c: list(read(c, GOODS).rows) for c in ORDER}
+    row = next(r for r in catalogs[A] if r.name.startswith("MARKA RUŽ"))
+    catalogs[A].append(
+        type(row)("MARKA RUŽ ZA USNE 045", row.brand, row.price_cents, row.gtin14, False)
+    )
+    result = compare.build(catalogs, ORDER)
+    assert [h.reason for h in result.held if h.gtin14 == row.gtin14] == ["shade"]
+
+
+def test_the_size_in_a_files_own_column_is_read() -> None:
+    catalogs = {c: list(read(c, GOODS).rows) for c in ORDER}
+    for chain, net in ((A, "950 ml"), (B, "475 ml")):
+        name = "MARKA ŠAMPON KOPRIVA"
+        old = next(r for r in catalogs[chain] if r.gtin14 == "0" + gtin(1))
+        catalogs[chain].remove(old)
+        catalogs[chain].append(
+            type(old)(name, old.brand, old.price_cents, old.gtin14, False, "", net)
+        )
+    result = compare.build(catalogs, ORDER)
+    assert [h.reason for h in result.held if h.gtin14 == "0" + gtin(1)] == ["size"]
+
+
+@pytest.mark.parametrize("price", ["0,00", "0,01", "0,04"])
+def test_a_price_of_nothing_is_no_price(price: str) -> None:
+    goods = copy.deepcopy(GOODS)
+    goods[1][D] = (goods[1][D][0], price)
+    goods[2][A] = (goods[2][A][0], price)
+    found = by_number(build(goods).products)
+    assert {o.chain for o in found["0" + gtin(1)].offers} == {A, B, C}
+    assert "0" + gtin(2) not in found
+
+
+def test_a_price_a_kilo_is_never_compared() -> None:
+    catalogs = {c: list(read(c, GOODS).rows) for c in ORDER}
+    shampoo = "0" + gtin(1)
+    catalogs[D] = [replace(r, by_weight=r.gtin14 == shampoo) for r in catalogs[D]]
+    found = by_number(compare.build(catalogs, ORDER).products)
+    assert {o.chain for o in found[shampoo].offers} == {A, B, C}
+
+
+def test_a_multipack_and_a_single_piece_are_not_compared() -> None:
+    goods: Goods = {
+        1: {A: ("MARKA SAPUN 100G", "1,00"), D: ("Marka sapun 4x100g", "2,90")},
+        2: {A: ("MARKA MARAMICE VLAŽNE 80 KOM", "2,00"), D: ("Marka vlažne maram. 3x80", "5,00")},
+        3: {A: ("MARKA BRITVICE 6KOM", "4,00"), D: ("Marka britvice 6+2 kom", "4,50")},
+        4: {
+            A: ("MARKA DET. PRAŠAK ZA RUBLJE 1KG", "3,00"),
+            D: ("Marka det.za rublje 500 g", "3,20"),
+        },
+        5: {A: ("MARKA SAPUN", "1,00"), D: ("Marka sapun", "3,10")},  # a price a kilo
+    }
+    result = build(goods)
+    assert result.products == []
+    assert [h.reason for h in sorted(result.held, key=lambda h: h.gtin14)] == [
+        "size", "pack", "pack", "size", "price",
+    ]  # fmt: skip
+
+
 def test_the_file_reads_back_the_same(tmp_path: Path) -> None:
     chains = load_chains(CHAINS)
     items = build().products
@@ -83,6 +144,14 @@ def test_price_moves_and_a_new_cheapest_chain() -> None:
     ]
     assert [r["event"] for r in compare.biggest(rows, 2)] == ["price_up", "price_down"]
     assert compare.changes(build().products, build().products) == []
+
+
+def test_a_barcode_that_is_another_product_today_is_no_price_move() -> None:
+    goods = copy.deepcopy(GOODS)
+    for chain, (name, price) in goods[1].items():
+        goods[1][chain] = (name.replace("950", "400"), "5,90" if chain == A else price)
+    rows = compare.changes(build().products, build(goods).products)
+    assert [r for r in rows if r["gtin"] == "0" + gtin(1)] == []
 
 
 def test_the_price_index_of_a_chain() -> None:

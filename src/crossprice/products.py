@@ -7,6 +7,7 @@ This module reads four things from them and nothing else:
   beauty, personal care and household goods have a rule; a name that no rule knows is
   left out and counted, never guessed;
 * the amount (millilitres or grams) and the number of pieces, when the name states them;
+  a name without an amount is read together with the file's own column for it;
 * the numbers that stand for a shade, a sun protection factor or a strength;
 * whether the names of one barcode contradict each other in any of these.
 """
@@ -42,8 +43,10 @@ _LEFT_OUT = re.compile(
     r"whiskas|wanpy|proof|zele\w*|cat|kolac\w*|cookies?|bar|namaz|kreker\w*|vafl\w*|cokolino|kas|zitar\w*|biblij\w*|"
     r"encik\w*|mozak|suprotn\w*|bazen|flaster\w*|hansaplast|fiole|medex|guma za desni|salic[ae]|"
     r"erdal|obuc\w*|cipel\w*|glacal\w*|turban|ogledal\w*|kopc\w*|gumic\w*|clip\w*|invisibobble|"
-    r"klup\w*|prematanje|podlog\w* za premat\w*)\b"
+    r"klup\w*|prematanje|podlog\w* za premat\w*|hh .*\d{1,3} ?d|\d{2,3} ?den)\b"
 )
+# Two products in one pack: a shampoo and its conditioner, joined with a plus.
+_BUNDLE = re.compile(r"\bsamp\w*.*\+ ?(reg|balz)\w*|\b(reg|balz)\w*.*\+ ?samp")
 # The categories of the one chain whose file has them.
 _CATEGORIES = frozenset(
     {
@@ -70,6 +73,34 @@ def _rule(name: str, group: str, pattern: str, wide: bool = False) -> tuple[Kind
 # The first rule that matches a name wins: exact words before general ones.
 RULES: tuple[tuple[Kind, re.Pattern[str]], ...] = (
     # Hands off the wide words below: these names hold them for another reason.
+    _rule(
+        "Make-up wipes",
+        BEAUTY,
+        r"\bmar(am\w*)?\b.*(make ?up|\bmicel|skid\w*.*smin)|(make ?up|\bmicel\w*).*\bmaram",
+    ),
+    _rule(
+        "Make-up brush",
+        BEAUTY,
+        r"\b(blush|highl\w*|powder|pud\w*|concealer|found\w*|eye ?shadow|eyebrow)\W? ?(brush|kist|cetk)|"
+        r"\breal tech\w*.*\b(brush|cetk|kist)|\bbrush (spot|liquid)\b|\bcopic\b|"
+        r"\bkist\w*\W? ?(za|z)\W? ?(rumen|pud|sjen|obrv|lic|koz)|"
+        r"\bcetk\w*\W? ?(za|z)\W? ?(oci|korekt|rumen|pud|sjen)",
+    ),
+    _rule(
+        "Baby powder", CARE, r"\b(baby|beb|djec|dj|becutan|penaten)\w*\b.*\bpuder|\bpuder\b.*djec"
+    ),
+    _rule("Body powder", CARE, r"\bpuder za tij|\bmirisni puder|\btalk\b"),
+    _rule("Hair styling", CARE, r"\b(puder|powder)\b.*\bstyl"),
+    _rule("Sun care", CARE, r"\bmist\b.*\bspf|\bspf\b.*\b(mist|sprej|spray)\b"),
+    _rule("Denture care", CARE, r"\bproteza?\w*"),
+    _rule("Laundry bleach", HOME, r"\bizbj\w*\W? ?(za )?rub"),
+    _rule(
+        "Laundry additive",
+        HOME,
+        r"\bde\w{0,2}z\w{0,2}nf\w*.*\brub|\brub\w*.*\bdezinf|\buk\w*\W? ?(neug\w*\W? ?)?mir\w*.*\brub",
+    ),
+    _rule("Hair bleach", CARE, r"\bizbj\w*\W? ?(za )?(dlac|kos[ue]\b)|\bcupko\b.*\bizbj"),
+    _rule("Toothbrush heads", CARE, r"\bzam\w*\W? ?glav|\bglav\w*\W? ?zamj"),
     _rule("Wet toilet paper", CARE, r"(vlaz\w*|\bvl)\.? ?toal|\btp vl|toal\w*\W? ?pap\w*\W? ?vl"),
     _rule("Stain wipes", HOME, r"vesh to go"),
     _rule(
@@ -181,11 +212,11 @@ RULES: tuple[tuple[Kind, re.Pattern[str]], ...] = (
     _rule("Concealer", BEAUTY, r"\bkorekt\w*|\bconceal(?!.*pud)\w*|kamufl?\w*|prekriv"),
     _rule("Blush", BEAUTY, r"\brumen\w*|\bblush\b(?!.*(ed[pt]|samp))|\bcrvenilo"),
     _rule("Bronzer", BEAUTY, r"\bbron?z(er\w*|ing)?\b|\bcontour\b"),
-    _rule("Highlighter", BEAUTY, r"\bhighl\w*|\bhigh\b|\bhajlajt\w*|\bhighligt\w*"),
+    _rule("Highlighter", BEAUTY, r"\bhighl\w*|\bhigh\b(?!\W?prot)|\bhajlajt\w*|\bhighligt\w*"),
     _rule(
         "Make-up base",
         BEAUTY,
-        r"\bprimer\b|podloga za (sm|kap)|\bfiks\w*|setting (spr|mist)|\bfixing spr",
+        r"\bprimer\b|\w*baza za make ?up|podloga za (sm|kap|make)|\bfiks\w*|setting (spr|mist)|\bfixing spr",
     ),
     _rule(
         "Foundation",
@@ -196,7 +227,9 @@ RULES: tuple[tuple[Kind, re.Pattern[str]], ...] = (
         "Face powder", BEAUTY, r"^(?!.*(\bdeo|\bkos|sampon)).*(\bpuder|\bpowd|\bpud\b)", wide=True
     ),
     _rule(
-        "Make-up remover", BEAUTY, r"\bmice\w*|skid\w*.*(sm|make)|odstr\w*.*sminke|\bmic\W? ?voda"
+        "Make-up remover",
+        BEAUTY,
+        r"^(?!.*\bsamp).*\bmice\w*|skid\w*.*(sm|make)|odstr\w*.*sminke|\bmic\W? ?voda",
     ),
     _rule("Nail polish remover", BEAUTY, r"(ods\w*|skid\w*).*(\blaka?\b|nok)|\baceton"),
     _rule(
@@ -249,7 +282,7 @@ RULES: tuple[tuple[Kind, re.Pattern[str]], ...] = (
     _rule(
         "Hair conditioner",
         CARE,
-        r"\breg(en\w*|e)?\b(?!.*krema)|\bbalz\w*\W? ?(za |z\W? ?)?kos|conditioner|(elseve|pantene|fructis|gliss|syoss|schauma|herbal|\bh&s).*\bbalz\w*|\bbalz\w*.*(elseve|pantene|fructis|gliss|syoss|schauma)",
+        r"^(?!.*(\bkrema|\blic[ea]\b)).*\breg(en\w*|e)?\b|\bbalz\w*\W? ?(za |z\W? ?)?kos|conditioner|(elseve|pantene|fructis|gliss|syoss|schauma|herbal|\bh&s).*\bbalz\w*|\bbalz\w*.*(elseve|pantene|fructis|gliss|syoss|schauma)",
     ),
     _rule(
         "Hair mask",
@@ -314,10 +347,16 @@ RULES: tuple[tuple[Kind, re.Pattern[str]], ...] = (
     _rule(
         "Sun care",
         CARE,
-        r"\bspf ?\d+|\bsun\b(?!.*(glow|sculpt|beam|kiss))|\bsunc\w*|\bzf ?\d+|\btam\w*\b(?=.*(ulje|krem|ubrz|sun|spr))|ubrz\w*\W? ?tam|after ?sun|\bsunc\W",
+        r"\bsun\b(?!.*(glow|sculpt|beam|kiss))|\bsunc\w*|\btam\w*\b(?=.*(ulje|krem|ubrz|sun|spr))|ubrz\w*\W? ?tam|after ?sun|\bsunc\W",
     ),
     _rule("Hand cream", CARE, r"\bruk[eu]\b|hand ?cr|hand balm"),
     _rule("Foot care", CARE, r"\bstopal\w*|\bza sto\b|za pete|\bza noge\b|\bfoot"),
+    _rule(
+        "Bath product",
+        CARE,
+        r"\bkupk\w*|\b(pjen|sol|kugl)\w* za kup|\bkupelj",
+        wide=True,
+    ),
     _rule(
         "Shower gel",
         CARE,
@@ -343,6 +382,8 @@ RULES: tuple[tuple[Kind, re.Pattern[str]], ...] = (
     _rule("Baby care", CARE, r"\bbaby\b|\bbeb[ae]\b|\bdjec(j|a|u)\w*", wide=True),
     _rule("Face mask", CARE, r"\bmask[aeu]?\b|\bsheet mask", wide=True),
     _rule("Serum", CARE, r"\bserum\w*|\bkoncentrat\w*|\bampul\w*|\bbooster\b|\bser\b", wide=True),
+    # A factor alone: a day cream or a serum with one is named by what it is.
+    _rule("Sun care", CARE, r"\b(spf|zf) ?\d+", wide=True),
     _rule(
         "Body lotion",
         CARE,
@@ -361,17 +402,28 @@ RULES: tuple[tuple[Kind, re.Pattern[str]], ...] = (
 # "Not in the middle of a number": no digit, and no digit with a point, right before.
 _START = r"(?<!\d)(?<!\d[.,])"
 _AMOUNT = re.compile(
-    _START + r"(?:(\d{1,2}) ?x ?)?(\d{1,4}(?:[.,]\d{1,3})?)(?: ?\+ ?(\d{1,3}))? ?"
+    _START + r"(?:(\d{1,2}) ?[x*] ?)?(\d{1,4}(?:[.,]\d{1,3})?)((?: ?\+ ?\d{1,3})*) ?"
     r"(ml|cl|lit|l|kg|gr|g)(?![a-z])"
 )
 _PIECES = re.compile(
-    _START + r"(\d{1,4}) ?(?:/ ?1(?![\d.,])|kom(?:ada)?\b|tab\w*|kaps\w*|kapsula|pcs\b)"
+    _START
+    + r"(\d{1,4})(?:\+(\d{1,2}))? ?(?:/ ?1(?![\d.,])|kom(?:ada)?\b|tab\w*|kaps\w*|kapsula|pcs\b)"
 )
 _PIECES_TIMES = re.compile(
-    _START + r"(\d{1,2}) ?x ?(\d{1,3})(?! ?(?:ml|cl|l|kg|gr|g|cm|m)\b)(?![\d.,])"
+    _START
+    + r"(\d{1,2})(?:\+(\d))? ?[x*] ?(\d{1,3})(?:/ ?1\b)?(?! ?(?:ml|cl|l|kg|gr|g|cm|m)\b)(?![\d.,])"
 )
+# "SPF50+ 100ML", "35+ 50 ml", "6+ 64/1": a number with a plus and then a space is a sun
+# protection factor, an age or a nappy size. It is never added to what follows.
+_AT_LEAST = re.compile(r"(?<![\d.,+])(?<!\+ )\d{1,2}\+(?= +\d)")
+# "4+1" with no word after it is a count only where blades, brushes or sponges are sold.
+_ON_TOP = re.compile(r"(?<![\w.,+])(\d{1,2})\+(\d)(?![\d.,/+x])(?! ?(?:ml|cl|l|kg|gr|g)\b)")
+_ON_TOP_KINDS = frozenset({"Razor or blades", "Toothbrush", "Toothbrush heads", "Sponge or cloth"})
+_DUO = re.compile(r"\bduo ?pack\b")
+# "3u1", "2in1", "3 U 1": what it does, not how many and not which shade.
+_IN_ONE = re.compile(r"(?<!\d)\d{1,2} ?(?:u|in) ?1\b")
 _WASHES = re.compile(_START + r"(\d{1,3}) ?(?:wl|pr(?:anja)?)\b")
-_SPF = re.compile(r"\b(?:spf|zf|sf) ?(\d{1,2})\b")
+_SPF = re.compile(r"\b(?:spf|zf|sf|f) ?(\d{2})\b\+?|\b(?:spf|zf|sf) ?(\d)\b\+?")
 _PERCENT = re.compile(_START + r"(\d{1,2}(?:[.,]\d)?) ?%")
 # Eau de parfum, de toilette and de cologne: three products of one name.
 _SCENT = (
@@ -389,11 +441,24 @@ _SHADE = re.compile(
 # Litres and kilos are the size of a detergent, not of a lipstick or a hair dye ("9L").
 _BIG = 3000
 _UNIT = {"ml": ("ml", 1), "cl": ("ml", 10), "l": ("ml", 1000), "lit": ("ml", 1000)} | {
+    "lt": ("ml", 1000),
     "g": ("g", 1),
     "gr": ("g", 1),
     "kg": ("g", 1000),
 }
 AMOUNT_TOLERANCE = 0.03
+_NET = re.compile(r"(\d+(?:[.,]\d+)?) ?(ml|cl|lt|lit|l|kg|gr|g)")
+# A net content column is used when it agrees with this share of its own file's names.
+NET_AGREES = 0.9
+# Kinds sold by the piece: "4X80" is 320 of them.
+_COUNTED = frozenset(
+    {
+        "Wet toilet paper", "Stain wipes", "Sanitary pads", "Colour catcher sheets", "Cleaning wipes",
+        "Washing scent beads", "Dishwasher tablets", "Laundry detergent", "Kitchen roll", "Toilet paper",
+        "Bin bags", "Make-up wipes", "Hair removal", "Tampons", "Wet wipes", "Nappies", "Tissues",
+        "Cotton pads or buds",
+    }
+)  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -404,6 +469,8 @@ class Said:
     # Unit -> total amounts (a pack of 2 x 75 ml states 150).
     amounts: dict[str, frozenset[float]] = field(default_factory=dict)
     amount_text: str = ""
+    # The file's own net content, as (unit, least, most), when the name states none.
+    net: tuple[str, float, float] | None = None
     pieces: frozenset[int] = frozenset()
     washes: frozenset[int] = frozenset()
     spf: frozenset[int] = frozenset()
@@ -431,7 +498,8 @@ def left_out(names: Iterable[str], categories: Iterable[str] = ()) -> bool:
     """Not in scope: a word of the list above, or a shop's own category says so."""
     if any(plain(c) not in _CATEGORIES for c in categories):
         return True
-    return any(_LEFT_OUT.search(tidy(n)) for n in names)
+    texts = [tidy(n) for n in names]
+    return any(_LEFT_OUT.search(x) or _BUNDLE.search(x) for x in texts)
 
 
 def outside_brands(rows: Iterable[tuple[str, str]]) -> frozenset[str]:
@@ -458,35 +526,78 @@ def _amount_text(times: int, value: float, unit: str) -> str:
     return f"{times} x {shown}" if times > 1 else shown
 
 
-def read(name: str) -> Said:
-    """Everything this module reads from one name."""
-    text = tidy(name)
+def _cleared(name: str) -> tuple[str, set[int]]:
+    """(the name without ages, factors and "3u1", the sun protection factors in it)."""
+    text = _RANGE.sub(" ", tidy(name))
+    spf = {int(a or b) for a, b in _SPF.findall(text)}
+    return _IN_ONE.sub(" ", _AT_LEAST.sub(" ", _SPF.sub(" ", text))), spf
+
+
+def _amounts(text: str) -> tuple[dict[str, frozenset[float]], str]:
+    """(unit -> total amounts, the first of them as the page writes it)."""
     amounts: dict[str, set[float]] = {}
-    amount_text = ""
-    text = _RANGE.sub(" ", text)
+    shown = ""
     for times_raw, value_raw, more_raw, unit in _AMOUNT.findall(text):
         times = int(times_raw or 1)
-        value = _value(value_raw) + float(more_raw or 0)
+        value = _value(value_raw) + sum(int(x) for x in _NUMBER.findall(more_raw))
         if not value or not times:
             continue
         base, factor = _UNIT[unit]
         amounts.setdefault(base, set()).add(round(times * value * factor, 2))
-        amount_text = amount_text or _amount_text(times, value, unit)
+        shown = shown or _amount_text(times, value, unit)
+    return {u: frozenset(v) for u, v in amounts.items()}, shown
+
+
+def _net(net: str) -> tuple[str, float, float] | None:
+    """The column's "50 ml" or "0,08 l" with what its last digit leaves open."""
+    m = _NET.fullmatch(plain(net))
+    if not m or not _value(m[1]):
+        return None
+    base, factor = _UNIT[m[2]]
+    half = 0.5 * 10 ** -len(m[1].replace(",", ".").partition(".")[2])
+    value = _value(m[1])
+    return base, max(value - half, 0) * factor, (value + half) * factor
+
+
+def _pieces(text: str, found: str) -> tuple[set[int], str]:
+    """(the numbers of pieces in a name, the text without them)."""
+    pieces: set[int] = set()
+    for a, more, b in _PIECES_TIMES.findall(text):
+        times, each = int(a) + int(more or 0), int(b)
+        # "2X750" of a gel: two bottles, and a size whose unit is not written.
+        pieces.add(times * each if found in _COUNTED or each <= 20 else times)
+    text = _PIECES_TIMES.sub(" ", text)
+    for a, more in _PIECES.findall(text):
+        # "4+56KOM" of nappies is size 4+, "6+2KOM" of blades is eight.
+        pieces.add(int(more) if more and found == "Nappies" else int(a) + int(more or 0))
+    text = _PIECES.sub(" ", text)
+    if found in _ON_TOP_KINDS:
+        if not pieces:
+            pieces |= {int(a) + int(b) for a, b in _ON_TOP.findall(text)}
+            if not pieces and _DUO.search(text):
+                pieces.add(2)
+        text = _ON_TOP.sub(" ", text)
+    return {p for p in pieces if p > 1}, text
+
+
+def read(name: str, net: str = "") -> Said:
+    """Everything this module reads from one name. ``net`` is the net content that the
+    file states in a column of its own; it counts only where the name states none."""
+    found = kind(name)
+    text, spf = _cleared(name)
+    amounts, amount_text = _amounts(text)
     rest = _AMOUNT.sub(" ", text)
-    spf = {int(x) for x in _SPF.findall(rest)}
     percent = {x.replace(",", ".") for x in _PERCENT.findall(rest)}
-    rest = _PERCENT.sub(" ", _SPF.sub(" ", rest))
+    rest = _PERCENT.sub(" ", rest)
     washes = {int(x) for x in _WASHES.findall(rest)}
     rest = _WASHES.sub(" ", rest)
-    pieces = {int(a) * int(b) for a, b in _PIECES_TIMES.findall(rest)}
-    rest = _PIECES_TIMES.sub(" ", rest)
-    pieces |= {int(x) for x in _PIECES.findall(rest)}
-    rest = _PIECES.sub(" ", rest)
+    pieces, rest = _pieces(rest, found.name if found else "")
     return Said(
-        kind=kind(name),
-        amounts={u: frozenset(v) for u, v in amounts.items()},
+        kind=found,
+        amounts=amounts,
         amount_text=amount_text,
-        pieces=frozenset(p for p in pieces if p > 1),
+        net=_net(net) if not amounts else None,
+        pieces=frozenset(pieces),
         washes=frozenset(washes),
         spf=frozenset(spf),
         percent=frozenset(percent),
@@ -494,6 +605,19 @@ def read(name: str) -> Said:
         numbers=frozenset(int(n) for n in _NUMBER.findall(rest) if len(n) <= 4),
         shades=tuple(_shade(x) for x in _SHADE.findall(rest)),
     )
+
+
+def net_agrees(rows: Iterable[tuple[str, str]]) -> bool:
+    """Whether a file's net content column says what its own names say, from its
+    (name, column) pairs. A column that holds the weight with the packaging does not."""
+    both = same = 0
+    for name, net in rows:
+        column = _net(net)
+        amounts = _amounts(_cleared(name)[0])[0] if column else {}
+        if column and column[0] in amounts:
+            both += 1
+            same += any(_inside(x, column) for x in amounts[column[0]])
+    return same >= NET_AGREES * both
 
 
 def _shade(raw: str) -> str:
@@ -509,14 +633,31 @@ def _apart(sets: Sequence[frozenset[int]] | Sequence[frozenset[str]]) -> bool:
     return any(not (a & b) for i, a in enumerate(stated) for b in stated[i + 1 :])
 
 
-def _amounts_apart(said: Sequence[Said]) -> bool:
-    for unit in ("ml", "g"):
-        stated = [s.amounts[unit] for s in said if unit in s.amounts]
-        for i, a in enumerate(stated):
-            for b in stated[i + 1 :]:
-                if not any(abs(x - y) <= AMOUNT_TOLERANCE * max(x, y) for x in a for y in b):
-                    return True
+def _close(x: float, y: float) -> bool:
+    return abs(x - y) <= AMOUNT_TOLERANCE * max(x, y)
+
+
+def _inside(x: float, net: tuple[str, float, float]) -> bool:
+    return net[1] * (1 - AMOUNT_TOLERANCE) <= x <= net[2] * (1 + AMOUNT_TOLERANCE)
+
+
+def _sizes_differ(a: Said, b: Said) -> bool:
+    """Both state an amount in the same unit and it is not the same amount."""
+    for unit in a.amounts.keys() & b.amounts.keys():
+        if not any(_close(x, y) for x in a.amounts[unit] for y in b.amounts[unit]):
+            return True
+    for one, other in ((a, b), (b, a)):
+        stated = other.amounts.get(one.net[0]) if one.net else None
+        if one.net and stated and not any(_inside(x, one.net) for x in stated):
+            return True
+    if a.net and b.net and a.net[0] == b.net[0]:
+        low, high = max(a.net[1], b.net[1]), min(a.net[2], b.net[2])
+        return low > high and not _close(low, high)
     return False
+
+
+def _amounts_apart(said: Sequence[Said]) -> bool:
+    return any(_sizes_differ(a, b) for i, a in enumerate(said) for b in said[i + 1 :])
 
 
 def one_kind(said: Sequence[Said]) -> tuple[Kind | None, bool]:
@@ -562,6 +703,14 @@ def contradiction(said: Sequence[Said], found: Kind) -> str:
     if found.name in _SHADED and _apart([s.numbers for s in said]):
         return "shade"
     return ""
+
+
+def same_thing(before: str, now: str) -> bool:
+    """Whether one chain's name for a barcode still tells of the same product a day
+    later. A barcode can be used again for another size, shade or product."""
+    said = [read(before), read(now)]
+    found, apart = one_kind(said)
+    return not apart and not (found and contradiction(said, found))
 
 
 def shown_name(said: Sequence[Said], found: Kind) -> str:

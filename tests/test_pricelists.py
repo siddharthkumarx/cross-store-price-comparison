@@ -140,6 +140,99 @@ def test_a_sale_marked_with_a_letter() -> None:
     assert [(r.price_cents, r.on_sale) for r in rows] == [(139, True), (939, False)]
 
 
+def test_a_sale_price_in_a_column_beside_the_mark() -> None:
+    """The mark "A" and the price during the sale are two columns: a sale price that is
+    lower than the shelf price must not be missed."""
+    text = (
+        "naziv\tmaloprod.cijena(EUR)\takc.cijena, A=akcija\tMPC poseb.oblik prod\tbarkod\n"
+        "Gel 250ml\t2,69\tA\t1,39\t4005900000019\nKrpa\t9,39\t\t\t3838447000195\n"
+    )
+    rows, _, _ = parse(text.encode())
+    assert [(r.price_cents, r.on_sale) for r in rows] == [(139, True), (939, False)]
+
+
+@pytest.mark.parametrize(
+    "header",
+    [
+        "Maloprodajna cijena za članove kluba",
+        "Maloprodajna cijena uz karticu vjernosti",
+        "Cijena u mobilnoj aplikaciji",
+        "MPC s kuponom",
+        "Cijena za kg",
+        "Maloprodajna cijena po kg",
+        "Cijena za jedinicu mjere",
+    ],
+)
+def test_a_price_that_not_everybody_pays_for_one_piece_is_never_the_price(header: str) -> None:
+    text = f"naziv;{header};Maloprodajna cijena;barkod\nGel 250ml;1,10;2,69;4005900000019\n"
+    rows, _, _ = parse(text.encode())
+    assert [(r.price_cents, r.on_sale) for r in rows] == [(269, False)]
+    alone = f"naziv;{header};barkod\nGel 250ml;1,10;4005900000019\n"
+    assert parse(alone.encode())[0] == []  # no price of one piece for everybody: no row
+
+
+def test_a_sale_for_members_only_is_no_sale_price() -> None:
+    text = (
+        "naziv;maloprodajna cijena;MPC za vrijeme posebnog oblika prodaje;"
+        "naziv posebnog oblika prodaje;barkod\n"
+        "Gel 250ml;2,69;1,99;Klub cijena uz karticu;4005900000019\n"
+        "Krpa;9,39;;Samo uz karticu;3838447000195\n"
+        "Krema;5,95;4,49;Rasprodaja;4059729585011\n"
+    )
+    rows, stats, _ = parse(text.encode())
+    # The shelf price where the file gives it; where one price stands alone, nobody can
+    # tell whose it is, and the row is left out.
+    assert [(r.price_cents, r.on_sale) for r in rows] == [(269, False), (449, True)]
+    assert stats.no_price == 1
+
+
+def test_a_sale_price_above_the_shelf_price_is_no_sale() -> None:
+    text = (
+        "naziv;maloprodajna cijena;MPC za vrijeme posebnog oblika prodaje;barkod\n"
+        "Gel 250ml;2,69;3,99;4005900000019\nKrpa;9,39;0,00;3838447000195\n"
+    )
+    rows, stats, _ = parse(text.encode())
+    assert [(r.price_cents, r.on_sale) for r in rows] == [(939, False)]
+    assert stats.no_price == 1
+
+
+@pytest.mark.parametrize(
+    ("header", "cells", "net"),
+    [
+        ("neto količina;jedinica mjere", "50;ML", "50 ml"),
+        ("neto količina;jedinica mjere", "50 ml;l", "50 ml"),
+        ("neto količina;jedinica mjere", "0,08 l;ko", "0,08 l"),
+        ("neto količina;jedinica mjere", "1;ST", ""),
+        ("neto količina(KG);jedinica mjere", "0,066;KOM", ""),  # a weight, with the packaging
+        ("jedinica mjere", "ML", ""),
+    ],
+)
+def test_the_net_content_column(header: str, cells: str, net: str) -> None:
+    text = f"naziv;{header};maloprodajna cijena;barkod\nKrema;{cells};5,95;4005900000019\n"
+    assert [r.net for r in parse(text.encode())[0]] == [net]
+
+
+def test_a_row_sold_by_weight_is_marked() -> None:
+    """Where the unit column says "piece" for nearly every row, "kg" is a price a kilo."""
+    head = "naziv;jedinica mjere;maloprodajna cijena;barkod\n"
+    pieces = "Krema;KOM;5,95;4005900000019\n" * 19
+    sold = parse(f"{head}{pieces}Sapun rinfuza;KG;8,95;3838447000195\n".encode())[0]
+    assert [r.by_weight for r in sold] == [False] * 19 + [True]
+    # Another chain writes the unit of the unit price or of the content there.
+    mixed = "Krema;KOM;5,95;4005900000019\n" * 5 + "Gel 1 kg;KG;8,95;3838447000195\n" * 5
+    assert not any(r.by_weight for r in parse(f"{head}{mixed}".encode())[0])
+
+
+def test_a_bare_number_beside_the_unit_of_the_unit_price() -> None:
+    """One file writes "50 ml" and "l" (the unit of its price a litre): a cell of it that
+    holds a number alone says nothing."""
+    text = (
+        "naziv;neto količina;jedinica mjere;maloprodajna cijena;barkod\n"
+        "Krema;50 ml;l;5,95;4005900000019\nGel;50;l;5,95;3838447000195\n"
+    )
+    assert [r.net for r in parse(text.encode())[0]] == ["50 ml", ""]
+
+
 def test_shared_products_and_the_gap_between_them() -> None:
     a = parse(LAW.encode())[0]
     b = parse(OTHER.encode())[0]

@@ -31,7 +31,7 @@ INDEX_LOOK_PCT = 5.0
 
 HELD_WHY = {
     "kind": "the names state another kind of product",
-    "size": "the names state another size",
+    "size": "the names, or a file's own size column, state another size",
     "pack": "the names state another number of pieces",
     "shade": "the names state another shade",
     "strength": "the names state another strength",
@@ -93,50 +93,74 @@ class Comparison:
         return {key: counts[key] for key in HELD_WHY if counts[key]}
 
 
+@dataclass
+class _Listed:
+    """One barcode at one chain: its first row, and every other row the file has for it."""
+
+    row: PriceListRow
+    more: list[PriceListRow] = field(default_factory=list)
+
+    @property
+    def two_prices(self) -> bool:
+        return any(r.price_cents != self.row.price_cents for r in self.more)
+
+    @property
+    def names(self) -> dict[str, str]:
+        """Every name the file gives the barcode, with its net content column."""
+        return {r.name: r.net for r in (*reversed(self.more), self.row)}
+
+
 def _by_barcode(
     catalogs: Mapping[str, Iterable[PriceListRow]],
-) -> tuple[dict[str, dict[str, PriceListRow]], set[str]]:
-    """(barcode -> chain -> row, barcodes that one chain lists at two prices)."""
-    rows: dict[str, dict[str, PriceListRow]] = {}
-    twice: set[str] = set()
+) -> dict[str, dict[str, _Listed]]:
+    rows: dict[str, dict[str, _Listed]] = {}
     for chain, catalog in catalogs.items():
         for row in catalog:
-            if not row.gtin14 or row.price_cents < MIN_CENTS:
+            if not row.gtin14 or row.price_cents < MIN_CENTS or row.by_weight:
                 continue
             seen = rows.setdefault(row.gtin14, {})
             if chain in seen:
-                if seen[chain].price_cents != row.price_cents:
-                    twice.add(row.gtin14)
-                continue
-            seen[chain] = row
-    return rows, twice
+                seen[chain].more.append(row)
+            else:
+                seen[chain] = _Listed(row)
+    return {gtin: by_chain for gtin, by_chain in rows.items() if len(by_chain) > 1}
+
+
+def _reliable_net(rows: Mapping[str, Mapping[str, _Listed]]) -> set[str]:
+    """The chains whose net content column says what their own names say."""
+    pairs: dict[str, list[tuple[str, str]]] = {}
+    for by_chain in rows.values():
+        for chain, listed in by_chain.items():
+            if listed.row.net:
+                pairs.setdefault(chain, []).append((listed.row.name, listed.row.net))
+    return {chain for chain, said in pairs.items() if products.net_agrees(said)}
 
 
 def build(catalogs: Mapping[str, Sequence[PriceListRow]], order: Sequence[str]) -> Comparison:
     """The comparison of one day. ``order`` is the chains' order on every page."""
-    rows, twice = _by_barcode(catalogs)
+    rows = _by_barcode(catalogs)
     # The chains whose file has a category column: an empty one there is an answer too.
     with_category = {c for c, catalog in catalogs.items() if any(r.category for r in catalog)}
     outside = products.outside_brands(
         (r.brand, r.category) for c in with_category for r in catalogs[c]
     )
-    out = Comparison()
+    reliable = _reliable_net(rows)
+    out = Comparison(shared=len(rows))
     for gtin, by_chain in sorted(rows.items()):
-        if len(by_chain) < 2:
-            continue
-        out.shared += 1
+        chains = [c for c in order if c in by_chain]
         offers = tuple(
-            Offer(c, by_chain[c].name, by_chain[c].price_cents, by_chain[c].on_sale)
-            for c in order
-            if c in by_chain
+            Offer(c, r.name, r.price_cents, r.on_sale) for c in chains for r in (by_chain[c].row,)
         )
-        names = [o.name for o in offers]
-        categories = [r.category for c, r in by_chain.items() if c in with_category]
-        brands = {plain(r.brand) for r in by_chain.values()}
-        if products.left_out(names, categories) or (not categories and brands & outside):
+        named = [(n, net if c in reliable else "") for c in chains
+                 for n, net in by_chain[c].names.items()]  # fmt: skip
+        categories = [by_chain[c].row.category for c in chains if c in with_category]
+        brands = {plain(by_chain[c].row.brand) for c in chains}
+        if products.left_out([n for n, _ in named], categories) or (
+            not categories and brands & outside
+        ):
             out.out_of_scope += 1
             continue
-        said = [products.read(n) for n in names]
+        said = [products.read(n, net) for n, net in named]
         kind, apart = products.one_kind(said)
         reason = "kind" if apart else ""
         if kind is None and not apart:
@@ -144,7 +168,7 @@ def build(catalogs: Mapping[str, Sequence[PriceListRow]], order: Sequence[str]) 
             continue
         if kind is not None:
             reason = products.contradiction(said, kind)
-        if not reason and gtin in twice:
+        if not reason and any(by_chain[c].two_prices for c in chains):
             reason = "twice"
         cents = [o.cents for o in offers]
         if not reason and max(cents) / min(cents) > MAX_RATIO:
@@ -269,6 +293,12 @@ def changes(old: Sequence[Product], new: Sequence[Product]) -> list[dict[str, st
     for p in new:
         was = before.get(p.gtin14)
         if was is None:
+            continue
+        # The barcode can stand for another product today: then nothing moved.
+        names = {o.chain: o.name for o in was.offers}
+        if any(
+            o.chain in names and not products.same_thing(names[o.chain], o.name) for o in p.offers
+        ):
             continue
         prices = {o.chain: o.cents for o in was.offers}
         for o in p.offers:

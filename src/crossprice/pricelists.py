@@ -34,11 +34,25 @@ _FILE = re.compile(r"""["']([^"'<>]{1,400}?\.csv(?:\?[^"'<>]{0,4000})?)["']""", 
 _STAMP = re.compile(r"(20\d{6})[_-](\d{4})")
 _SPACES = re.compile(r"\s+")
 _NO_SALE = frozenset({"", "ne", "n", "0", "0,00", "0.00", "false", "-"})
+# How a file writes "sold by the piece", and the share of its rows that must say so before
+# another unit in that column means a price a kilo.
+_PIECE = frozenset({"ko", "kom", "kos", "komad", "st", "pc", "pcs"})
+_PIECE_SHARE = 0.9
+_MEASURE = frozenset({"kg", "g", "l", "lit", "m", "m2"})
+_NET = re.compile(r"\d+(?:[.,]\d+)? ?(?:ml|cl|lt|lit|l|kg|gr|g)")
 
+# What only some buyers pay: a price for members, with a card, a coupon or the shop's app.
+_MEMBERS = re.compile(
+    r"\b(clan\w*|klub\w*|kartic\w*|lojaln\w*|vjernost\w*|loyalty|aplikacij\w*|kupon\w*)\b"
+)
 # Column names differ from shop to shop; the law fixes the order and the content. The
 # first rule that matches a header wins, so the more exact words come first.
 _COLUMNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("members", _MEMBERS),
     ("unit_price", re.compile(r"cijena.*(jedinicu|jed\.? ?mj)|jedinicna")),
+    ("unit_price", re.compile(r"(cijena|mpc).*\b(za|po) (kg|kilogram|l|lit\w*|100|m|kom)\b")),
+    ("weight", re.compile(r"\(kg\)")),
+    ("sale_name", re.compile(r"= ?akcij")),
     ("base_price", re.compile(r"sidren|bazna|referent")),
     ("low_30", re.compile(r"najniz")),
     ("sale_price", re.compile(r"(mpc|cijena).*(poseb|akcij|sniz)")),
@@ -64,6 +78,10 @@ class PriceListRow:
     on_sale: bool
     # The shop's own category, where its file has one (the law does not ask for it).
     category: str = ""
+    # The net content as the file states it in a column of its own ("50 ml"), or "".
+    net: str = ""
+    # The price is for a kilo, a litre or a metre and not for one piece.
+    by_weight: bool = False
 
 
 @dataclass
@@ -124,6 +142,19 @@ def price_cents(raw: str) -> int | None:
     return cents if cents > 0 else None
 
 
+def _price_today(shelf: int | None, sale: int | None, sale_name: str) -> int | None:
+    """What every buyer pays today, or ``None`` when the row does not say it.
+
+    A sale for members or card holders only is not everybody's price: the shelf price
+    counts, and a row that gives only one price beside such a sale says nothing. A sale
+    price above the shelf price contradicts itself."""
+    if _MEMBERS.search(sale_name):
+        return shelf if sale else None
+    if sale and shelf and sale > shelf:
+        return None
+    return sale or shelf
+
+
 def parse(body: bytes) -> tuple[list[PriceListRow], ParseStats, dict[str, int]]:
     """Every row with a name and a price. The price is what a buyer pays today: the
     price during a sale where the shop writes both."""
@@ -135,21 +166,32 @@ def parse(body: bytes) -> tuple[list[PriceListRow], ParseStats, dict[str, int]]:
     stats = ParseStats()
     rows: list[PriceListRow] = []
     seen: set[str] = set()
+    lines = [line for line in reader if any(c.strip() for c in line)]
 
     def cell(line: list[str], field: str) -> str:
         i = cols.get(field)
         return line[i].strip() if i is not None and i < len(line) else ""
 
-    for line in reader:
-        if not any(c.strip() for c in line):
-            continue
+    # "50 ml" in one cell, or "50" with "ML" in the next: a file writes it one way.
+    in_one_cell = any(_NET.fullmatch(plain(cell(line, "quantity"))) for line in lines)
+
+    units = [plain(cell(line, "unit")) for line in lines]
+    by_piece = sum(u in _PIECE for u in units) >= _PIECE_SHARE * len(units) > 0
+
+    def net(line: list[str]) -> str:
+        unit = "" if in_one_cell else cell(line, "unit")
+        found = plain(f"{cell(line, 'quantity')} {unit}")
+        return found if _NET.fullmatch(found) else ""
+
+    for line, sold_by in zip(lines, units, strict=True):
         stats.lines += 1
         name = _SPACES.sub(" ", cell(line, "name"))
         if not name:
             stats.no_name += 1
             continue
+        sale_name = plain(cell(line, "sale_name"))
         sale = price_cents(cell(line, "sale_price"))
-        price = sale or price_cents(cell(line, "price"))
+        price = _price_today(price_cents(cell(line, "price")), sale, sale_name)
         if price is None:
             stats.no_price += 1
             continue
@@ -159,15 +201,17 @@ def parse(body: bytes) -> tuple[list[PriceListRow], ParseStats, dict[str, int]]:
             if gtin in seen:
                 stats.barcode_twice += 1
             seen.add(gtin)
-        said = {plain(cell(line, "sale_name")), plain(cell(line, "sale_price"))}
+        said = {sale_name, plain(cell(line, "sale_price"))} - _NO_SALE
         rows.append(
             PriceListRow(
                 name=name,
                 brand=_SPACES.sub(" ", cell(line, "brand")),
                 price_cents=price,
                 gtin14=gtin,
-                on_sale=bool(said - _NO_SALE),
+                on_sale=bool(said) and not _MEMBERS.search(sale_name),
                 category=cell(line, "category"),
+                net=net(line),
+                by_weight=by_piece and sold_by in _MEASURE,
             )
         )
     stats.rows = len(rows)
