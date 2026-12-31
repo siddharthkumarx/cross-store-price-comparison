@@ -55,7 +55,8 @@ The first version of the new rules went too far in one place. It read the size c
 for make-up too, where one chain writes the weight with the packaging into its names. That threw
 out 14 pairs that are the same product by their names. They are back.
 
-The committed files of 31 December were made by the old rules. Read again by the new ones, 26 of
-their 5,566 products are out of scope, 9 more are set aside, and 129 get another title. The wrong
-pair of the lot leaves too. All of them stay on the page until the first daily run after this
-change. `data/` is never edited by hand.
+The committed files of 31 December were made by the old rules. Read again by the new ones, 40 of
+their 5,566 products leave: 26 are out of scope and 14 are set aside, among them the wrong pair of
+the lot. 129 get another title by their names. For five of the 14 the size column of a file
+decides, and that was read in the files of 28 December. All of them stay on the page until the
+first daily run after this change. `data/` is never edited by hand.
