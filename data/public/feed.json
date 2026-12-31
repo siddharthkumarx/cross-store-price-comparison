@@ -5,15 +5,15 @@
     "name": "Cross-store price comparison",
     "repo": "https://github.com/siddharthkumarx/cross-store-price-comparison",
     "dashboard": "https://compare.steadydata.co/",
-    "generated_at": "2026-12-30T09:21:41Z"
+    "generated_at": "2026-12-31T09:21:22Z"
   },
   "last_run": {
-    "run_id": "20261230T092023Z",
-    "started_at": "2026-12-30T09:20:23Z",
-    "finished_at": "2026-12-30T09:21:41Z",
+    "run_id": "20261231T092005Z",
+    "started_at": "2026-12-31T09:20:05Z",
+    "finished_at": "2026-12-31T09:21:22Z",
     "status": "ok",
-    "duration_s": 78.5,
-    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/52719960411"
+    "duration_s": 76.7,
+    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/52938527547"
   },
   "checks": [
     {
@@ -32,7 +32,7 @@
       "id": "barcodes",
       "label": "Rows with a usable barcode",
       "ok": true,
-      "value": 154259
+      "value": 156964
     },
     {
       "id": "barcode_twice",
@@ -44,7 +44,7 @@
       "id": "set_aside",
       "label": "Products set aside because the chains' names or prices disagree",
       "ok": true,
-      "value": 318
+      "value": 323
     },
     {
       "id": "currency",
@@ -54,13 +54,13 @@
     }
   ],
   "totals": {
-    "runs": 3,
-    "runs_good": 3,
-    "days_running": 3,
+    "runs": 4,
+    "runs_good": 4,
+    "days_running": 4,
     "missed_runs": 0,
-    "runs_delivered": 3,
+    "runs_delivered": 4,
     "retailers": 4,
-    "offers": 154259
+    "offers": 156964
   },
   "daily": [
     {
@@ -83,13 +83,20 @@
       "offers": 154259,
       "products_matched": 5485,
       "changes": 26
+    },
+    {
+      "date": "2026-12-31",
+      "status": "ok",
+      "offers": 156964,
+      "products_matched": 5566,
+      "changes": 817
     }
   ],
   "comparison": {
-    "products_matched": 5485,
+    "products_matched": 5566,
     "retailers": 4,
-    "avg_spread_pct": 22.1,
-    "median_spread_pct": 9.5,
-    "held_total": 318
+    "avg_spread_pct": 19.6,
+    "median_spread_pct": 7.8,
+    "held_total": 323
   }
 }
