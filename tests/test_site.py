@@ -8,14 +8,15 @@ from collections.abc import Sequence
 from datetime import datetime, timedelta
 from itertools import pairwise
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from crossprice.chains import Chain
 from crossprice.reading import ChainRead
-from crossprice.run import run
+from crossprice.run import Reader, run
 from crossprice.site import apart, build
-from tests.lists import CHAINS, GOODS, PUBLIC, T0, A, B, C, D, dyes, read, reader
+from tests.lists import CHAINS, GOODS, PUBLIC, T0, A, B, C, D, Goods, dyes, read, reader
 from tests.test_run import cfg
 
 DAY = timedelta(days=1)
@@ -97,7 +98,7 @@ def labelled(html: str) -> str:
 
 
 def test_the_first_day_promises_moves_and_the_second_shows_them(published: Path) -> None:
-    assert "From the second run on" in words(page(published))
+    assert "From the next comparison on" in words(page(published))
     goods = {
         **GOODS,
         1: {**GOODS[1], D: (GOODS[1][D][0], "5,99")},
@@ -105,7 +106,7 @@ def test_the_first_day_promises_moves_and_the_second_shows_them(published: Path)
     }
     run(cfg(published), T0 + DAY, reader(goods))
     text = words(page(published))
-    assert "From the second run on" not in text
+    assert "From the next comparison on" not in text
     assert "Lipstick, shade 30 at Drugstore B €10.00 to €8.00 down 20.0%" in text
     assert "Hypermarket D was cheapest, now Drugstore B: Shampoo, 950 ml" in text
     assert "Price moves 2 1 up, 1 down since 28 Dec 2026" in text
@@ -187,8 +188,107 @@ def test_a_late_run_says_so(published: Path) -> None:
     assert "came late" not in words(page(published))
     run(cfg(published), T0 + DAY + timedelta(hours=6), reader(GOODS))
     assert (
-        "This run came late: it was planned for 29 Dec 2026, 07:43 UTC "
+        "The run of 29 Dec 2026 came late: it was planned for 29 Dec 2026, 07:43 UTC "
         "and started 29 Dec 2026, 14:00 UTC."
+    ) in words(page(published))
+
+
+def served(**files: Any) -> Reader:
+    """A reader whose chains serve the file of the day given (their own day otherwise):
+    chain letter -> (day of the file, goods in it)."""
+    by_id = {{"a": A, "b": B, "c": C, "d": D}[k]: v for k, v in files.items()}
+
+    def reads(chains: Sequence[Chain], now: datetime) -> list[ChainRead]:
+        return [
+            read(c.id, by_id[c.id][1], T0 + by_id[c.id][0] * DAY)
+            if c.id in by_id
+            else read(c.id, GOODS, now)
+            for c in chains
+        ]
+
+    return reads
+
+
+CHEAPER: Goods = {**GOODS, 1: {**GOODS[1], D: (GOODS[1][D][0], "1,49")}}
+
+
+def test_an_older_file_served_after_a_newer_one_moves_no_price(published: Path) -> None:
+    """The chain put the file of two days before back: its prices did not go down."""
+    run(cfg(published), T0 + DAY, reader(GOODS))
+    run(cfg(published), T0 + 2 * DAY, served(d=(0, CHEAPER)))
+    text = words(page(published)).replace("&#39;", "'")
+    assert (
+        "Hypermarket D's price file of 28 Dec 2026 is older than the one we read before, "
+        "so its price moves are not known."
+    ) in text
+    assert "€1.99 to €1.49" not in text
+    assert "Price moves 0" in text
+    # The day after, the newest file is there again: that is no rise either.
+    run(cfg(published), T0 + 3 * DAY, reader(GOODS))
+    text = words(page(published))
+    assert (
+        "The comparison of 30 Dec 2026 held an older price file of Hypermarket D, "
+        "so its price moves are not known."
+    ) in text
+    assert "€1.49 to €1.99" not in text
+
+
+def test_nothing_moved_is_said_only_of_chains_that_we_know(published: Path) -> None:
+    run(cfg(published), T0 + DAY, served(a=(0, GOODS), b=(0, GOODS)))
+    text = words(page(published))
+    assert "No chain changed a price" not in text
+    assert (
+        "Supermarket C and Hypermarket D changed no price of a compared product "
+        "between 28 Dec 2026 and 29 Dec 2026."
+    ) in text
+
+
+def test_a_day_whose_files_are_all_the_old_ones(published: Path) -> None:
+    run(cfg(published), T0 + DAY, reader_of(T0))
+    text = words(page(published))
+    assert "No price file was of that day: " in text
+    assert "Not every price file" not in text
+    assert "changed a price" not in text
+    assert "changed no price" not in text
+    assert "Price moves not known no new price file since 28 Dec 2026" in text
+    assert "New cheapest chain not known no new price file since 28 Dec 2026" in text
+
+
+def reader_of(day: datetime) -> Reader:
+    first = reader(GOODS)
+    return lambda chains, _: first(chains, day)
+
+
+def test_a_sale_that_ended_is_told_beside_the_rises(published: Path) -> None:
+    many = dyes(14, "4,00*")
+    run(cfg(published), T0 + DAY, reader({**GOODS, **many}))
+    run(cfg(published), T0 + 2 * DAY, reader({**GOODS, **dyes(14, "5,00")}))
+    text = words(page(published))
+    assert "14 prices went up" in text
+    assert (
+        "Drugstore A marked 14 products as a sale in its file of 29 Dec 2026 and none "
+        "in that of 30 Dec 2026: when a sale ends, the price goes up again."
+    ) in text
+    run(cfg(published), T0 + 3 * DAY, reader({**GOODS, **dyes(14, "5,50")}))
+    assert "when a sale ends" not in words(page(published))
+
+
+def test_a_late_run_beside_a_held_one(published: Path) -> None:
+    """The two sentences speak of two runs, and each one names its own."""
+    run(cfg(published), T0 + DAY + timedelta(hours=6), reader(GOODS))
+    run(cfg(published), T0 + 2 * DAY, reader(GOODS, {B: "x", C: "y"}))
+    text = words(page(published))
+    assert "The run of 29 Dec 2026 came late" in text
+    assert "The run of 30 Dec 2026, 08:00 UTC was held" in text
+    assert "This run" not in text
+
+
+def test_a_chain_without_a_file_of_our_branch(published: Path) -> None:
+    why = "no price file of our branch among 41 on the page"
+    run(cfg(published), T0 + DAY, reader(GOODS, {C: why}))
+    assert (
+        "Supermarket C is not in this comparison: "
+        "it had no price file of the branch that we follow on 29 Dec 2026."
     ) in words(page(published))
 
 

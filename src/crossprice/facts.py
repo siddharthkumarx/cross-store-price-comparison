@@ -13,10 +13,19 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from crossprice.outputs import GOOD_STATUSES, last_published, parse_iso
+from crossprice.outputs import (
+    GOOD_STATUSES,
+    file_date,
+    file_order,
+    last_published,
+    parse_iso,
+    published,
+)
 from crossprice.pricelists import ZAGREB
 from crossprice.schedule import slot_states, slots
 
+# So many rises at one chain in one day call for a reason beside them.
+MANY_RISES = 10
 NUMBERS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
 
 
@@ -48,15 +57,9 @@ def why_left_out(reason: str) -> str:
         return "its prices had all moved at once"
     if "that of the other chains" in reason:
         return "its prices did not fit those of the other chains"
+    if reason.startswith("no price file of our branch"):
+        return "it had no price file of the branch that we follow"
     return "its price file could not be read"
-
-
-def published(runs: Sequence[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
-    return [
-        r
-        for r in runs
-        if r.get("status") in GOOD_STATUSES and (r.get("comparison") or {}).get("products_matched")
-    ]
 
 
 @dataclass(frozen=True)
@@ -112,27 +115,16 @@ class Facts:
         if not self.shown:
             return ""
         at = parse_iso(self.shown["started_at"]).astimezone(ZAGREB).date()
+        read = self._read(self.shown)
         old = [
             f"{self.names[c]}'s of {day(made)}"
-            for c in self._read(self.shown)
+            for c in read
             if (made := self.file_day(c)) and made < at
         ]
-        return f"Not every price file was of that day: {listing(old)}." if old else ""
-
-    @property
-    def same_files(self) -> list[str]:
-        """Chains whose newest file was the one that the run before had read already."""
-        before = {
-            r["retailer_id"]: (r.get("file"), r.get("file_date"))
-            for r in (self.previous or {}).get("retailers", [])
-            if r["status"] == "ok"
-        }
-        return [
-            c
-            for c in self._read(self.shown)
-            if c in before
-            and before[c] == (self.reports[c].get("file"), self.reports[c].get("file_date"))
-        ]
+        if not old:
+            return ""
+        some = "No" if len(old) == len(read) else "Not every"
+        return f"{some} price file was of that day: {listing(old)}."
 
     # -- against the comparison before --------------------------------------------------
     @property
@@ -148,6 +140,29 @@ class Facts:
             return ""
         was = self.previous["started_at"]
         return day(was) if day(was) != self.shown_day else moment(was)
+
+    def _order(self, chain: str) -> str:
+        return file_order(published(self.runs)[:-1], chain, file_date(self.shown, chain))
+
+    @property
+    def known(self) -> list[str]:
+        """The chains whose price moves can be known: in both comparisons, and with a file
+        that is newer than the one before."""
+        if not self.previous:
+            return []
+        then = self._read(self.previous)
+        return [c for c in self._read(self.shown) if c in then and not self._order(c)]
+
+    @property
+    def nothing_moved(self) -> str:
+        """A day without a price change, told only of the chains that we know it of."""
+        between = f"between {self.since} and {self.shown_day}"
+        if len(self.known) == len(self.names):
+            return f"No chain changed a price of a compared product {between}."
+        if not self.known:
+            return ""
+        some = listing([self.names[c] for c in self.known])
+        return f"{some} changed no price of a compared product {between}."
 
     @property
     def unknown_moves(self) -> list[str]:
@@ -166,11 +181,41 @@ class Facts:
             for c in now
             if c not in then
         ]
-        same = [self.names[c] for c in self.same_files]
+        for c in now:
+            if self._order(c) == "older":
+                made = f"{self.names[c]}'s price file of {day(self.file_day(c) or date.min)}"
+                out.append(
+                    f"{made} is older than the one we read before, "
+                    "so its price moves are not known."
+                )
+            elif self._order(c) == "after an older one":
+                out.append(
+                    f"The comparison of {self.since} held an older price file of "
+                    f"{self.names[c]}, so its price moves are not known."
+                )
+        same = [self.names[c] for c in now if self._order(c) == "same"]
         if same:
             files = "price file" if len(same) == 1 else "price files"
             out.append(
                 f"{listing(same)} had published no new {files} since then, so no move can show."
+            )
+        return out
+
+    def ended_sales(self, rises: Mapping[str, int]) -> list[str]:
+        """Chains whose rises can all be sales that ended: chain -> number of rises. The
+        file counts its own sale marks, and that count must have fallen by as much."""
+        before = {r["retailer_id"]: r for r in (self.previous or {}).get("retailers", [])}
+        out = []
+        for c in self.known:
+            was, now = (int(r.get("on_sale") or 0) for r in (before[c], self.reports[c]))
+            then = file_date(self.previous or {}, c)
+            if rises.get(c, 0) < MANY_RISES or was - now < rises[c] or not then:
+                continue
+            out.append(
+                f"{self.names[c]} marked {was:,} products as a sale in its file of "
+                f"{day(then.astimezone(ZAGREB).date())} and {f'{now:,}' if now else 'none'} in "
+                f"that of {day(self.file_day(c) or then)}: when a sale ends, the price goes up "
+                "again."
             )
         return out
 
@@ -204,8 +249,8 @@ class Facts:
         for slot in slot_states(list(self.runs), parse_iso(self.last["started_at"])):
             if slot.state == "late" and slot.run_id == self.shown["run_id"]:
                 return (
-                    f"This run came late: it was planned for {moment(slot.slot)} and started "
-                    f"{moment(self.shown['started_at'])}."
+                    f"The run of {self.shown_day} came late: it was planned for "
+                    f"{moment(slot.slot)} and started {moment(self.shown['started_at'])}."
                 )
         return ""
 

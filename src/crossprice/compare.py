@@ -13,7 +13,7 @@ import csv
 import re
 import statistics
 from collections import Counter
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -292,10 +292,13 @@ def write_held(path: Path, held: Sequence[Held]) -> None:
 CHANGE_COLUMNS = ("gtin", "product", "event", "chain", "before", "now", "change_pct")
 
 
-def changes(old: Sequence[Product], new: Sequence[Product]) -> list[dict[str, str]]:
+def changes(
+    old: Sequence[Product], new: Sequence[Product], unknown: Collection[str] = ()
+) -> list[dict[str, str]]:
     """What moved between two published comparisons: each chain's price, up or down, and
     a product whose lowest price is now at another chain. A product or a chain that is
-    in only one of the two is no change of price and is not listed."""
+    in only one of the two is no change of price and is not listed. Of a chain in
+    ``unknown`` the moves cannot be known: its file is not newer than the one before."""
     before = {p.gtin14: p for p in old}
     out: list[dict[str, str]] = []
     for p in new:
@@ -311,7 +314,7 @@ def changes(old: Sequence[Product], new: Sequence[Product]) -> list[dict[str, st
         prices = {o.chain: o.cents for o in was.offers}
         for o in p.offers:
             b = prices.get(o.chain)
-            if b is None or b == o.cents:
+            if b is None or b == o.cents or o.chain in unknown:
                 continue
             out.append(
                 {
@@ -325,7 +328,8 @@ def changes(old: Sequence[Product], new: Sequence[Product]) -> list[dict[str, st
                 }
             )
         same_chains = {o.chain for o in was.offers} == {o.chain for o in p.offers}
-        if same_chains and not set(was.lowest) & set(p.lowest):
+        cheapest = {*was.lowest, *p.lowest}
+        if same_chains and not set(was.lowest) & set(p.lowest) and not cheapest & set(unknown):
             out.append(
                 {
                     "gtin": p.gtin14,

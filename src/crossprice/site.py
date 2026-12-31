@@ -21,6 +21,7 @@ import csv
 import json
 import re
 import shutil
+from collections import Counter
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -62,6 +63,14 @@ def changes_of(data: Path, run: dict[str, Any] | None) -> list[dict[str, str]]:
     rows = changes_of_day(data, run)
     own = int((run or {}).get("changes_total") or 0)
     return rows[len(rows) - own :] if own else []
+
+
+def rises(moves: Sequence[compare.Moves]) -> Counter[str]:
+    """How many prices went up, by chain."""
+    out: Counter[str] = Counter()
+    for g in moves:
+        out[g.chain] += len(g.rows) if g.up else 0
+    return out
 
 
 def payload(items: Sequence[Product], chains: Sequence[Chain]) -> dict[str, Any]:
@@ -108,6 +117,7 @@ def context(data: Path, chains: Sequence[Chain], public: dict[str, Any]) -> dict
         "moves": moves,
         "ups": sum(len(g.rows) for g in moves if g.up),
         "downs": sum(len(g.rows) for g in moves if not g.up),
+        "ended_sales": facts.ended_sales(rises(moves)),
         "switches": switches,
         "switched": sum(len(g.rows) for g in switches),
         "held_why": compare.HELD_WHY,

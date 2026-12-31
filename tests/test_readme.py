@@ -160,7 +160,30 @@ def test_the_readme_of_a_day_without_a_change(tmp_path: Path) -> None:
     run(cfg(tmp_path), T0 + DAY, reader(GOODS))
     text = told(tmp_path)["README.md.j2"]
     assert "### What moved between 2026-12-28 and 2026-12-29" in text
-    assert "No chain changed a price of a compared product." in text
+    assert (
+        "No chain changed a price of a compared product between 28 Dec 2026 and 29 Dec 2026."
+    ) in text
+
+
+def test_the_readme_says_that_a_run_came_late(tmp_path: Path) -> None:
+    run(cfg(tmp_path), T0, reader(GOODS))
+    run(cfg(tmp_path), T0 + DAY + timedelta(hours=6), reader(GOODS))
+    for name, text in told(tmp_path).items():
+        assert (
+            "The run of 29 Dec 2026 came late: it was planned for 29 Dec 2026, 07:43 UTC "
+            "and started 29 Dec 2026, 14:00 UTC."
+        ) in text, name
+
+
+def test_the_readme_of_a_day_with_the_old_files(tmp_path: Path) -> None:
+    first = reader(GOODS)
+    run(cfg(tmp_path), T0, first)
+    run(cfg(tmp_path), T0 + DAY, lambda chains, _: first(chains, T0))
+    files = told(tmp_path)
+    assert "changed a price" not in files["README.md.j2"]
+    assert "had published no new price files since then" in files["README.md.j2"]
+    for name, text in files.items():
+        assert "No price file was of that day: " in text, name
 
 
 def test_a_second_run_of_a_day_tells_its_own_moves(tmp_path: Path) -> None:
@@ -172,6 +195,7 @@ def test_a_second_run_of_a_day_tells_its_own_moves(tmp_path: Path) -> None:
     text = files["README.md.j2"]
     assert "1 price went up." in text
     assert "went down" not in text
+    assert "Every move of 2026-12-29, one per row: " in text  # of both runs
     assert "| 2 on 2026-12-29 |" in files["DATASET_CARD.md.j2"]  # the day's file holds both runs
 
 

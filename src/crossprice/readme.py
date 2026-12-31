@@ -34,7 +34,7 @@ from crossprice.chains import load_chains
 from crossprice.compare import Product
 from crossprice.facts import Facts, number
 from crossprice.outputs import read_runs
-from crossprice.site import LAW, changes_of, changes_of_day
+from crossprice.site import LAW, changes_of, changes_of_day, rises
 
 ROOT = Path(__file__).resolve().parents[2]
 BANNED = re.compile(
@@ -96,7 +96,7 @@ def change_summary(rows: Sequence[dict[str, str]]) -> str:
         for key, (one, many) in EVENT_WORDS.items()
         if counts[key]
     ]
-    return ", ".join(parts) if parts else "no chain changed a price of a compared product"
+    return ", ".join(parts)
 
 
 def rows_to_show(items: Sequence[Product], n: int = ROWS_SHOWN) -> list[Product]:
@@ -144,6 +144,7 @@ def context(data: Path, root: Path = ROOT) -> dict[str, Any]:
         "changes": changes,
         "day_changes": len(changes_of_day(data, shown)),
         "change_summary": change_summary(changes),
+        "ended_sales": facts.ended_sales(rises(moves)),
         "checks": shown.get("checks", []),
         "held_why": compare.HELD_WHY,
         "incidents": incidents(root / "docs" / "incidents.md", first=11),

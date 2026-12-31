@@ -77,8 +77,8 @@
       <div class="card kpi"><div class="label">{{ look|int }}% or more apart</div><div class="value">{{ comp.gap_worth_a_look|default(0)|n }}</div><div class="note">dearest against cheapest chain</div></div>
       <div class="card kpi"><div class="label">Middle price gap</div><div class="value">{{ comp.median_spread_pct|default(none)|pct }}</div><div class="note">the middle one of all gaps</div></div>
       <div class="card kpi"><div class="label">Cheapest through a sale</div><div class="value">{{ comp.lowest_is_a_sale|default(0)|n }}</div><div class="note">products whose lowest price is a sale price</div></div>
-      <div class="card kpi"><div class="label">Price moves</div><div class="value">{% if facts.since %}{{ (ups + downs)|n }}{% else %}–{% endif %}</div><div class="note">{% if facts.since %}{{ ups|n }} up, {{ downs|n }} down since {{ facts.since }}{% else %}counted from the second run on{% endif %}</div></div>
-      <div class="card kpi"><div class="label">New cheapest chain</div><div class="value">{% if facts.since %}{{ switched|n }}{% else %}–{% endif %}</div><div class="note">{% if facts.since %}{{ 'product' if switched == 1 else 'products' }} since {{ facts.since }}{% else %}counted from the second run on{% endif %}</div></div>
+      <div class="card kpi"><div class="label">Price moves</div><div class="value">{% if facts.known %}{{ (ups + downs)|n }}{% elif facts.since %}not known{% else %}–{% endif %}</div><div class="note">{% if facts.known %}{{ ups|n }} up, {{ downs|n }} down since {{ facts.since }}{% elif facts.since %}no new price file since {{ facts.since }}{% else %}counted from the next comparison on{% endif %}</div></div>
+      <div class="card kpi"><div class="label">New cheapest chain</div><div class="value">{% if facts.known %}{{ switched|n }}{% elif facts.since %}not known{% else %}–{% endif %}</div><div class="note">{% if facts.known %}{{ 'product' if switched == 1 else 'products' }} since {{ facts.since }}{% elif facts.since %}no new price file since {{ facts.since }}{% else %}counted from the next comparison on{% endif %}</div></div>
     </div>
   </div>
 </section>
@@ -183,15 +183,15 @@
     <div class="section-head"><div>
       <h2 id="h-changes">Which prices moved{% if facts.since %} since {{ facts.since }}{% endif %}?</h2>
       {% if not total %}
-      <p>From the second run on, every price that a chain changed stands here.</p>
+      <p>From the next comparison on, every price that a chain changed stands here.</p>
       {% elif not facts.since %}
-      <p>This comparison started on {{ facts.shown_day }}. From the second run on, every price that a chain changed stands here.</p>
+      <p>This comparison started on {{ facts.shown_day }}. From the next comparison on, every price that a chain changed stands here.</p>
       {% elif not moves and not switches %}
-      <p>No chain changed a price of a compared product between {{ facts.since }} and {{ facts.shown_day }}.</p>
+      {% if facts.nothing_moved %}<p>{{ facts.nothing_moved }}</p>{% endif %}
       {% else %}
       <p>{{ ups|n }} {{ 'price' if ups == 1 else 'prices' }} went up and {{ downs|n }} went down between {{ facts.since }} and {{ facts.shown_day }}. One line holds the products of one kind that one chain moved the same way; open it to see each of them.</p>
       {% endif %}
-      {% for sentence in facts.unknown_moves %}<p>{{ sentence }}</p>{% endfor %}
+      {% for sentence in ended_sales + facts.unknown_moves %}<p>{{ sentence }}</p>{% endfor %}
     </div></div>
     {% if moves %}
     <div class="card foldbox">

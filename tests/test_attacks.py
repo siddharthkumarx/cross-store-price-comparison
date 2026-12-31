@@ -138,7 +138,7 @@ def test_the_file_of_yesterday_served_again(tmp_path: Path) -> None:
     page = words(tmp_path)
     top, below = page.split('id="h-changes"')
     names = ("Drugstore A", "Drugstore B", "Supermarket C", "Hypermarket D")
-    old = re.search(r"Not every price file was of that day: ([^.]+)\.", top)
+    old = re.search(r"No price file was of that day: ([^.]+)\.", top)
     assert old
     assert all(f"{name}'s of 28 Dec 2026" in old[1] for name in names)
     listed = ", ".join(names[:3]) + " and " + names[3]

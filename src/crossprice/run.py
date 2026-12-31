@@ -28,8 +28,10 @@ from crossprice.outputs import (
     append_run,
     build_feed,
     build_status,
+    file_order,
     iso,
     last_published,
+    published,
     read_runs,
     write_json,
     write_status,
@@ -156,7 +158,9 @@ def process(
     status = "held" if holds else ("partial" if failed else "ok")
     moved: list[dict[str, str]] = []
     if not holds:
-        moved = compare.changes(old, result.products)
+        runs = published(read_runs(data))
+        unknown = [c for c, r in usable.items() if r.file and file_order(runs, c, r.file.stamp)]
+        moved = compare.changes(old, result.products, unknown)
         append_changes(data, moved, now)
         compare.write_comparison(path, result.products, chains)
         compare.write_held(data / "latest" / "held.csv", result.held)

@@ -13,7 +13,9 @@
 
 {% endif %}{% for sentence in facts.left_out %}{{ sentence }}
 
-{% endfor %}{% if facts.older_files %}{{ facts.older_files }}
+{% endfor %}{% if facts.late %}{{ facts.late }}
+
+{% endif %}{% if facts.older_files %}{{ facts.older_files }}
 
 {% endif %}[![last run]({{ badge }}/last-run.json)]({{ repo_url }}/actions/workflows/daily.yml)
 [![days running]({{ badge }}/days-running.json)]({{ blob }}/data/status.json)
@@ -36,15 +38,15 @@ Bold is the lowest price; "sale" is the mark in the chain's own file.
 
 ### What moved{% if before and before != day %} between {{ before }} and {{ day }}{% elif before %} since {{ facts.since }}{% endif %}
 
-{% if not before %}The comparison started on {{ day }}. From the second run on, every price that a chain changed stands here.{% else %}{{ change_summary[:1] | upper }}{{ change_summary[1:] }}.{% endif %}
-{% for sentence in facts.unknown_moves %}
+{% if not before %}The comparison started on {{ day }}. From the next comparison on, every price that a chain changed stands here.{% elif change_summary %}{{ change_summary[:1] | upper }}{{ change_summary[1:] }}.{% else %}{{ facts.nothing_moved }}{% endif %}
+{% for sentence in ended_sales + facts.unknown_moves %}
 {{ sentence }}
 {% endfor %}
 {% if moves %}
 | product | chain | products | price |
 |---|---|---:|---|
 {% for g in moves %}{% set way = "up" if g.up else "down" %}{% set r = g.rows[0] %}| {% if g.rows | length == 1 %}{{ r.product | md }} | {{ names[g.chain] }} | 1 | {{ r.before | eur }} to {{ r.now | eur }}, {{ way }} {{ g.most }}% |{% else %}{{ g.kind | md }} | {{ names[g.chain] }} | {{ g.rows | length | n }} | {{ way }} {% if g.least != g.most %}{{ g.least }}% to {% endif %}{{ g.most }}% |{% endif %}{{ "\n" }}{% endfor %}
-{% if moves_more > 0 %}{{ moves_more | n }} more lines like these are on [the page]({{ pub.dashboard }}). {% endif %}{% endif %}{% if changes %}Every row, one per product: [`data/changes/{{ day[:4] }}/{{ day }}.csv`]({{ blob }}/data/changes/{{ day[:4] }}/{{ day }}.csv).
+{% if moves_more > 0 %}{{ moves_more | n }} more lines like these are on [the page]({{ pub.dashboard }}). {% endif %}{% endif %}{% if changes %}Every move of {{ day }}, one per row: [`data/changes/{{ day[:4] }}/{{ day }}.csv`]({{ blob }}/data/changes/{{ day[:4] }}/{{ day }}.csv).
 {% endif %}
 
 ## How do you know it is the same product?

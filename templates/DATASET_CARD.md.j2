@@ -21,7 +21,11 @@ The same beauty, personal care and household products at {{ stores }} in Croatia
 {{ facts.trouble }} These are still the numbers of {{ facts.shown_day }}.
 {% endif %}{% for sentence in facts.left_out %}
 {{ sentence }}
-{% endfor %}
+{% endfor %}{% if facts.late %}
+{{ facts.late }}
+{% endif %}{% if facts.older_files %}
+{{ facts.older_files }}
+{% endif %}
 ## Files
 
 | file | rows | what |

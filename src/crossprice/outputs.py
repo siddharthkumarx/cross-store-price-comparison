@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import csv
 import json
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -62,6 +63,40 @@ def last_published(runs: list[dict[str, Any]]) -> dict[str, Any] | None:
     compared = [r for r in good if (r.get("comparison") or {}).get("products_matched")]
     newest = compared or good
     return newest[-1] if newest else None
+
+
+def published(runs: Sequence[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
+    """The runs that published a comparison, oldest first."""
+    return [
+        r
+        for r in runs
+        if r.get("status") in GOOD_STATUSES and (r.get("comparison") or {}).get("products_matched")
+    ]
+
+
+def file_date(run: Mapping[str, Any], chain: str) -> datetime | None:
+    """The date of the file of ``chain`` that this run read, or ``None``."""
+    for r in run.get("retailers", []):
+        if r["retailer_id"] == chain and r["status"] == "ok" and r.get("file_date"):
+            return datetime.fromisoformat(r["file_date"])
+    return None
+
+
+def file_order(before: Sequence[Mapping[str, Any]], chain: str, now: datetime | None) -> str:
+    """Why this chain's prices cannot be read against those of the run before, or "".
+
+    ``before`` holds the published runs, oldest first, and ``now`` the date of the file in
+    hand. A chain that puts an old file back changes no price, neither on that day nor on
+    the day when its newest file returns (INC-012)."""
+    seen = [stamp for r in before if (stamp := file_date(r, chain))]
+    last = file_date(before[-1], chain) if before else None
+    if not last or not now:
+        return ""
+    if now == last:
+        return "same"
+    if now < last:
+        return "older"
+    return "after an older one" if last < max(seen) else ""
 
 
 def append_run(data: Path, record: dict[str, Any]) -> None:
