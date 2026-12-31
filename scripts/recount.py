@@ -58,6 +58,18 @@ def long_day(day: str) -> str:
     return f"{at.day} {at:%b %Y}"
 
 
+def moment(stamp: str) -> str:
+    return f"{long_day(stamp[:10])}, {stamp[11:16]} UTC"
+
+
+def listing(names: list[str]) -> str:
+    return " and ".join([", ".join(names[:-1]), names[-1]] if len(names) > 1 else names)
+
+
+def some(n: int, one: str, many: str) -> str:
+    return f"{n:,} {one if n == 1 else many}"
+
+
 class Raw:
     """The committed files of one state of the repository, read again from the start."""
 
@@ -93,6 +105,96 @@ class Raw:
         self.high = [max(p for p, _ in o.values()) for o in self.offers]
         self.gap = [(h - lo) / lo * 100 for lo, h in zip(self.low, self.high, strict=True)]
 
+        self.before = self.good[-2] if len(self.good) > 1 else None
+        self.since = ""
+        if self.before:
+            was = self.before["started_at"]
+            self.since = long_day(was[:10]) if was[:10] != self.day else moment(was)
+
+    def files(self, run: dict | None) -> dict[str, dict]:
+        """The chains that a run read, with what it says of their files."""
+        got = (run or {}).get("retailers", [])
+        return {r["retailer_id"]: r for r in got if r["status"] == "ok"}
+
+    def sentences(self) -> list[str]:
+        """What must be said of this day beside the prices: chains left out, old files, a late
+        run, and of whom the price moves cannot be known. Told from the run log alone."""
+        out, day, now = [], long_day(self.day), self.files(self.run)
+        chains = sorted((r["retailer_id"] for r in self.run["retailers"]), key=self.place)
+        for c in (c for c in chains if c not in now):
+            why = next(r["reason"] for r in self.run["retailers"] if r["retailer_id"] == c)
+            old = re.match(r"its newest file is (\d+ days old)", why)
+            out.append(f"was {old[1]} on {day}." if old else f" on {day}.")
+        stale = [
+            f"{alias(c)}'s of {long_day(now[c]['file_date'][:10])}"
+            for c in chains
+            if c in now and now[c]["file_date"][:10] < self.day
+        ]
+        if stale:
+            some_ = "No" if len(stale) == len(now) else "Not every"
+            out.append(f"{some_} price file was of that day: {listing(stale)}.")
+        first = min(r["started_at"] for r in self.good if r["started_at"][:10] == self.day)
+        planned = f"{self.day}T07:43:00Z"
+        if self.run["started_at"] == first and minutes(planned, first) > 120:
+            out.append(
+                f"The run of {day} came late: it was planned for {moment(planned)} "
+                f"and started {moment(first)}."
+            )
+        if self.runs[-1] is not self.run:
+            last = self.runs[-1]
+            what = "stopped with an error"
+            if last["status"] == "held":
+                holds = "; ".join(h["message"] for h in last["guard"]["holds"])
+                what = f"was held by our own checks ({holds})"
+            out.append(f"The run of {moment(last['started_at'])} {what}, so nothing new was")
+        return out
+
+    def place(self, chain: str) -> int:
+        """The order of the chains on the page: the order of the run log."""
+        return [r["retailer_id"] for r in self.run["retailers"]].index(chain)
+
+    def moves_said(self) -> tuple[list[str], list[str]]:
+        """The chains whose price moves can be known, and what is said of the others."""
+        if not self.before:
+            return [], []
+        now, then = self.files(self.run), self.files(self.before)
+        known, out, same = [], [], []
+        for c in sorted(now, key=self.place):
+            if c not in then:
+                out.append(f"{alias(c)} was not in the comparison of {self.since}, so its")
+                continue
+            made, was = now[c]["file_date"], then[c]["file_date"]
+            seen = max(f[c]["file_date"] for r in self.good[:-1] if c in (f := self.files(r)))
+            if made == was:
+                same.append(alias(c))
+            elif made < was:
+                out.append(
+                    f"{alias(c)}'s price file of {long_day(made[:10])} is older than the one"
+                )
+            elif was < seen:
+                out.append(f"The comparison of {self.since} held an older price file of {alias(c)}")
+            else:
+                known.append(c)
+        if same:
+            out.append(f"{listing(same)} had published no new price file")
+        ups = Counter(r["chain"] for r in self.moves if r["event"] == "price_up")
+        for c in known:
+            marks, now_marks = then[c]["on_sale"], now[c]["on_sale"]
+            if ups[c] >= 10 and marks - now_marks >= ups[c]:
+                out.append(
+                    f"{alias(c)} marked {marks:,} products as a sale in its file of "
+                    f"{long_day(then[c]['file_date'][:10])} and "
+                    f"{f'{now_marks:,}' if now_marks else 'none'} in that of "
+                    f"{long_day(now[c]['file_date'][:10])}:"
+                )
+        if not self.moves and not self.switches and known:
+            between = f"between {self.since} and {long_day(self.day)}."
+            who = "No chain changed a price"
+            if len(known) < len(self.run["retailers"]):
+                who = f"{listing([alias(c) for c in known])} changed no price"
+            out.append(f"{who} of a compared product {between}")
+        return known, out
+
     def view(self, chain: str) -> dict[str, object]:
         """One chain as "your store", counted from the prices."""
         mine: list[tuple[str, str, int, int, str]] = []
@@ -116,6 +218,11 @@ class Raw:
                 k: (round(statistics.median(v) * 100, 1), len(v)) for k, v in by_kind.items()
             },
         }
+
+
+def minutes(a: str, b: str) -> float:
+    one, other = (datetime.fromisoformat(x.replace("Z", "+00:00")) for x in (a, b))
+    return (other - one) / timedelta(minutes=1)
 
 
 class Report:
@@ -144,7 +251,22 @@ class Report:
             source,
         )
 
+    def whole(self, where: str, text: str, said: list[tuple[str, int]]) -> None:
+        """Every number of a text belongs to a sentence that is counted here. ``said`` holds
+        each sentence with its counted numbers, and how often it must stand there. A number
+        that is left over is one that nobody counts, or a wrong one."""
+        text = " ".join(text.split())
+        for phrase, times in sorted(said, key=lambda x: -len(x[0])):
+            found = text.count(phrase)
+            if found != times:
+                self.add(where, f'says "{phrase}"', found, times, "how often")
+            text = text.replace(phrase, " _ ")
+        left = re.findall(r"\S*\d\S*", text)
+        self.add(where, "numbers that nothing counts", " ".join(left) or "none", "none", "its text")
 
+
+LAW = "Official Gazette of Croatia 132/2026"
+LICENCES = [("PolyForm Noncommercial 1.0.0", 1), ("CC BY-NC 4.0", 1)]
 CSV_ = "comparison.csv"
 HELD = "held.csv"
 MOVED = "changes/"
@@ -226,6 +348,7 @@ def check_page(rep: Report, raw: Raw, page: str, site: Path) -> None:
     tile = r"<div class=\"label\">{}</div><div class=\"value\">([^<]*)</div>"
     ups = sum(r["event"] == "price_up" for r in raw.moves)
     first = len(raw.good) < 2
+    known, moves_said = raw.moves_said()
     sale = sum(
         lo < hi and all(s == "yes" for p, s in o.values() if p == lo)
         for o, lo, hi in zip(raw.offers, raw.low, raw.high, strict=True)
@@ -235,8 +358,12 @@ def check_page(rep: Report, raw: Raw, page: str, site: Path) -> None:
         ("10% or more apart", ten, CSV_),
         ("Middle price gap", f"{statistics.median(round(g_, 1) for g_ in raw.gap):.1f}%", CSV_),
         ("Cheapest through a sale", f"{sale:,}", CSV_),
-        ("Price moves", "–" if first else f"{len(raw.moves):,}", MOVED),
-        ("New cheapest chain", "–" if first else f"{len(raw.switches):,}", MOVED),
+        ("Price moves", "–" if first else f"{len(raw.moves):,}" if known else "not known", MOVED),
+        (
+            "New cheapest chain",
+            "–" if first else f"{len(raw.switches):,}" if known else "not known",
+            MOVED,
+        ),
     ):
         rep.find(P, f"tile: {label}", tile.format(re.escape(label)), page, value, source)
 
@@ -312,7 +439,7 @@ def check_page(rep: Report, raw: Raw, page: str, site: Path) -> None:
         rep.find(
             where,
             "more than 5% dearer",
-            r"([\d,]+) products cost more than 5% above",
+            r"You ask over 5% more than the middle of the others for ([\d,]+) products?\.",
             t,
             f"{len(v['above']):,}",
             CSV_,
@@ -320,7 +447,7 @@ def check_page(rep: Report, raw: Raw, page: str, site: Path) -> None:
         rep.find(
             where,
             "more than 5% cheaper, in the list",
-            r"([\d,]+) products cost more than 5% below",
+            r"You ask over 5% less than the middle of the others for ([\d,]+) products?,",
             t,
             f"{len(v['below']):,}",
             CSV_,
@@ -334,7 +461,7 @@ def check_page(rep: Report, raw: Raw, page: str, site: Path) -> None:
             (html.unescape(k), f"{float(d.replace('−', '-').replace('±', '')) + 100:.1f}", int(c))
             for k, d, c in chart
         ]
-        most = sorted(v["kinds"].items(), key=lambda kv: (-kv[1][1], kv[0]))[: len(chart)]
+        most = sorted(v["kinds"].items(), key=lambda kv: (-kv[1][1], kv[0]))[:14]
         rep.rows(
             where,
             "price index and products of each kind",
@@ -342,26 +469,58 @@ def check_page(rep: Report, raw: Raw, page: str, site: Path) -> None:
             [(k, f"{i:.1f}", c) for k, (i, c) in most],
             CSV_,
         )
+        rep.add(where, "middle of the chart", chunk.count(">against 100<"), 1, "how often")
+        lengths = {}
         for key, sign in (("above", "+"), ("below", "−")):
-            pool = Counter(
-                (p, eur(a), eur(b), f"{abs(a - b) / b * 100:.1f}") for _, p, a, b, _ in v[key]
-            )
-            lists = re.findall(r'<ul class="list">(.*?)</ul>', chunk, re.S)
-            items = re.findall(
-                r'class="prod">([^<]+)</span>.*?>([+−])([\d.,]+)%</span>.*?you (€[\d.,]+), middle of the others (€[\d.,]+)',
-                lists[key == "below"],
-                re.S,
-            )
-            ok = [(p, a, b, d) in pool and s == sign for p, s, d, a, b in items]
-            top = max((float(x[3]) for x in pool), default=0)
-            ok_first = not items or float(items[0][2]) == top
-            rep.add(
-                where,
-                f"list of prices {key} the others",
-                f"{len(items)} rows, {ok.count(False) + (not ok_first)} differ",
-                f"{len(items)} rows, 0 differ",
-                CSV_,
-            )
+            # One line for the products of a kind that cost the same here and elsewhere, the
+            # widest difference first: at most six lines, each with how many more are like it.
+            like: dict[tuple[str, int, int], list[str]] = defaultdict(list)
+            for kind, title, price, middle, _ in v[key]:
+                like[kind, price, middle].append(title)
+            widest_first = sorted(
+                (-round(abs(a - b) / b * 100, 1), min(titles), a, b, len(titles) - 1)
+                for (_, a, b), titles in like.items()
+            )[:6]
+            counted = [
+                f"{title} {sign}{-off:.1f}% you {eur(a)}, middle of the others {eur(b)}"
+                + (f" · {more} more like it" if more else "")
+                for off, title, a, b, more in widest_first
+            ]
+            markup = re.findall(r'<ul class="list">(.*?)</ul>', chunk, re.S)[key == "below"]
+            published = [words_of(x) for x in re.findall(r"<li[^>]*>(.*?)</li>", markup, re.S)]
+            rep.rows(where, f"list of prices {key} the others", published, counted, CSV_)
+            lengths[key] = len(counted)
+        above, below = len(v["above"]), len(v["below"])
+        lines = [some(x, "line", "lines") for x in (lengths["above"], lengths["below"]) if x]
+        bare = re.sub(
+            r'<ul class="list">.*?</ul>|<div class="drow.*?(?=</div>\s*<div class="foldbar"|</div>\s*</div>)',
+            " ",
+            chunk,
+            flags=re.S,
+        )
+        rep.whole(
+            where,
+            words_of(bare),
+            [
+                (f"Price index {v['index']:.1f} 100 = middle price of the others", 1),
+                (f"Products shared {v['shared']:,} sold here", 1),
+                (f"You are the dearest {v['dearest']:,} products", 1),
+                (f"Cheaper by more than 5% {below:,} products", 1),
+                (f"The {len(most)} kinds with the most products", 1),
+                (f"Show the other {len(most) - 6} kinds", int(len(most) > 6)),
+                (
+                    "You ask over 5% more than the middle of the others for "
+                    f"{some(above, 'product', 'products')}.",
+                    1,
+                ),
+                (
+                    "You ask over 5% less than the middle of the others for "
+                    f"{some(below, 'product', 'products')},",
+                    1,
+                ),
+                *((f"The widest differences, {x}:", n_) for x, n_ in Counter(lines).items()),
+            ],
+        )
 
     # Every price move and every new cheapest chain, out of the folded text.
     part = page[page.index('id="h-changes"') : page.index('id="h-match"')]
@@ -381,7 +540,8 @@ def check_page(rep: Report, raw: Raw, page: str, site: Path) -> None:
     )
     move_part = lists[0] if raw.moves else ""
     switch_part = lists[-1] if raw.switches else ""
-    for li in re.split(r"\n        <li", move_part)[1:]:
+    move_lines = re.split(r"\n        <li", move_part)[1:]
+    for li in move_lines:
         label = words_of(li.split('<ul class="folded">')[0].partition(">")[2])
         many = re.match(
             r"(.+) at (.+?) ([\d,]+) products (up|down) (?:([\d.]+)% to )?([\d.]+)%$", label
@@ -425,7 +585,8 @@ def check_page(rep: Report, raw: Raw, page: str, site: Path) -> None:
         MOVED,
     )
     shown = []
-    for li in re.split(r"\n        <li", switch_part)[1:]:
+    switch_lines = re.split(r"\n        <li", switch_part)[1:]
+    for li in switch_lines:
         label = words_of(li.split('<ul class="folded">')[0].partition(">")[2])
         many = re.match(r"(.+) was cheapest, now (.+?) ([\d,]+) products$", label)
         one = re.match(r"(.+) was cheapest, now (.+?): (.+)$", label)
@@ -537,6 +698,105 @@ def check_page(rep: Report, raw: Raw, page: str, site: Path) -> None:
         raw.day,
         "runs.jsonl",
     )
+    said = f"{n} beauty, personal care and household products at {stores} in Croatia"
+    for name in ('name="description"', 'property="og:description"'):
+        rep.find(
+            P,
+            name,
+            name + r' content="([^"]*)"',
+            head,
+            f"{said}, each sold by at least two of them. Shelf prices read on {day}.",
+            CSV_,
+        )
+    dated = r'"(?:temporalCoverage|dateModified)": "[^"]*"|"@?[a-z]+": "https?:[^"]*"'
+    by_nc = "https://creativecommons.org/licenses/by-nc/4.0/"
+    rep.add("structured data", "licence", ld["license"], by_nc, "LICENSE-DATA.md")
+    rep.whole(
+        "structured data",
+        re.sub(dated, " ", json.dumps(ld, ensure_ascii=False)),
+        [(f"in euro of {n} beauty", 1)],
+    )
+    # And the whole text of the page, without the tables and lists that were read above.
+    left = page[page.index("<body") :]
+    for part_ in (
+        r"<table.*?</table>",
+        r'<div class="demo s\d">.*?(?=<section class="band alt" aria-labelledby="h-changes")',
+        r'<ul class="moves">.*?\n      </ul>',
+        r'<ul class="list folded">.*?</ul>',
+    ):
+        left = re.sub(part_, " ", left, flags=re.S)
+    kinds, own = len(size), raw.since
+    nothing = f"no new price file since {own}"
+    last_day = last["started_at"][:10]
+    ahead = last["started_at"][11:19] >= "07:43:00"
+    following = datetime.fromisoformat(last_day) + timedelta(days=ahead)
+    rep.whole(
+        P,
+        words_of(left),
+        [
+            (f"Prices read on {at}", 1),
+            (f"shelf prices of {n} beauty", 1),
+            (f"On {ten} the dearest chain asks at least 10% more", 1),
+            (f"Last run {last['status']} {last['started_at'][:16].replace('T', ' ')} UTC", 1),
+            (
+                f"{len(raw.files(last))} of {len(last.get('retailers', []))} chains read",
+                int("retailers" in last),
+            ),
+            (
+                f"Prices from {run['started_at'][:16].replace('T', ' ')} UTC",
+                int(last is not run),
+            ),
+            (f"These are still the prices of {day}.", int(last is not run)),
+            (
+                f"published on {len(days)} of {span} days since {long_day(days[0])}"
+                if span > 1
+                else f"first published on {long_day(days[0])}",
+                1,
+            ),
+            (f"next run planned for {long_day(str(following.date()))}, 07:43 UTC", 1),
+            (f"Products compared {n} same barcode at 2 or more chains", 1),
+            (f"10% or more apart {ten} dearest", 1),
+            (f"Middle price gap {statistics.median(round(g_, 1) for g_ in raw.gap):.1f}% the", 1),
+            (f"Cheapest through a sale {sale:,} products", 1),
+            (
+                f"Price moves {len(raw.moves):,} {ups:,} up, {len(raw.moves) - ups:,} down since {own}",
+                int(bool(known)),
+            ),
+            (
+                f"New cheapest chain {len(raw.switches):,} "
+                f"{'product' if len(raw.switches) == 1 else 'products'} since {own}",
+                int(bool(known)),
+            ),
+            (nothing, 0 if first or known else 2),
+            (f"Where was each product cheapest on {day}?", 1),
+            (f"Show the other {kinds - 6} kinds of product", int(kinds > 6)),
+            (f"List all {n} products, 20 at a time All {n} products with every price", 1),
+            ("The price index is 100 when", 1),
+            (f"Which prices moved since {own}?", int(not first)),
+            (f"This comparison started on {day}.", int(first)),
+            (
+                f"{some(ups, 'price', 'prices')} went up and {len(raw.moves) - ups:,} went down "
+                f"between {own} and {day}.",
+                int(bool(raw.changes)),
+            ),
+            (f"Show the other {len(move_lines) - 6} lines", int(len(move_lines) > 6)),
+            (f"Show the other {len(switch_lines) - 4} lines", int(len(switch_lines) > 4)),
+            (f"The numbers are of {day}.", 1),
+            (f"1 · Same barcode {comp['shared_barcodes']:,} ", 1),
+            (f"2 · In our three groups {len(raw.rows) + len(raw.held):,} ", 1),
+            (f"3 · Names read against each other {n} ", 1),
+            (f"Set aside {len(raw.held):,} ", 1),
+            (
+                f"Why {some(len(raw.held), 'product was', 'products were')} set aside",
+                int(bool(raw.held)),
+            ),
+            ("Since 17 November 2026 traders", 1),
+            (LAW, 1),
+            (f"The comparison of {day}: one row", 1),
+            *LICENCES,
+            *((x, 1) for x in [*raw.sentences(), *moves_said]),
+        ],
+    )
     small = json.loads((site / "data" / "products.json").read_text(encoding="utf-8"))
     shown = [
         (
@@ -561,6 +821,19 @@ def check_page(rep: Report, raw: Raw, page: str, site: Path) -> None:
     rep.rows("products.json", "every product with every price", shown, counted, CSV_)
 
 
+def order_of(group: tuple[str, str, str]) -> tuple[str, str, bool]:
+    """The order of the lines with as many rows: by kind, by chain, falls before rises."""
+    kind, chain, way = group
+    return kind, chain.lower().replace(" ", "-"), way == "up"
+
+
+def bare_markdown(text: str) -> str:
+    """The text of a Markdown file with its picture texts, without tags and addresses."""
+    text = re.sub(r"\]\([^)\s]*\)", "]", text)
+    text = re.sub(r'<[^>]*?alt="([^"]*)"[^>]*>', r" \1 ", text)
+    return re.sub(r"<[^>]+>", " ", text)
+
+
 def exact_gaps(raw: Raw) -> list[float]:
     """10 stands for "at least 10%", decided in cents."""
     return [10 if (hi - lo) * 10 >= lo else 0 for lo, hi in zip(raw.low, raw.high, strict=True)]
@@ -583,9 +856,9 @@ def check_readme(rep: Report, raw: Raw, readme: str, card: str) -> None:
     )
     rep.find(R, "lead: at least 10% apart", r"on ([\d,]+) of them the dearest", readme, ten, CSV_)
     table = readme[readme.index("| product | ") : readme.index("Bold is the lowest price")]
-    pool = Counter()
-    used = {r["retailer_id"] for r in run["retailers"] if r["status"] == "ok"}
-    for r, o, lo, g_ in zip(raw.rows, raw.offers, raw.low, raw.gap, strict=True):
+    used = raw.files(run)
+
+    def row(r: dict, o: dict, lo: int, g_: float) -> str:
         cells = []
         for c in raw.chains:
             if c in o:
@@ -593,19 +866,24 @@ def check_readme(rep: Report, raw: Raw, readme: str, card: str) -> None:
                 cells.append(price + (" (sale)" if o[c][1] == "yes" else ""))
             else:
                 cells.append("" if c in used else "not used")
-        pool["|".join([r["product"], *cells, f"{g_:.1f}%"])] += 1
+        return "|".join([r["product"], *cells, f"{g_:.1f}%"])
+
     lines = [
         "|".join(x.strip() for x in line.strip("|").split("|"))
         for line in table.splitlines()[2:]
         if line.startswith("|")
     ]
-    rep.add(
-        R,
-        "real rows",
-        f"{len(lines)} rows, {sum(x not in pool for x in lines)} differ",
-        f"{len(lines)} rows, 0 differ",
-        CSV_,
+    # One row of each kind: the most chains first, then the widest gap, then by name.
+    order = sorted(
+        zip(raw.rows, raw.offers, raw.low, raw.gap, strict=True),
+        key=lambda x: (-len(x[1]), -round(x[3], 1), x[0]["product"], x[0]["gtin"]),
     )
+    kinds, want = set(), []
+    for r, o, lo, g_ in order:
+        if r["kind"] not in kinds:
+            kinds.add(r["kind"])
+            want.append((r, o, lo, g_))
+    rep.rows(R, "real rows", lines, [row(*x) for x in want[:6]], CSV_)
     moved = readme[readme.index("### What moved") : readme.index("## How do you know")]
     counts = Counter(r["event"] for r in raw.changes)
     if len(raw.good) > 1:
@@ -619,27 +897,20 @@ def check_readme(rep: Report, raw: Raw, readme: str, card: str) -> None:
     groups = defaultdict(list)
     for r in raw.moves:
         groups[kind_and_rest(r["product"])[0], alias(r["chain"]), r["event"][6:]].append(r)
-    good, bad = 0, 0
-    for name, chain, count_, what in re.findall(
-        r"^\| ([^|]+) \| ([^|]+) \| ([\d,]+) \| ([^|]+) \|$", moved, re.M
+    counted = []
+    for (kind, chain, way), rows in sorted(
+        groups.items(), key=lambda x: (-len(x[1]), *order_of(x[0]))
     ):
-        way = "up" if re.search(r"\bup\b", what) else "down"
-        rows = groups[kind_and_rest(name)[0], chain, way]
         pcts = sorted(float(r["change_pct"].lstrip("-")) for r in rows)
-        want = f"{way} {pcts[0]}% to {pcts[-1]}%" if pcts[0] != pcts[-1] else f"{way} {pcts[0]}%"
+        what = f"{way} {pcts[0]}% to {pcts[-1]}%" if pcts[0] != pcts[-1] else f"{way} {pcts[0]}%"
         if len(rows) == 1:
-            want = (
-                f"{eur(cents(rows[0]['before']))} to {eur(cents(rows[0]['now']))}, {way} {pcts[0]}%"
-            )
-        good, bad = good + 1, bad + (want != what or len(rows) != int(count_.replace(",", "")))
+            kind = rows[0]["product"]
+            before, now = (eur(cents(rows[0][x])) for x in ("before", "now"))
+            what = f"{before} to {now}, {what}"
+        counted.append((kind, chain, f"{len(rows):,}", what))
+    lines_ = re.findall(r"^\| ([^|]+) \| ([^|]+) \| ([\d,]+) \| ([^|]+) \|$", moved, re.M)
     if raw.moves:
-        rep.add(
-            R,
-            "price moves by kind",
-            f"{good} rows, {bad} differ",
-            f"{min(6, len(groups))} rows, 0 differ",
-            MOVED,
-        )
+        rep.rows(R, "price moves by kind", lines_, counted[:6], MOVED)
         rep.find(
             R,
             "more lines on the page",
@@ -707,7 +978,118 @@ def check_readme(rep: Report, raw: Raw, readme: str, card: str) -> None:
         LOG,
     )
     rep.find(R, "picture text: products compared", r"3 Compare ([\d,]+) products", readme, n, CSV_)
+    moves_said = raw.moves_said()[1]
+    day, long_, held_n = raw.day, long_day(raw.day), len(raw.held)
+    before = raw.before["started_at"][:10] if raw.before else ""
+    r, o, lo, g_ = want[0]
+    stores = f"{WORDS[read]} store chains"
+    # The text without its two tables of rows and its reasons, which were read above.
+    left = readme.replace(table, " ").split("## What broke")[0]
+    left += "## Want this" + readme.partition("## Want this")[2]
+    left = left.replace(reasons[1], " ") if reasons else left
+    left = re.sub(r"^\| [^|]+ \| [^|]+ \| [\d,]+ \| [^|]+ \|$", " ", left, flags=re.M)
+    own = [*raw.sentences(), *moves_said]
+    stale = int(raw.runs[-1] is not run)
+    events = [
+        f"{some(counts[e], *names_)}"
+        for e, names_ in (
+            ("price_down", ("price went down", "prices went down")),
+            ("price_up", ("price went up", "prices went up")),
+            (
+                "new_lowest",
+                ("product has a new cheapest chain", "products have a new cheapest chain"),
+            ),
+        )
+        if counts[e]
+    ]
+    span = f"### What moved between {before} and {day}"
+    if before == day:
+        span = f"### What moved since {raw.since}"
+    path = f"[`data/changes/{day[:4]}/{day}.csv`]"
+    rep.whole(
+        R,
+        bare_markdown(left),
+        [
+            (
+                f"{r['product']} costs {eur(lo)} at one chain and "
+                f"{eur(max(p for p, _ in o.values()))} at another ({g_:.1f}% apart) on {day}. "
+                f"{n} products compared across {stores} in that run.",
+                1,
+            ),
+            (f"{n} products in the run of {day}; on {ten} of them", 1),
+            ("asked at least 10% more than the cheapest", 1),
+            (f"These are still the numbers of {long_}.", stale),
+            (f"[Download the comparison of {day} (CSV)]", 1),
+            (LAW, 2),
+            (f"Real rows from the run of {day}", 1),
+            (span, int(bool(before))),
+            (f"The comparison started on {day}.", int(not before)),
+            (", ".join(events) + "." if events else "no event", int(bool(events))),
+            (f"{len(groups) - 6:,} more lines like these", int(len(groups) > 6)),
+            (f"Every move of {day}, one per row: {path}", int(bool(raw.changes))),
+            (
+                f"{run['comparison']['shared_barcodes']:,} barcodes stood at two chains or more on {day}",
+                1,
+            ),
+            (f"the product is set aside: {held_n:,} on {day}", 1),
+            (f"The run of {day}: ", 1),
+            (f"Chains read completely | {read}/{len(run['retailers'])} |", 1),
+            *(
+                (f"| {c['label']} | {c['value']:,} |", 1)
+                for c in run["checks"]
+                if isinstance(c["value"], int | float)
+            ),
+            ("([decision D-029])", 1),
+            (
+                f"How it works: 1 Read {read} price files with {barcodes} barcodes. 2 Match by "
+                "barcode, then read the names against each other. 3 Compare "
+                f"{n} products: lowest price and gap. 4 Publish",
+                1,
+            ),
+            ("planned for 07:43 UTC; GitHub", 1),
+            ("(Articles 3 and 5 of", 1),
+            ("in force since 17 November 2026", 1),
+            ("| 14 digits | The barcode (GTIN-14)", 1),
+            ("/ lowest x 100 |", 1),
+            ("Python 3.12", 1),
+            ("Jinja2", 1),
+            *(
+                (f"{i}. **{head}", 1)
+                for heads in (
+                    ("Same barcode.", "Our three groups.", "The names are read"),
+                    ("Read.", "Match.", "Compare.", "Publish."),
+                )
+                for i, head in enumerate(heads, 1)
+            ),
+            ("(Nov and Dec 2026)", 1),
+            ("[`v1-us-beauty`]", 1),
+            *LICENCES,
+            *((x, 1) for x in own),
+        ],
+    )
     K = "dataset card"
+    rep.whole(
+        K,
+        re.sub(
+            r"^\| (?:Drugstore|Supermarket|Hypermarket) [A-Z] \| .*$",
+            " ",
+            bare_markdown(card),
+            flags=re.M,
+        ),
+        [
+            ("license: cc-by-nc-4.0", 1),
+            ("- 1K<n<10K", 1),
+            (f"Rendered from the run of {day}.", 1),
+            (f"These are still the numbers of {long_}.", stale),
+            (f"| `latest/comparison.csv` | {n} |", 1),
+            (f"| `latest/held.csv` | {held} products |", 1),
+            (f"| {len(raw.day_changes):,} on {day} |", 1),
+            (f"| `runs.jsonl` | {len(raw.runs):,} |", 1),
+            (LAW, 1),
+            *LICENCES,
+            *((x, 1) for x in raw.sentences()),
+        ],
+    )
     rep.find(K, "rows of comparison.csv", r"comparison\.csv` \| ([\d,]+) ", card, n, CSV_)
     rep.find(K, "rows of held.csv", r"held\.csv` \| ([\d,]+) products", card, held, HELD)
     rep.find(
@@ -739,6 +1121,39 @@ def check_readme(rep: Report, raw: Raw, readme: str, card: str) -> None:
     )
 
 
+def hero_said(raw: Raw, text: str, n: str, ten: str) -> list[tuple[str, int]]:
+    """The sentences of the picture. Its one product is any product of the file that has
+    just the prices of the picture; every number of it is then written from the file."""
+    chains, day = len(raw.files(raw.run)), raw.day
+    said = [
+        (f"Same product, different price {chains} store chains, compared once a day", 1),
+        (f"{n} products compared in that run, {ten} of them 10% or more apart.", 1),
+        (f"{n} products compared {ten} of them 10% or more apart, {day}", 1),
+    ]
+    for r, o in zip(raw.rows, raw.offers, strict=True):
+        prices = sorted(((p, alias(c)) for c, (p, _) in o.items()), key=lambda x: x[0])
+        low, title = prices[0][0], r["product"]
+        if f"{title} with one barcode at {len(o)} store chains on {day}: " not in text:
+            continue
+        # Chains with the same price can stand in either order.
+        orders = [
+            prices,
+            sorted(prices),
+            sorted(prices, key=lambda x: (x[0], [-ord(y) for y in x[1]])),
+        ]
+        for order in orders:
+            listed = "; ".join(f"{c} {eur(p)}" for p, c in order)
+            if f"{day}: {listed}." in text:
+                short = title if len(title) <= 46 else title[:45].rstrip() + "…"
+                drawn = " ".join(
+                    f"{c} {eur(p)} {'lowest' if p == low else f'+{(p - low) / low * 100:.0f}%'}"
+                    for p, c in order
+                )
+                opening = f"{title} with one barcode at {len(o)} store chains on {day}: {listed}."
+                return [*said, (opening, 1), (f"Same barcode {short} {drawn}", 1)]
+    return said
+
+
 def check_pictures(rep: Report, raw: Raw, assets: Path) -> None:
     n, day = f"{len(raw.rows):,}", raw.day
     ten = f"{sum(g_ >= 10 for g_ in exact_gaps(raw)):,}"
@@ -746,6 +1161,7 @@ def check_pictures(rep: Report, raw: Raw, assets: Path) -> None:
     barcodes = f"{raw.run['offers_live']:,}"
     for name in ("hero.svg", "hero-still.svg"):
         t = picture_words(assets / name)
+        rep.whole(name, t, hero_said(raw, t, n, ten))
         rep.find(name, "chains", r"(\d+) store chains, compared", t, read, "runs.jsonl")
         rep.find(name, "products", r"([\d,]+) products compared \d", t, n, CSV_)
         rep.find(
@@ -784,6 +1200,18 @@ def check_pictures(rep: Report, raw: Raw, assets: Path) -> None:
         )
         rep.find(name, "set aside", r"([\d,]+) products set aside", t, f"{len(raw.held):,}", HELD)
         rep.find(name, "products", r"gap for ([\d,]+) products", t, n, CSV_)
+        held = f"{len(raw.held):,}"
+        rep.whole(
+            name,
+            t,
+            [
+                (f"1 Read: {read} price files, {barcodes} barcodes. 2 Match: by", 1),
+                (f"{held} products set aside. 3 Compare: lowest price and gap for {n} products", 1),
+                (f"4 Publish: CSV, page and change log. Run of {day}.", 1),
+                (f"1 Read {read} price files a day {barcodes} barcodes 2 Match barcode,", 1),
+                (f"{held} set aside 3 Compare lowest price and gap {n} products 4 Publish", 1),
+            ],
+        )
 
 
 def check_status(rep: Report, raw: Raw, data: Path) -> None:
