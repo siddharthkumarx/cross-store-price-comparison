@@ -41,14 +41,22 @@ _PIECE_SHARE = 0.9
 _MEASURE = frozenset({"kg", "g", "l", "lit", "m", "m2"})
 _NET = re.compile(r"\d+(?:[.,]\d+)? ?(?:ml|cl|lt|lit|l|kg|gr|g)")
 
-# What only some buyers pay: a price for members, with a card, a coupon or the shop's app.
+# "Nema posebnog oblika", "nije na akciji": the words for no sale.
+_NO_SALE_WORDS = re.compile(r"(?:nema|bez|nije)\b")
+# What only some buyers pay: a price for members, with a card, a coupon or the shop's app,
+# for the newsletter or online only. "Članak" is an article and no member.
 _MEMBERS = re.compile(
-    r"\b(clan\w*|klub\w*|kartic\w*|lojaln\w*|vjernost\w*|loyalty|aplikacij\w*|kupon\w*)\b"
+    r"\b(clan(?!ak|k|c)\w*|klub\w*|club|kartic\w*|\w*card|lojaln\w*|vjernost\w*|loyalty|"
+    r"aplikacij\w*|app|kupon\w*|newsletter\w*|umirovljeni\w*|student\w*|"
+    r"online|web|webshop|internet\w*)\b"
 )
+# A price without the tax, or in the old currency, is not what a buyer pays.
+_OTHER_MONEY = re.compile(r"\bbez pdv|\b(kn|hrk)\b|\bkun\w*\b")
 # Column names differ from shop to shop; the law fixes the order and the content. The
 # first rule that matches a header wins, so the more exact words come first.
 _COLUMNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("members", _MEMBERS),
+    ("other_money", _OTHER_MONEY),
     ("unit_price", re.compile(r"cijena.*(jedinicu|jed\.? ?mj)|jedinicna")),
     ("unit_price", re.compile(r"(cijena|mpc).*\b(za|po) (kg|kilogram|l|lit\w*|100|m|kom)\b")),
     ("weight", re.compile(r"\(kg\)")),
@@ -190,6 +198,8 @@ def parse(body: bytes) -> tuple[list[PriceListRow], ParseStats, dict[str, int]]:
             stats.no_name += 1
             continue
         sale_name = plain(cell(line, "sale_name"))
+        if _NO_SALE_WORDS.match(sale_name):
+            sale_name = ""
         sale = price_cents(cell(line, "sale_price"))
         price = _price_today(price_cents(cell(line, "price")), sale, sale_name)
         if price is None:

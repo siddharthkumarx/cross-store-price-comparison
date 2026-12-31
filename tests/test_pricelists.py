@@ -158,6 +158,12 @@ def test_a_sale_price_in_a_column_beside_the_mark() -> None:
         "Maloprodajna cijena uz karticu vjernosti",
         "Cijena u mobilnoj aplikaciji",
         "MPC s kuponom",
+        "MPC app",
+        "MPC online",
+        "MPC web shop",
+        "MPC bez PDV",
+        "MPC (kn)",
+        "Cijena s Club Card",
         "Cijena za kg",
         "Maloprodajna cijena po kg",
         "Cijena za jedinicu mjere",
@@ -184,6 +190,42 @@ def test_a_sale_for_members_only_is_no_sale_price() -> None:
     # tell whose it is, and the row is left out.
     assert [(r.price_cents, r.on_sale) for r in rows] == [(269, False), (449, True)]
     assert stats.no_price == 1
+
+
+@pytest.mark.parametrize(
+    "named",
+    [
+        "SuperCard",
+        "Plus Card",
+        "Samo u app",
+        "samo online",
+        "Newsletter popust",
+        "Za umirovljenike",
+    ],
+)
+def test_a_sale_that_is_not_for_everybody_is_never_the_price(named: str) -> None:
+    head = "naziv;maloprodajna cijena;MPC za vrijeme posebnog oblika prodaje;"
+    text = (
+        f"{head}naziv posebnog oblika prodaje;barkod\nGel 250ml;2,69;1,99;{named};4005900000019\n"
+    )
+    rows, _, _ = parse(text.encode())
+    assert [(r.price_cents, r.on_sale) for r in rows] == [(269, False)]
+
+
+@pytest.mark.parametrize(
+    "said", ["nema", "Nema posebnog oblika", "bez posebnog oblika prodaje", "nije na akciji", "NE"]
+)
+def test_the_words_for_no_sale_are_no_sale(said: str) -> None:
+    text = (
+        f"naziv;maloprodajna cijena;poseban oblik prodaje;barkod\nGel;2,69;{said};4005900000019\n"
+    )
+    assert [(r.price_cents, r.on_sale) for r in parse(text.encode())[0]] == [(269, False)]
+
+
+def test_an_article_is_no_member() -> None:
+    """ "Članak" is an article and "član" is a member: one letter apart."""
+    text = "šifra članka;naziv članka;maloprodajna cijena;barkod\n7;Gel;2,69;4005900000019\n"
+    assert [(r.name, r.price_cents) for r in parse(text.encode())[0]] == [("Gel", 269)]
 
 
 def test_a_sale_price_above_the_shelf_price_is_no_sale() -> None:
