@@ -32,7 +32,7 @@ from crossprice import compare
 from crossprice.chains import load_chains
 from crossprice.compare import Product
 from crossprice.outputs import last_published, read_runs
-from crossprice.site import LAW, today_changes
+from crossprice.site import LAW, changes_of
 
 ROOT = Path(__file__).resolve().parents[2]
 BANNED = re.compile(
@@ -115,7 +115,7 @@ def context(data: Path, root: Path = ROOT) -> dict[str, Any]:
     if shown is None:
         raise ValueError("no good run yet: nothing to render")
     items = compare.read_comparison(data / "latest" / "comparison.csv", chains)
-    changes = today_changes(data, shown)
+    changes = changes_of(data, shown)
     repo_url = f"https://github.com/{public['repo']}"
     good = [r for r in runs if r["status"] in ("ok", "partial")]
     return {

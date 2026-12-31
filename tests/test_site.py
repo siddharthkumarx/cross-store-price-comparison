@@ -4,14 +4,18 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import timedelta
+from collections.abc import Sequence
+from datetime import datetime, timedelta
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
 
+from crossprice.chains import Chain
+from crossprice.reading import ChainRead
 from crossprice.run import run
 from crossprice.site import apart, build
-from tests.lists import CHAINS, GOODS, PUBLIC, T0, B, C, D, reader
+from tests.lists import CHAINS, GOODS, PUBLIC, T0, A, B, C, D, Goods, read, reader
 from tests.test_run import cfg
 
 DAY = timedelta(days=1)
@@ -33,14 +37,34 @@ def published(tmp_path: Path) -> Path:
     return tmp_path
 
 
-def test_the_first_lines_say_what_it_is_and_that_a_report_is_the_buyers_own(
-    published: Path,
-) -> None:
+def test_the_first_screen_says_what_where_how_fresh_and_why(published: Path) -> None:
     text = words(page(published))
-    first = text.index("The same barcode at two to four store chains")
-    second = text.index("Your own report compares your products with your competitors")
-    assert first < second < text.index("Last run ok")
-    assert "Croatia" in text
+    text = text[text.index("Get this for your own competitors") :]
+    order = [
+        "The same product at four store chains: who is cheapest?",
+        "Prices read on 28 Dec 2026, 08:00 UTC",
+        "We compare the shelf prices of 3 beauty, personal care and household products",
+        "in Croatia",
+        "at least two of them",
+        "Why it matters for your store",
+        "where others are cheaper than you, and where you could ask more",
+        "Your own report compares your products with your competitors",
+        "Last run ok",
+        "Products compared 3",
+    ]
+    places = [text.index(x) for x in order]
+    assert places == sorted(places)
+
+
+def test_a_still_page_never_says_today(tmp_path: Path) -> None:
+    """Nobody rebuilds the page on a day without a run: "today" would then be untrue
+    (INC-012). Every heading and number names the day of its prices."""
+    for day_number, problems in enumerate([{}, {C: "http 403"}, {B: "x", C: "y"}]):
+        run(cfg(tmp_path), T0 + day_number * DAY, reader(GOODS, problems))
+        html = page(tmp_path)
+        everything = html + json.dumps(re.findall(r'content="([^"]*)"', html))
+        assert not re.search(r"\b(today|yesterday|tomorrow|this morning)\b", everything, re.I)
+        assert "Where was each product cheapest on 28 Dec 2026?" in words(html) or day_number
 
 
 def test_prices_are_in_euro_and_nothing_is_said_about_stock(published: Path) -> None:
@@ -67,6 +91,11 @@ def test_the_free_check_finds_its_words(published: Path) -> None:
     assert "Prices from " not in html
 
 
+def labelled(html: str) -> str:
+    """The text with the labels that a phone shows before each cell."""
+    return words(re.sub(r'<td([^>]*) data-label="([^"]+)"([^>]*)>', r"<td>\2 ", html))
+
+
 def test_the_first_day_promises_moves_and_the_second_shows_them(published: Path) -> None:
     assert "From the second run on" in words(page(published))
     goods = {
@@ -77,24 +106,231 @@ def test_the_first_day_promises_moves_and_the_second_shows_them(published: Path)
     run(cfg(published), T0 + DAY, reader(goods))
     text = words(page(published))
     assert "From the second run on" not in text
-    assert "Lipstick, shade 30 down 20.0% Drugstore B €10.00 €8.00" in text
-    assert "Shampoo, 950 ml new cheapest chain Drugstore B Hypermarket D Drugstore B" in text
+    assert "Lipstick, shade 30 at Drugstore B €10.00 to €8.00 down 20.0%" in text
+    assert "Hypermarket D was cheapest, now Drugstore B: Shampoo, 950 ml" in text
+    assert "Price moves 2 1 up, 1 down since 28 Dec 2026" in text
+    assert "New cheapest chain 1 product since 28 Dec 2026" in text
 
 
 def test_a_held_day_dates_its_prices(published: Path) -> None:
     run(cfg(published), T0 + DAY, reader(GOODS, {B: "x", C: "y"}))
     text = words(page(published))
     assert "Last run held" in text
+    assert "Prices read on 28 Dec 2026, 08:00 UTC" in text
+    assert (
+        "The run of 29 Dec 2026, 08:00 UTC was held by our own checks (2 of 4 chains read), "
+        "so nothing new was published. These are still the prices of 28 Dec 2026."
+    ) in text
+    assert "at four store chains" in text  # the shown prices are of all four
+    assert "published on 1 of 2 days since 28 Dec 2026" in text
+    # The daily check of our pages looks for a held run and the time of the shown prices.
     assert "Prices from 2026-12-28 08:00 UTC" in text
-    assert "who is cheapest on 28 Dec 2026?" in text
-    assert "not today's" in text.replace("&#39;", "'")
+
+
+def test_a_run_that_stopped_is_told(published: Path) -> None:
+    def broken(*_: object) -> list[ChainRead]:
+        raise RuntimeError("no network")
+
+    run(cfg(published), T0 + DAY, broken)
+    text = words(page(published))
+    assert "The run of 29 Dec 2026, 08:00 UTC stopped with an error" in text
+    assert "These are still the prices of 28 Dec 2026." in text
 
 
 def test_a_missing_chain_is_named(published: Path) -> None:
     run(cfg(published), T0 + DAY, reader(GOODS, {C: "http 403"}))
     text = words(page(published))
     assert "3 of 4 chains read" in text
-    assert "Supermarket C supermarket not used today" in text
+    assert "The same product at three store chains" in text
+    assert "at three store chains in Croatia" in text
+    assert (
+        "Supermarket C is not in this comparison: its price file could not be read on 29 Dec 2026."
+    ) in text
+    assert "Supermarket C is not in this comparison, so its price moves are not known." in text
+    row = "Supermarket C Kind supermarket Price file of not used Barcodes read none Compared none"
+    assert row in labelled(page(published))
+    assert "four" not in text[: text.index("Which chains")].lower()
+
+
+def test_the_day_after_a_missing_chain_owns_up_to_the_gap(published: Path) -> None:
+    run(cfg(published), T0 + DAY, reader(GOODS, {C: "http 403"}))
+    goods = {**GOODS, 1: {**GOODS[1], C: (GOODS[1][C][0], "4,99")}}
+    run(cfg(published), T0 + 2 * DAY, reader(goods))
+    text = words(page(published)).replace("&#39;", "'")
+    assert (
+        "Supermarket C was not in the comparison of 29 Dec 2026, so its price moves are not known."
+    ) in text
+
+
+def test_a_day_without_a_price_change(published: Path) -> None:
+    run(cfg(published), T0 + DAY, reader(GOODS))
+    text = words(page(published))
+    assert (
+        "No chain changed a price of a compared product between 28 Dec 2026 and 29 Dec 2026."
+    ) in text
+    assert "Price moves 0" in text
+
+
+def test_the_file_of_the_day_before_served_again_is_told(published: Path) -> None:
+    """On a holiday a chain leaves its old file up. "No price moved" would be a guess."""
+
+    def reads(chains: Sequence[Chain], now: datetime) -> list[ChainRead]:
+        return [read(c.id, GOODS, T0 if c.id == A else now) for c in chains]
+
+    run(cfg(published), T0 + DAY, reads)
+    text = words(page(published)).replace("&#39;", "'")
+    assert "Not every price file was of that day: Drugstore A's of 28 Dec 2026." in text
+    assert "Drugstore A had published no new price file since then, so no move can show." in text
+
+
+def test_a_late_run_says_so(published: Path) -> None:
+    assert "came late" not in words(page(published))
+    run(cfg(published), T0 + DAY + timedelta(hours=6), reader(GOODS))
+    assert (
+        "This run came late: it was planned for 29 Dec 2026, 07:43 UTC "
+        "and started 29 Dec 2026, 14:00 UTC."
+    ) in words(page(published))
+
+
+def test_a_day_without_a_run_is_counted(published: Path) -> None:
+    assert "first published on 28 Dec 2026" in words(page(published))
+    run(cfg(published), T0 + 2 * DAY, reader(GOODS))
+    text = words(page(published))
+    assert "published on 2 of 3 days since 28 Dec 2026" in text
+    assert "next run planned for 31 Dec 2026, 07:43 UTC" in text
+    assert "every day since" not in text
+
+
+def test_a_second_run_of_a_day_shows_its_own_moves_only(published: Path) -> None:
+    run(cfg(published), T0 + DAY, reader({**GOODS, 2: {**GOODS[2], B: (GOODS[2][B][0], "8,00")}}))
+    run(cfg(published), T0 + DAY + timedelta(hours=3), reader({**GOODS, 2: GOODS[2]}))
+    text = words(page(published))
+    assert "Price moves 1 1 up, 0 down since 29 Dec 2026, 08:00 UTC" in text
+    assert "€8.00 to €10.00 up 25.0%" in text
+    assert "€10.00 to €8.00" not in text
+
+
+# -- a long list is folded, and nothing of it is lost -------------------------------------
+def dyes(n: int, price: str) -> Goods:
+    name = "MARKA BOJA ZA KOSU"
+    return {
+        200 + i: {A: (f"{name} {i + 1}", price), B: (f"{name} {i + 1}", "6,00")} for i in range(n)
+    }
+
+
+@pytest.fixture
+def dyed(tmp_path: Path) -> Path:
+    run(cfg(tmp_path), T0, reader({**GOODS, **dyes(14, "5,00")}))
+    run(cfg(tmp_path), T0 + DAY, reader({**GOODS, **dyes(14, "7,00")}))
+    return tmp_path
+
+
+def test_fourteen_hair_dyes_are_one_line_and_all_in_the_text(dyed: Path) -> None:
+    html = page(dyed)
+    moved = html[html.index('id="h-changes"') : html.index('id="h-match"')]
+    text = words(moved)
+    assert "Hair dye at Drugstore A 14 products up 40.0%" in text
+    assert "€5.00 to €7.00 up 40.0% shade 1; shade 2; shade 3;" in text
+    assert all(re.search(rf"\bshade {i}\b", text) for i in range(1, 15))
+    assert text.count("Hair dye") == 2  # its moves, and its new cheapest chain
+    assert "Drugstore A was cheapest, now Drugstore B 14 products" in text
+
+
+def test_every_fold_is_a_checkbox_with_its_label_and_needs_no_script(dyed: Path) -> None:
+    html = page(dyed)
+    boxes = re.findall(
+        r'<input class="sr-only[^"]*" type="(?:checkbox|radio)"[^>]* id="([^"]+)"', html
+    )
+    labels = re.findall(r'<label[^>]* for="([^"]+)"', html)
+    assert len(boxes) >= 6
+    assert set(boxes) <= set(labels)
+    ids = re.findall(r'\bid="([^"]+)"', html)
+    assert len(ids) == len(set(ids))
+    main = html[html.index("<main") : html.index("</main>")]
+    # Only the search needs the script; it is hidden until the script is there.
+    assert re.findall(r"<(\w+)[^>]* hidden[ >]", main) == ["div", "div"]
+    assert '<select id="you"' not in html
+    assert "<details" not in html
+
+
+def test_the_four_stores_are_picked_without_a_script(published: Path) -> None:
+    html = page(published)
+    css = (published / "site" / "assets" / "style.css").read_text(encoding="utf-8")
+    stores = re.findall(r'type="radio" name="you" id="(you-\d)"', html)
+    assert len(stores) == 4
+    for i, store in enumerate(stores, 1):
+        assert f"#{store}:checked" in css
+        assert f'class="demo s{i}"' in html
+    assert "If Drugstore A were your store" in words(html)
+
+
+def test_a_row_names_every_column_on_a_phone(dyed: Path) -> None:
+    """On a phone the head of a table is gone and a row is a card: each cell says what it is."""
+    html = page(dyed)
+    tables = re.findall(r'<table class="stack.*?</table>', html, re.S)
+    assert len(tables) == len(re.findall(r"<table", html)) == 2
+    for table in tables:
+        heads = len(re.findall(r"<th\b", table))
+        for row in re.findall(r"<tr[^>]*>(.*?)</tr>", table.split("</thead>")[1], re.S):
+            cells = re.findall(r"<td([^>]*)>", row)
+            assert len(cells) == heads
+            assert 'class="title"' in cells[0]
+            assert all(re.search(r'data-label="[^"]+"', c) for c in cells[1:])
+
+
+def test_one_line_per_kind_with_the_widest_gap_first(dyed: Path) -> None:
+    html = page(dyed)
+    table = html[html.index('id="cmp"') : html.index("</table>")]
+    text = words(table)
+    assert text.count("Hair dye") == 1
+    assert "14 products" in text
+    assert [k for k in ("Shampoo", "Dish soap", "Hair dye", "Lipstick") if k in text]
+    assert text.index("Shampoo, 950 ml") < text.index("Hair dye, shade 1")
+
+
+# -- the bare text, the head and the links ------------------------------------------------
+def test_the_head_tells_a_search_engine_what_the_page_is(published: Path) -> None:
+    html = page(published)
+
+    def of(pattern: str) -> str:
+        found = re.search(pattern, html)
+        assert found is not None, pattern
+        return found.group(1)
+
+    title = of(r"<title>([^<]*)</title>")
+    about = of(r'<meta name="description" content="([^"]*)"')
+    assert title == "Cross-store price comparison: who is cheapest? | SteadyData"
+    assert len(title) <= 60
+    assert 70 <= len(about) <= 160
+    assert "four store chains in Croatia" in about
+    assert "28 Dec 2026" in about
+    assert of(r'<link rel="canonical" href="([^"]*)"') == "https://compare.steadydata.co/"
+    assert of(r'<meta property="og:image:alt" content="([^"]*)"')
+    assert len(re.findall(r"<h1\b", html)) == 1
+    levels = [int(n) for n in re.findall(r"<h([1-6])\b", html)]
+    assert all(b <= a + 1 for a, b in pairwise(levels))
+
+
+def test_robots_and_the_sitemap_name_the_page(published: Path) -> None:
+    page(published)
+    site = published / "site"
+    assert "Sitemap: https://compare.steadydata.co/sitemap.xml" in (site / "robots.txt").read_text()
+    sitemap = (site / "sitemap.xml").read_text()
+    assert "<loc>https://compare.steadydata.co/</loc>" in sitemap
+    assert "<lastmod>2026-12-28</lastmod>" in sitemap
+
+
+def test_every_link_leads_somewhere(published: Path) -> None:
+    html = page(published)
+    root = Path(__file__).resolve().parents[1]
+    blob = "https://github.com/siddharthkumarx/cross-store-price-comparison/"
+    for link in re.findall(r'(?:href|src)="([^"]+)"', html):
+        if link.startswith("#"):
+            assert f'id="{link[1:]}"' in html, link
+        elif link.startswith(blob) and "/main/" in link:
+            assert (root / link.split("/main/", 1)[1]).exists(), link
+        elif not re.match(r"https://|mailto:", link):
+            assert (published / "site" / link).exists(), link
 
 
 def test_the_product_list_for_the_table(published: Path) -> None:
@@ -114,6 +350,23 @@ def test_structured_data_is_valid_json(published: Path) -> None:
     body = json.loads(block.group(1))
     assert body["@type"] == "Dataset"
     assert body["creator"]["name"] == "SteadyData"
+    assert body["dateModified"] == "2026-12-28T08:00:00Z"
+    assert body["temporalCoverage"] == "2026-12-28"
+    assert body["spatialCoverage"] == {"@type": "Country", "name": "Croatia"}
+    assert 50 <= len(body["description"]) <= 5000
+    assert "3 beauty, personal care and household products" in body["description"]
+    assert [d["contentUrl"] for d in body["distribution"]] == [
+        "https://compare.steadydata.co/data/comparison.csv",
+        "https://compare.steadydata.co/data/feed.json",
+    ]
+
+
+def test_structured_data_of_a_day_without_one_chain(published: Path) -> None:
+    run(cfg(published), T0 + DAY, reader(GOODS, {C: "http 403"}))
+    html = page(published)
+    head = html[: html.index("</head>")]
+    assert "three store chains" in head
+    assert "four" not in head.lower()
 
 
 def test_before_the_first_run(tmp_path: Path) -> None:

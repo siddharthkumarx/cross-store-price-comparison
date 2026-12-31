@@ -10,6 +10,7 @@ times apart. What is left gets its lowest and highest price and the gap between 
 from __future__ import annotations
 
 import csv
+import re
 import statistics
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
@@ -356,6 +357,27 @@ class Moves:
     def most(self) -> str:
         return max((r["change_pct"].lstrip("-") for r in self.rows), key=float)
 
+    @property
+    def steps(self) -> list[tuple[Mapping[str, str], str]]:
+        """One line per step from one price to another, with every product that took it."""
+        out: dict[tuple[str, str], list[Mapping[str, str]]] = {}
+        for r in self.rows:
+            out.setdefault((r["before"], r["now"]), []).append(r)
+        return [(rows[0], told(rows)) for rows in out.values()]
+
+
+def told(rows: Iterable[Mapping[str, str]]) -> str:
+    """The products of one kind without the kind: "shade 1; shade 2 (2 products)"."""
+    counts = Counter(r["product"].partition(", ")[2] or "no size or shade given" for r in rows)
+
+    def order(item: tuple[str, int]) -> list[tuple[int, str]]:
+        return [(int(x or 0) if x.isdigit() else -1, x) for x in re.split(r"(\d+)", item[0])]
+
+    return "; ".join(
+        what if n == 1 else f"{what} ({n:,} products)"
+        for what, n in sorted(counts.items(), key=order)
+    )
+
 
 def moves(rows: Iterable[Mapping[str, str]]) -> list[Moves]:
     """Every price move, told once per kind, chain and direction: fourteen hair dyes that
@@ -378,6 +400,14 @@ class NewLowest:
     before: str
     now: str
     rows: tuple[Mapping[str, str], ...]
+
+    @property
+    def kinds(self) -> list[tuple[str, int, str]]:
+        """Each kind of product, how many, and which ones."""
+        out: dict[str, list[Mapping[str, str]]] = {}
+        for r in self.rows:
+            out.setdefault(r["product"].partition(", ")[0], []).append(r)
+        return [(kind, len(rows), told(rows)) for kind, rows in out.items()]
 
 
 def new_lowest(rows: Iterable[Mapping[str, str]]) -> list[NewLowest]:
@@ -439,6 +469,19 @@ class IndexView:
     def span(self) -> float:
         """The chart's half width: its longest bar with a margin, at least 6 points."""
         return max([6.0, *(abs(index - 100) * 1.15 for _, index, _ in self.by_kind)])
+
+
+def widest(items: Sequence[Product]) -> list[tuple[Product, int]]:
+    """The product with the widest gap of every kind, and how many products of that kind
+    are compared: one line per kind, so no kind fills the list."""
+    counts = Counter(p.kind for p in items)
+    first: dict[str, Product] = {}
+    for p in items:
+        kept = first.get(p.kind)
+        if kept is None or (p.high * kept.low, kept.title) > (kept.high * p.low, p.title):
+            first[p.kind] = p
+    rows = sorted(first.values(), key=lambda p: (-p.gap_pct, p.title))
+    return [(p, counts[p.kind]) for p in rows]
 
 
 def alike(rows: Sequence[Against], n: int) -> list[tuple[Against, int]]:

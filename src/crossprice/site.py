@@ -8,7 +8,10 @@ Rules for the page:
   (owner decision, 9 Dec 2026). The data files keep the names as published.
 * Prices are what the chains' own price files say. A gap is a number, not a judgment.
 * A price file says nothing about stock, so the page says nothing about it either.
-* When the last run did not publish, the page dates the prices it shows (INC-008).
+* The page is a still file: it names the day of its prices and never says "today"
+  (INC-008, INC-012). What it may say of a day is in ``facts.py``.
+* A long list is folded behind a checkbox and its label, and every row stays in the text
+  (D-032). Only the search over all products needs the script.
 """
 
 from __future__ import annotations
@@ -18,9 +21,7 @@ import csv
 import json
 import re
 import shutil
-from collections import Counter
 from collections.abc import Sequence
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -30,34 +31,33 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoes
 from crossprice import compare
 from crossprice.chains import Chain, load_chains
 from crossprice.compare import INDEX_LOOK_PCT, LOOK_PCT, Against, IndexView, Product
-from crossprice.outputs import last_published, parse_iso, read_runs
+from crossprice.facts import Facts, day, listing, number
+from crossprice.outputs import parse_iso, read_runs
 from crossprice.products import GROUPS
 
 ASSETS = Path(__file__).parent / "site_assets"
-TABLE_FIRST = 20
+# Lines that stand open before a fold; the rest is in the text behind it.
+OPEN = {"kinds_open": 6, "chart_open": 6, "list_open": 3, "moves_open": 6, "switches_open": 4}
 LIST_SHOWN = 6
-CHANGES_SHOWN = 30
 LAW = {
     "name": "Official Gazette of Croatia 132/2026",
     "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/2026_11_132_1584.html",
 }
 
 
-def day(stamp: str | datetime) -> str:
-    at = parse_iso(stamp) if isinstance(stamp, str) else stamp
-    return f"{at.day} {at:%b %Y}"
-
-
-def today_changes(data: Path, run: dict[str, Any] | None) -> list[dict[str, str]]:
-    """The change rows of the shown run (a second run of a day adds to the day's file)."""
+def changes_of(data: Path, run: dict[str, Any] | None) -> list[dict[str, str]]:
+    """The change rows of one run. A second run of a day adds its rows to the day's file,
+    so the run's own rows are the last ones that were written up to it."""
     if not run:
         return []
     at = parse_iso(run["started_at"])
     path = data / "changes" / f"{at:%Y}" / f"{at:%Y-%m-%d}.csv"
     if not path.exists():
         return []
+    own = int(run.get("changes_total") or 0)
     with path.open(encoding="utf-8", newline="") as fh:
-        return list(csv.DictReader(fh))
+        rows = list(csv.DictReader(fh))
+    return rows[len(rows) - own :] if own else []
 
 
 def payload(items: Sequence[Product], chains: Sequence[Chain]) -> dict[str, Any]:
@@ -80,44 +80,74 @@ def payload(items: Sequence[Product], chains: Sequence[Chain]) -> dict[str, Any]
 
 
 def context(data: Path, chains: Sequence[Chain], public: dict[str, Any]) -> dict[str, Any]:
-    runs = read_runs(data)
-    status_path = data / "status.json"
-    status = json.loads(status_path.read_text()) if status_path.exists() else {}
-    last = runs[-1] if runs else {}
-    shown = last_published(runs)
+    facts = Facts(read_runs(data), {c.id: c.alias for c in chains})
+    shown = facts.shown
     items = compare.read_comparison(data / "latest" / "comparison.csv", chains) if shown else []
     views: list[IndexView] = [
         v for v in (compare.index_view(items, c.id) for c in chains) if v is not None
     ]
     views.sort(key=lambda v: (-v.shared, v.chain))
-    # The last run did not publish: the prices are the last good run's (INC-008).
-    stale = bool(shown) and last is not shown
-    changes = today_changes(data, shown)
+    changes = changes_of(data, shown)
+    moves, switches = compare.moves(changes), compare.new_lowest(changes)
     return {
         "public": public,
         "law": LAW,
-        "status": status,
-        "last": last,
-        "shown": shown or {},
-        "stale": stale,
-        "when": f"on {day(shown['started_at'])}" if stale and shown else "today",
-        "since": day(status["first_run"]) if status.get("first_run") else "",
-        "first": sum(1 for r in runs if r["status"] in ("ok", "partial")) < 2,
-        "comp": (shown or {}).get("comparison") or {},
+        "facts": facts,
+        "shown": shown,
+        "comp": shown.get("comparison") or {},
         "chains": list(chains),
-        "names": {c.id: c.alias for c in chains},
-        "reports": {r["retailer_id"]: r for r in (shown or {}).get("retailers", [])},
-        "rows": items[:TABLE_FIRST],
+        "names": facts.names,
+        "rows": compare.widest(items),
         "total": len(items),
         "groups": [g for g in GROUPS if any(p.group == g for p in items)],
-        "kinds": sorted(Counter(p.kind for p in items)),
         "views": views,
-        "changes": compare.biggest(changes, CHANGES_SHOWN),
-        "change_count": len(changes),
+        "moves": moves,
+        "ups": sum(len(g.rows) for g in moves if g.up),
+        "downs": sum(len(g.rows) for g in moves if not g.up),
+        "switches": switches,
+        "switched": sum(len(g.rows) for g in switches),
         "held_why": compare.HELD_WHY,
         "look": LOOK_PCT,
         "index_look": INDEX_LOOK_PCT,
+        "structured": structured(facts, len(items), public),
+        **OPEN,
     }
+
+
+def structured(facts: Facts, total: int, public: dict[str, Any]) -> dict[str, Any]:
+    """The page as a schema.org Dataset, for search engines."""
+    home, stores = public["dashboard"], f"{number(facts.chains)} store chains"
+    body: dict[str, Any] = {
+        "@context": "https://schema.org",
+        "@type": "Dataset",
+        "name": "Cross-store price comparison",
+        "description": (
+            f"Shelf prices in euro of the same {f'{total:,} ' if total else ''}beauty, personal "
+            f"care and household products at {stores} in Croatia, matched by barcode and "
+            "compared once a day: the lowest price, the highest price and the gap."
+        ),
+        "url": home,
+        "sameAs": f"https://github.com/{public['repo']}",
+        "license": "https://creativecommons.org/licenses/by-nc/4.0/",
+        "isAccessibleForFree": True,
+        "keywords": ["price comparison", "price monitoring", "retail prices", "barcode", "GTIN"],
+        "spatialCoverage": {"@type": "Country", "name": "Croatia"},
+        "variableMeasured": ["Shelf price in euro", "Lowest price", "Price gap in percent"],
+        "creator": {
+            "@type": "Organization",
+            "name": public["company"],
+            "alternateName": "Steady Data",
+            "url": public["company_site"],
+        },
+    }
+    if facts.shown:
+        body["dateModified"] = facts.shown["started_at"]
+        body["temporalCoverage"] = facts.shown["started_at"][:10]
+        body["distribution"] = [
+            {"@type": "DataDownload", "encodingFormat": kind, "contentUrl": f"{home}data/{name}"}
+            for name, kind in (("comparison.csv", "text/csv"), ("feed.json", "application/json"))
+        ]
+    return body
 
 
 def eur(cents: float | str) -> str:
@@ -133,11 +163,11 @@ def count(value: int | None) -> str:
     return f"{value or 0:,}"
 
 
-def alike(rows: Sequence[Against], own_sales: bool = True) -> list[tuple[Against, int]]:
-    return compare.alike([a for a in rows if own_sales or not a.on_sale], LIST_SHOWN)
+def alike(rows: Sequence[Against]) -> list[tuple[Against, int]]:
+    return compare.alike(rows, LIST_SHOWN)
 
 
-def environment() -> Environment:
+def environment(names: dict[str, str]) -> Environment:
     env = Environment(
         loader=FileSystemLoader(str(ASSETS)),
         autoescape=select_autoescape(default=True, default_for_string=True),
@@ -145,7 +175,16 @@ def environment() -> Environment:
         lstrip_blocks=True,
         undefined=StrictUndefined,
     )
-    env.filters.update(eur=eur, pct=pct, n=count, day=day, alike=alike)
+    env.filters.update(
+        eur=eur,
+        pct=pct,
+        n=count,
+        day=day,
+        alike=alike,
+        number=number,
+        listing=listing,
+        who=lambda ids: listing([names.get(c, c) for c in ids.split()]),
+    )
     return env
 
 
@@ -165,7 +204,7 @@ def build(
     chains = load_chains(chains_path)
     public = yaml.safe_load(public_path.read_text(encoding="utf-8"))
     ctx = context(data, chains, public)
-    page = apart(environment().get_template("page.html.j2").render(**ctx))
+    page = apart(environment(ctx["names"]).get_template("page.html.j2").render(**ctx))
     if out.exists():
         shutil.rmtree(out)
     (out / "assets").mkdir(parents=True)
@@ -189,7 +228,17 @@ def build(
     for src in ("latest/comparison.csv", "public/feed.json"):
         if (data / src).exists():
             shutil.copy(data / src, out / "data" / Path(src).name)
-    (out / "robots.txt").write_text("User-agent: *\nAllow: /\n", encoding="utf-8")
+    home, shown = public["dashboard"], ctx["shown"]
+    (out / "robots.txt").write_text(
+        f"User-agent: *\nAllow: /\n\nSitemap: {home}sitemap.xml\n", encoding="utf-8"
+    )
+    changed = f"<lastmod>{shown['started_at'][:10]}</lastmod>" if shown else ""
+    (out / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+        f"<url><loc>{home}</loc>{changed}</url></urlset>\n",
+        encoding="utf-8",
+    )
     (out / ".nojekyll").write_text("", encoding="utf-8")
     return out / "index.html"
 
