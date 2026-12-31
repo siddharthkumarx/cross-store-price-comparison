@@ -45,8 +45,14 @@ _LEFT_OUT = re.compile(
     r"erdal|obuc\w*|cipel\w*|glacal\w*|turban|ogledal\w*|kopc\w*|gumic\w*|clip\w*|invisibobble|"
     r"klup\w*|prematanje|podlog\w* za premat\w*|hh .*\d{1,3} ?d|\d{2,3} ?den)\b"
 )
-# Two products in one pack: a shampoo and its conditioner, joined with a plus.
-_BUNDLE = re.compile(r"\bsamp\w*.*\+ ?(reg|balz)\w*|\b(reg|balz)\w*.*\+ ?samp")
+# Two products in one pack, joined with a plus: "400ML+REGENERATOR 200ML", "EDP 100+DEO150ML",
+# "BRIJAČ+GEL 200ML". A plus with more of the same ("250+50ML", "+50 ML GRATIS") is one.
+_BUNDLE = re.compile(
+    r"\bsamp\w*.*\+ ?(reg|balz)\w*|\b(reg|balz)\w*.*\+ ?samp|"
+    r"\d ?(ml|gr?|l|kg|/ ?1|kom) ?\+ ?(?!grat|free|nov)[a-z]{2,}|"
+    r"\bed[pt]\d{0,3}\b.*\+ ?[a-z]|"
+    r"\b(brij|britv)\w*\W* ?\+ ?(\w+ )?(gel|pjen|dezod)"
+)
 # The categories of the one chain whose file has them.
 _CATEGORIES = frozenset(
     {
@@ -93,6 +99,7 @@ RULES: tuple[tuple[Kind, re.Pattern[str]], ...] = (
     _rule("Hair styling", CARE, r"\b(puder|powder)\b.*\bstyl"),
     _rule("Sun care", CARE, r"\bmist\b.*\bspf|\bspf\b.*\b(mist|sprej|spray)\b"),
     _rule("Denture care", CARE, r"\bproteza?\w*"),
+    _rule("Perfume", BEAUTY, r"^(?!.*(\bdeo|\blos|\btus|\bsamp|\bmist\b)).*\bed[pt]\b"),
     _rule("Laundry bleach", HOME, r"\bizbj\w*\W? ?(za )?rub"),
     _rule(
         "Laundry additive",
@@ -390,7 +397,7 @@ RULES: tuple[tuple[Kind, re.Pattern[str]], ...] = (
         r"\blosion\w*|\blos\b|\bmlij\w*\W? ?(za )?ti|\bmlijeko\b(?!.*zamj)|\bmaslac\b|(krem\w*|balz\w*|kr)\W? ?(za )?t(ij|i)\w*|body ?(lot|milk|butter|cream)",
         wide=True,
     ),
-    _rule("Body oil", CARE, r"\bulj[ea]\w*\b|\boil\b(?!.*(free|rich))", wide=True),
+    _rule("Body oil", CARE, r"(?<!\bbez )\bulj[ea]\w*\b|\boil\b(?!.*(free|rich))", wide=True),
     _rule(
         "Cream",
         CARE,

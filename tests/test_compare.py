@@ -184,3 +184,54 @@ def test_the_summary_counts_what_it_says() -> None:
     assert s["median_spread_pct"] == pytest.approx(33.3)
     assert s["held"] == {"shade": 1, "price": 1}
     assert s["held_total"] == 2
+
+
+def test_counts_are_made_from_cents_not_from_rounded_gaps() -> None:
+    """A gap of 0.04% shows as 0.0% and one of 9.96% as 10.0%: neither may be counted as
+    what it is not (INC-012)."""
+
+    def product(n: int, *offers: tuple[int, bool]) -> Product:
+        chains = (
+            compare.Offer(c, "x", e, sale) for c, (e, sale) in zip(ORDER, offers, strict=False)
+        )
+        return Product(str(n), "Household", "Dish soap", "Dish soap", tuple(chains))
+
+    items = [
+        product(1, (3000, True), (3001, False)),  # 0.03% apart, cheapest through a sale
+        product(2, (500, False), (500, False)),
+        product(3, (1004, False), (1104, False)),  # 9.96%
+        product(4, (1000, False), (1100, False)),  # exactly 10%
+    ]
+    s = compare.summary(Comparison(products=items), load_chains(CHAINS))
+    assert (s["same_price"], s["lowest_is_a_sale"], s["gap_worth_a_look"]) == (1, 1, 1)
+
+
+def test_the_price_index_counts_from_cents_and_leaves_own_sales_out() -> None:
+    def product(n: int, mine: int, other: int, sale: bool = False) -> Product:
+        offers = (compare.Offer(A, "x", mine, sale), compare.Offer(B, "x", other, False))
+        return Product(str(n), "Household", "Dish soap", f"Dish soap {n}", offers)
+
+    items = [product(1, 10504, 10000), product(2, 9000, 10000), product(3, 9000, 10000, sale=True)]
+    view = compare.index_view(items, A)
+    assert view is not None
+    assert [a.title for a in view.above] == ["Dish soap 1"]  # 5.04% shows as 5.0%
+    assert [a.title for a in view.below] == ["Dish soap 2"]  # the third is a sale of its own
+
+
+def test_moves_are_told_by_kind_and_chain() -> None:
+    def moved(product: str, chain: str, before: str, now: str) -> dict[str, str]:
+        change = (float(now) - float(before)) / float(before) * 100
+        event = "price_up" if change > 0 else "price_down"
+        return {"gtin": product, "product": product, "event": event, "chain": chain,
+                "before": before, "now": now, "change_pct": f"{change:.1f}"}  # fmt: skip
+
+    rows = [moved(f"Hair dye, shade {n}", A, "5.00", "6.00") for n in range(14)]
+    rows += [moved("Hair dye, shade 3", D, "5.00", "4.00"), moved("Soap", A, "1.00", "2.00")]
+    groups = compare.moves(rows)
+    assert [(g.kind, g.chain, g.up, len(g.rows)) for g in groups] == [
+        ("Hair dye", A, True, 14),
+        ("Hair dye", D, False, 1),
+        ("Soap", A, True, 1),
+    ]
+    assert (groups[0].least, groups[0].most) == ("20.0", "20.0")
+    assert sum(len(g.rows) for g in groups) == len(rows)

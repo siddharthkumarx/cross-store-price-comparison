@@ -68,6 +68,11 @@ class Product:
     def gap_pct(self) -> float:
         return round((self.high - self.low) / self.low * 100, 1)
 
+    def apart_by(self, pct: float) -> bool:
+        """The dearest price is at least ``pct`` percent above the lowest: counted in
+        cents, because the gap above is rounded and 9.96% is not 10%."""
+        return (self.high - self.low) * 100 >= pct * self.low
+
     @property
     def lowest(self) -> tuple[str, ...]:
         return tuple(o.chain for o in self.offers if o.cents == self.low)
@@ -196,10 +201,12 @@ def summary(comparison: Comparison, chains: Sequence[Chain]) -> dict[str, Any]:
         "by_chain": {c.id: per_chain[c.id] for c in chains},
         "avg_spread_pct": round(statistics.fmean(gaps), 1) if gaps else None,
         "median_spread_pct": round(statistics.median(gaps), 1) if gaps else None,
-        "same_price": sum(1 for g in gaps if g == 0),
-        "gap_worth_a_look": sum(1 for g in gaps if g >= LOOK_PCT),
+        "same_price": sum(1 for p in items if p.low == p.high),
+        "gap_worth_a_look": sum(1 for p in items if p.apart_by(LOOK_PCT)),
         "lowest_is_a_sale": sum(
-            1 for p in items if p.gap_pct and all(o.on_sale for o in p.offers if o.cents == p.low)
+            1
+            for p in items
+            if p.low < p.high and all(o.on_sale for o in p.offers if o.cents == p.low)
         ),
         "shared_barcodes": comparison.shared,
         "out_of_scope": comparison.out_of_scope,
@@ -332,6 +339,59 @@ def changes(old: Sequence[Product], new: Sequence[Product]) -> list[dict[str, st
     return out
 
 
+@dataclass(frozen=True)
+class Moves:
+    """The price moves of one kind of product at one chain in one direction."""
+
+    kind: str
+    chain: str
+    up: bool
+    rows: tuple[Mapping[str, str], ...]
+
+    @property
+    def least(self) -> str:
+        return min((r["change_pct"].lstrip("-") for r in self.rows), key=float)
+
+    @property
+    def most(self) -> str:
+        return max((r["change_pct"].lstrip("-") for r in self.rows), key=float)
+
+
+def moves(rows: Iterable[Mapping[str, str]]) -> list[Moves]:
+    """Every price move, told once per kind, chain and direction: fourteen hair dyes that
+    one chain made dearer are one line with fourteen rows. The most rows first."""
+    groups: dict[tuple[str, str, bool], list[Mapping[str, str]]] = {}
+    for r in rows:
+        if r["change_pct"]:
+            key = (r["product"].split(",")[0], r["chain"], r["event"] == "price_up")
+            groups.setdefault(key, []).append(r)
+    order = sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+    return [
+        Moves(kind, chain, up, tuple(biggest(some, len(some)))) for (kind, chain, up), some in order
+    ]
+
+
+@dataclass(frozen=True)
+class NewLowest:
+    """Products whose cheapest chain was ``before`` and is ``now``: ids, space between."""
+
+    before: str
+    now: str
+    rows: tuple[Mapping[str, str], ...]
+
+
+def new_lowest(rows: Iterable[Mapping[str, str]]) -> list[NewLowest]:
+    groups: dict[tuple[str, str], list[Mapping[str, str]]] = {}
+    for r in rows:
+        if r["event"] == "new_lowest":
+            groups.setdefault((r["before"], r["now"]), []).append(r)
+    order = sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+    return [
+        NewLowest(before, now, tuple(sorted(some, key=lambda r: (r["product"], r["gtin"]))))
+        for (before, now), some in order
+    ]
+
+
 def biggest(rows: Sequence[Mapping[str, str]], n: int) -> list[Mapping[str, str]]:
     """The largest price moves first, then the new lowest-price chains."""
     moves = sorted(
@@ -355,11 +415,17 @@ class Against:
     def difference_pct(self) -> float:
         return round((self.cents - self.market) / self.market * 100, 1)
 
+    def off_by(self, pct: float) -> bool:
+        """More than ``pct`` percent above the others (below, for a negative one)."""
+        apart = (self.cents - self.market) * 100
+        return apart > pct * self.market if pct > 0 else apart < pct * self.market
+
 
 @dataclass(frozen=True)
 class IndexView:
     """The "your price against the others" view of one chain. The price index is the
-    median of price / middle price of the other chains, times 100."""
+    median of price / middle price of the other chains, times 100. ``below`` leaves the
+    chain's own sale prices out: a sale is meant to be low."""
 
     chain: str
     shared: int
@@ -415,13 +481,13 @@ def index_view(items: Sequence[Product], chain: str, kinds: int = 14) -> IndexVi
         dearest=dearest,
         above=tuple(
             sorted(
-                (a for a in rows if a.difference_pct > INDEX_LOOK_PCT),
+                (a for a in rows if a.off_by(INDEX_LOOK_PCT)),
                 key=lambda a: (-a.difference_pct, a.title),
             )
         ),
         below=tuple(
             sorted(
-                (a for a in rows if a.difference_pct < -INDEX_LOOK_PCT),
+                (a for a in rows if a.off_by(-INDEX_LOOK_PCT) and not a.on_sale),
                 key=lambda a: (a.difference_pct, a.title),
             )
         ),

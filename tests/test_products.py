@@ -60,6 +60,8 @@ from crossprice.products import (
         ("Holyplant maram.za skidanje šminke 25kom", "Make-up wipes", BEAUTY),
         ("REAL TECHNIQUES BLUSH BRUSH", "Make-up brush", BEAUTY),
         ("ESSENCE BLUSH & HIGHL. KIST Z.RUMEN.& HIGHL.01", "Make-up brush", BEAUTY),
+        ("Neutrogena Krema bez ulja Clear&Def.50ml", "Cream", CARE),
+        ("BB P.S.BUBBLE BABE WOMAN EDP 30 ml", "Perfume", BEAUTY),
         ("PAESE HYDROBASE PODLOGA ZA MAKE UP", "Make-up base", BEAUTY),
         ("BIOBAZA HIGH-PROTEIN OBN.MASK.ZA KOSU 150 ml", "Hair mask", CARE),
         ("SANYTOL ZA DEZINFEKCIJU RUBLJA 1L", "Laundry additive", HOME),
@@ -109,10 +111,20 @@ def test_a_name_that_no_rule_knows_is_never_guessed(name: str) -> None:
         "JADRAN CLASSIC 40 DEN VEL 3",
         "SCHAUMA ŠAMPON 400ML+REGENERATOR 200ML",  # two products in one pack
         "GLISS ŠAMP.250ML + BALZAM 200ML",
+        "A.BANDERAS SECRET ABSOL.EDP 100+DEO150ML",
+        "LA RIVE HER CHOICE EDP 100ML+SG100ML",
+        "GILLETTE FUSION BRIJAČ+FUSION GEL 200ML",
+        "SRED SANYTOL VIŠENA 500ml+KUPA 500ml",
     ],
 )
 def test_what_is_left_out(name: str) -> None:
     assert left_out([name])
+
+
+def test_more_of_the_same_and_a_plus_in_a_name_are_no_set() -> None:
+    assert not left_out(["GILLETTE PJENA ZA BRIJ.SENSIT.250+50ML", "BIOBAZA KREMA 500ML+50ML GRAT"])
+    assert not left_out(["ARIEL ZA MRLJE DIAMOND WHITE+COLOR 750ML", "NIVEA SPF50+ LOSION 200ML"])
+    assert not left_out(["GILLETTE MACH 3 BRITVICA + 5 PATRONA", "KREMA AGE 45+ DNEVNA 50ML"])
 
 
 def test_the_category_of_a_chain_decides() -> None:
