@@ -295,3 +295,135 @@ def test_the_name_on_the_page_has_no_brand(names: list[str], shown: str) -> None
     found, _ = one_kind(said)
     assert found is not None
     assert shown_name(said, found) == shown
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "MADRAC NA NAPUHAVANJE LL 213x86 cm",
+        "MARKA SLANI ŠTAPIĆI 95 g",
+        "ŠTAPIĆI MARKA KIKIRIKI 110 g",
+        "MARKA MESNI ŠTAPIĆ S PURETINOM 12 g",
+        "MARKA RIBLJI ŠTAPIĆI 450G",
+        "TIARA I ŠTAPIĆ 88528",
+        "ČAROBNI ŠTAPIĆ 11X2X25cm",
+        "KOSTIM PLAŠT I MASKA UNIV.",
+        "PLAŠT I MASKA",
+        "MARKA MAKEUP KOFER",
+        "MARKA EPILATOR SE7-000",
+        "MARKA MD20 TUŠ ZA ISPIRANJE",
+        "Marka Oralni tuš 1/1",
+        "MARKA TUŠ RUČICA 3 FUNKCIJE",
+        "TAMJAN MIRISNI ŠTAPIĆI 20/1",
+    ],
+)
+def test_goods_of_another_kind_are_never_taken_for_ours(name: str) -> None:
+    """A snack is no cotton bud, a mattress no lip liner, a shower head no eyeliner."""
+    found = kind(name)
+    assert left_out([name]) or found is None or found.name == "Air freshener"
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("ŠTAPIĆI BIORAZG MARKA NATURE 200/1", "Cotton pads or buds"),
+        ("MARKA ŠTAPIĆI HIGIJENSKI PAPIRNATI 200/1", "Cotton pads or buds"),
+        ("ŠTAPIĆI LO&LA BABY 200/1 PAP", "Cotton pads or buds"),
+        ("MARKA MIRISNI ŠTAPIĆI COTTON F.100ML", "Air freshener"),
+        ("PUPA LL VAMP 008 INTENSE RUBY", "Lip liner"),
+        ("MARKA TUŠ BLACK 01", "Eyeliner"),
+        ("MARKA BABY KR. ZA POD.PELENA NEVEN 75", "Baby care"),
+        ("MARKA 75 ml KREMA ZA PELENSKO PODRUČ", "Baby care"),
+        ("MARKA PELENE 5 JUNIOR 44/1", "Nappies"),
+        ("MARKA LJ.BILJ. RUŽ.VO. SPR 59ML", None),
+        ("MARKA SPREJ ZA LICE AL. RUŽ. V. 59 ml", "Face mist"),
+        ("SILAN OMEKŠIVAČ SEL BLUE.JASM 540ML/30WL", "Fabric softener"),
+    ],
+)
+def test_words_with_more_than_one_meaning(name: str, expected: str | None) -> None:
+    found = kind(name)
+    assert (found.name if found else None) == expected
+
+
+@pytest.mark.parametrize(
+    ("names", "reason"),
+    [
+        # A number that both names share is not the shade when each has another one too.
+        (["MARKA 24H POM.OBRV OLO40", "MARKA 24H BOJA ZA OBRVE 20"], "shade"),
+        (["MARKA 24H KOREKTOR 10", "MARKA 24H KOREKTOR 20"], "shade"),
+        (["MARKA 2000 CALORIE MASKARA 01", "MARKA 2000 CALORIE MASKARA 02"], "shade"),
+        (["MARKA LAK ZA NOKTE 7 DANA 101", "MARKA LAK ZA NOKTE 7 DANA 102"], "shade"),
+        (["MARKA BOJA ZA KOSU 5.0", "MARKA BOJA ZA KOSU 5.3"], "shade"),
+        (["MARKA BOJA ZA KOSU 6-0", "MARKA BOJA ZA KOSU 6-7"], "shade"),
+        (["MARKA BOJA ZA KOSU 1-0", "MARKA BOJA ZA KOSU 10-1"], "shade"),
+        (["MARKA BOJA ZA KOSU 8.0", "MARKA BOJA ZA KOSU 8"], ""),
+        (["MARKA BOJA ZA KOSU 7-1", "Marka Boja za kosu ICC 7-1"], ""),
+        (["MARKA PUDER 3U1 C.BEIGE 33", "MARKA PUDER 3U1 BEIGE"], ""),
+        (["MARKA BOJA COLOR ZA KOSU 4-1", "BOJA MARKA ZA KOSU 4/1", "Boja za kosu 4_1"], ""),
+        # A tone in words, where both names give one.
+        (["MARKA GEL ZA OBRVE MED.BROWN", "MARKA GEL ZA OBRVE SV.SMEĐA"], "shade"),
+        (["MARKA BOJA ZA KOSU TAMNO SMEĐA", "MARKA BOJA ZA KOSU SVIJETLO SMEĐA"], "shade"),
+        (["MARKA BOJA ZA KOSU SVIJETLO SMEĐA", "MARKA BOJA ZA KOSU LIGHT BROWN"], ""),
+        # More than one piece, in the other ways shops write it.
+        (["MARKA ŠAMPON 400ML X2", "MARKA ŠAMPON 400ML"], "size"),
+        (["MARKA ŠAMPON 400ML*2", "MARKA ŠAMPON 400ML"], "size"),
+        (["MARKA SAPUN 90G X 4", "MARKA SAPUN 90G"], "size"),
+        (["MARKA SAPUN 90G 3 ZA 2", "MARKA SAPUN 90G"], "pack"),
+        (["MARKA ŠAMPON 400ML 1+1 GRATIS", "MARKA ŠAMPON 400ML"], "pack"),
+        (["MARKA ŠAMPON 400ML DUO PACK", "MARKA ŠAMPON 400ML"], "pack"),
+        (["MARKA ŠAMPON 400ML DUO PACK", "MARKA ŠAMPON 2X400ML"], ""),
+        (["WC MARKA PINE DUOPACK 2X50G", "MARKA 2X50G WC PINE"], ""),
+        (["MARKA BOJA ZA KOSU N2 TAMNO SMEĐA 3-0", "BOJA MARKA ZA KOSU N2 0057"], ""),
+        (["MARKA PELENE JUN. PLUS 6,48KOM", "MARKA PELENE JUNIOR 6 16+kg 48/1"], ""),
+        (["MARKA TOALETNI PAPIR 8 ROLA", "MARKA TOALETNI PAPIR 16 ROLA"], "pack"),
+        (["MARKA PELENE 4 MAXI 44/1", "MARKA PELENE 5 JUNIOR 44/1"], "size"),
+        (["MARKA PELENE 6 JUNIOR 44/1", "Marka Pelene v6 16kg+ 44/1"], ""),
+        (["MARKA LOSION SUN FAKTOR 30 200ML", "MARKA LOSION SUN FAKTOR 50 200ML"], "strength"),
+        (["MARKA ŠAMPON 1.500 ML", "MARKA ŠAMPON 1,5 L"], ""),
+        # Grams and millilitres are near each other for what is sold here, never 3 to 1.
+        (["MARKA ODSTRANJIVAČ KAMENCA 75G", "MARKA ODSTRANJIVAČ KAMENCA 250 ml"], "size"),
+    ],
+)  # fmt: skip
+def test_names_that_hide_a_difference(names: list[str], reason: str) -> None:
+    said = [read(n) for n in names]
+    found, apart = one_kind(said)
+    assert not apart
+    assert found is not None
+    assert contradiction(said, found) == reason
+
+
+def _judged(pairs: list[tuple[str, str]]) -> tuple[str, str]:
+    said = [read(n, net) for n, net in pairs]
+    found, _ = one_kind(said)
+    assert found is not None
+    return contradiction(said, found), shown_name(said, found)
+
+
+def test_a_size_column_never_throws_make_up_out() -> None:
+    """One chain writes the weight with the packaging for make-up: 32 ml of mascara. The
+    products are the same; the size that a column speaks against is not shown."""
+    pairs = [("MARKA MASKARA 01", "12 ml"), ("Marka Maskara 01 32 ML", "")]
+    assert _judged(pairs) == ("", "Mascara, shade 1")
+    assert _judged([("MARKA SERUM30", "30 ml"), ("MARKA SERUM 50 ml", "")])[0] == "size"
+
+
+@pytest.mark.parametrize(
+    ("names", "shown"),
+    [
+        (["MARKA BOJA ZA KOSU 4-1", "BOJA MARKA ZA KOSU 4/1", "Marka Boja za kosu 4_1"],
+         "Hair dye, shade 4.1"),
+        (["RUČNIK MARKA PAP. MAXI ROLA 500L 2SL", "Marka Kuhinjski ručnici maxi rola"],
+         "Kitchen roll"),
+        (["MARKA 3/1 PAPIRNATI RUČNICI", "MARKA PAP. RUČNIK 3X55 l."], "Kitchen roll, 3 pieces"),
+        (["MARKA BB KREMA HIDR.50ML 5/1", "Marka Krema BB za lice 50ml"], "Foundation, 50 ml"),
+        (["MARKA TOALETNI PAPIR 8 ROLA", "TP MARKA 8/1"], "Toilet paper, 8 pieces"),
+        (["MARKA BRITVICE 3+1", "B_Marka britvice 3+1"], "Razor or blades, 4 pieces"),
+        (["MARKA ODSTRANJIVAČ KAMENCA", "ODSTR KAMENCA MARKA 250ml"], "Limescale remover, 250 ml"),
+    ],
+)  # fmt: skip
+def test_a_title_says_what_the_names_say(names: list[str], shown: str) -> None:
+    said = [read(n) for n in names]
+    found, _ = one_kind(said)
+    assert found is not None
+    assert contradiction(said, found) == ""
+    assert shown_name(said, found) == shown

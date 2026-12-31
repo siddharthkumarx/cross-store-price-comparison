@@ -15,7 +15,7 @@ This module reads four things from them and nothing else:
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 
 from crossprice.pricelists import plain
@@ -43,6 +43,9 @@ _LEFT_OUT = re.compile(
     r"whiskas|wanpy|proof|zele\w*|cat|kolac\w*|cookies?|bar|namaz|kreker\w*|vafl\w*|cokolino|kas|zitar\w*|biblij\w*|"
     r"encik\w*|mozak|suprotn\w*|bazen|flaster\w*|hansaplast|fiole|medex|guma za desni|salic[ae]|"
     r"erdal|obuc\w*|cipel\w*|glacal\w*|turban|ogledal\w*|kopc\w*|gumic\w*|clip\w*|invisibobble|"
+    # Goods that share a word with ours: a snack and a wand are "štapići" too.
+    r"madrac\w*|napuhav\w*|kostim\w*|plast i|tiara|carobni stap\w*|kikirik\w*|slani stap\w*|"
+    r"ribl\w*|mesn\w*|vitakraft|kofer\w*|kovceg\w*|epilator\w*|"
     r"klup\w*|prematanje|podlog\w* za premat\w*|hh .*\d{1,3} ?d|\d{2,3} ?den)\b"
 )
 # Two products in one pack, joined with a plus: "400ML+REGENERATOR 200ML", "EDP 100+DEO150ML",
@@ -99,6 +102,8 @@ RULES: tuple[tuple[Kind, re.Pattern[str]], ...] = (
     _rule("Hair styling", CARE, r"\b(puder|powder)\b.*\bstyl"),
     _rule("Sun care", CARE, r"\bmist\b.*\bspf|\bspf\b.*\b(mist|sprej|spray)\b"),
     _rule("Denture care", CARE, r"\bproteza?\w*"),
+    _rule("Air freshener", HOME, r"\bmir\w*\W? ?stap\w*"),
+    _rule("Baby care", CARE, r"\b(kr|krem\w*|mast)\b.*\bpelen"),
     _rule("Perfume", BEAUTY, r"^(?!.*(\bdeo|\blos|\btus|\bsamp|\bmist\b)).*\bed[pt]\b"),
     _rule("Laundry bleach", HOME, r"\bizbj\w*\W? ?(za )?rub"),
     _rule(
@@ -196,11 +201,13 @@ RULES: tuple[tuple[Kind, re.Pattern[str]], ...] = (
         "Eyebrow product", BEAUTY, r"\bobrv\w*|\bbrows?\b|\beyebr\w*|\bob\b.*olov|olov\w*.*\bob\b"
     ),
     _rule("Mascara", BEAUTY, r"\bmaskar\w*|\bmascara\b|\bmasc\b|(lash|mayb\w*|mny).*\bmaska\b"),
-    _rule("Lip liner", BEAUTY, r"olov?\w*.*\busn\w*|lip ?liner|\bol\w*\W? ?(z\W?|za) ?usn|\bll\b"),
+    _rule(
+        "Lip liner", BEAUTY, r"olov?\w*.*\busn\w*|lip ?liner|\bol\w*\W? ?(z\W?|za) ?usn|\bpupa ll\b"
+    ),
     _rule(
         "Eyeliner",
         BEAUTY,
-        r"\beye ?li\w*|\btus (za|u|z)\b.*o(c|k)|\bkajal\w*|olov\w*.*\boc(i|iju)\b|\bol\w*\W? ?(z\W?|za) ?oci|\bkohl|^(?!.*(\bgel|njeg|kup|krem)).*\btus\b",
+        r"\beye ?li\w*|\btus (za|u|z)\b.*\bo(c|k)|\bkajal\w*|olov\w*.*\boc(i|iju)\b|\bol\w*\W? ?(z\W?|za) ?oci|\bkohl|^(?!.*(\bgel|njeg|kup|krem|ispir|oral|\bruc|crijev|drzac)).*\btus\b",
     ),
     _rule("Eyeshadow", BEAUTY, r"\bsjenil\w*|eye ?shadow|\bpal\w*\W?.*\boci\b|\bsjen\b"),
     _rule(
@@ -214,7 +221,9 @@ RULES: tuple[tuple[Kind, re.Pattern[str]], ...] = (
         r"\bsjajil\w*|\bsjaj\w*\W? ?(za |z\W? ?)?usn|lip ?gloss|\blip oil|ulje za usn|serum za usn|tint za usn|\blg\b|\blip glaze",
     ),
     _rule(
-        "Lipstick", BEAUTY, r"\bruz\b(?!\W? ?(vod|grej|mar|uni|950))|\bruzevi\b|\blipst\w*|\bls\b"
+        "Lipstick",
+        BEAUTY,
+        r"\bruz\b(?!\W? ?(vod|vo?\b|grej|mar|uni|950))|\bruzevi\b|\blipst\w*|\bls\b",
     ),
     _rule("Concealer", BEAUTY, r"\bkorekt\w*|\bconceal(?!.*pud)\w*|kamufl?\w*|prekriv"),
     _rule("Blush", BEAUTY, r"\brumen\w*|\bblush\b(?!.*(ed[pt]|samp))|\bcrvenilo"),
@@ -347,7 +356,11 @@ RULES: tuple[tuple[Kind, re.Pattern[str]], ...] = (
     ),
     _rule("Nappies", CARE, r"\bpelen(e|a|ice)?\b|\bpampers\b|\bhuggies\b"),
     _rule("Tissues", CARE, r"\bmaram\w*|\bpap\w*\W? ?mar\b|\btissue\b(?!.*mask)", wide=True),
-    _rule("Cotton pads or buds", CARE, r"\bvat[aeu]\b|\bstapic\w*|\bblazinic\w*"),
+    _rule(
+        "Cotton pads or buds",
+        CARE,
+        r"\bvat[aeu]\b|\bblazinic\w*|\b(us[ie]|hig|vat|pap|bamb|pam|bioraz|kozm|baby|beb|djec).*\bstapic|\bstapic\w*.*\b(us[ie]|hig|vat|pap|bamb|pam|bioraz|kozm|baby|beb|djec)",
+    ),
     _rule("Intimate wash", CARE, r"\bintim\w*.*(pran|gel|sapun|los)|(pran|gel|los)\w*.*\bintim"),
     # Skin
     _rule("Soap", CARE, r"\bsapun\w*|\bsap\b|\bsoap"),
@@ -410,11 +423,13 @@ RULES: tuple[tuple[Kind, re.Pattern[str]], ...] = (
 _START = r"(?<!\d)(?<!\d[.,])"
 _AMOUNT = re.compile(
     _START + r"(?:(\d{1,2}) ?[x*] ?)?(\d{1,4}(?:[.,]\d{1,3})?)((?: ?\+ ?\d{1,3})*) ?"
-    r"(ml|cl|lit|l|kg|gr|g)(?![a-z])"
+    r"(ml|cl|lit|l|kg|gr|g)(?![a-z])(?: ?[x*] ?(\d{1,2})(?![\d.,/]))?"
 )
+# "1.500 ML": a point for the thousands.
+_THOUSANDS = re.compile(r"[1-9]\d?[.,]\d{3}")
 _PIECES = re.compile(
     _START
-    + r"(\d{1,4})(?:\+(\d{1,2}))? ?(?:/ ?1(?![\d.,])|kom(?:ada)?\b|tab\w*|kaps\w*|kapsula|pcs\b)"
+    + r"(\d{1,4})(?:\+(\d{1,2}))? ?(?:/ ?1(?![\d.,])|kom(?:ada)?\b|rol[ae]\b|tab\w*|kaps\w*|kapsula|pcs\b)"
 )
 _PIECES_TIMES = re.compile(
     _START
@@ -427,10 +442,22 @@ _AT_LEAST = re.compile(r"(?<![\d.,+])(?<!\+ )\d{1,2}\+(?= +\d)")
 _ON_TOP = re.compile(r"(?<![\w.,+])(\d{1,2})\+(\d)(?![\d.,/+x])(?! ?(?:ml|cl|l|kg|gr|g)\b)")
 _ON_TOP_KINDS = frozenset({"Razor or blades", "Toothbrush", "Toothbrush heads", "Sponge or cloth"})
 _DUO = re.compile(r"\bduo ?pack\b")
+# The same thing more than once, told in words: "1+1 GRATIS", "3 ZA 2", "DUO PACK".
+_MORE_OF_IT = re.compile(r"(?<![\w.,+])(?:(\d)\+(\d) ?(?:grat|free)\w*|(\d) ?za ?\d\b|duo ?pack\b)")
+# Paper is told by its sheets: "3X55 l.", "500L".
+_SHEETS = re.compile(r"(?:(?<!\d)(\d{1,2}) ?[x*] ?)?(?<![\d.,])\d{2,4} ?l(?:ist\w*)?\b")
+_PAPER = frozenset({"Kitchen roll", "Toilet paper", "Wet toilet paper", "Tissues"})
+# "4/1" of a hair dye is its tone, "1/1" is one piece.
+_TONE = re.compile(r"(?<![\d.,/-])(?!1/1)(\d{1,2})/(\d{1,2})(?![\d/])")
+_LIGHT_OR_DARK = (
+    ("light", re.compile(r"\b(?:sv|svj|svij|svi?jetl\w*|svijtl\w*|light|lt)\b")),
+    ("medium", re.compile(r"\b(?:sred\w*|sr|medium|med|mid)\b")),
+    ("dark", re.compile(r"\b(?:tamn\w*|dark|dk|deep)\b")),
+)
 # "3u1", "2in1", "3 U 1": what it does, not how many and not which shade.
 _IN_ONE = re.compile(r"(?<!\d)\d{1,2} ?(?:u|in) ?1\b")
 _WASHES = re.compile(_START + r"(\d{1,3}) ?(?:wl|pr(?:anja)?)\b")
-_SPF = re.compile(r"\b(?:spf|zf|sf|f) ?(\d{2})\b\+?|\b(?:spf|zf|sf) ?(\d)\b\+?")
+_SPF = re.compile(r"\b(?:spf|zf|sf|f|faktor) ?(\d{2})\b\+?|\b(?:spf|zf|sf|faktor) ?(\d)\b\+?")
 _PERCENT = re.compile(_START + r"(\d{1,2}(?:[.,]\d)?) ?%")
 # Eau de parfum, de toilette and de cologne: three products of one name.
 _SCENT = (
@@ -439,6 +466,8 @@ _SCENT = (
     ("edc", re.compile(r"\bedc\b|kolonjska")),
 )
 _NUMBER = re.compile(r"\d+")
+# A shop's own article number at the end of a name: "0057", "44020".
+_CODE = re.compile(r"0\d{3}|\d{5,}")
 # Ages and weights of children ("2-6 g.", "4-9kg") are no amounts.
 _RANGE = re.compile(r"\d+ ?[-+] ?\d+ ?(?:kg|g|god|mj|m)\b(?!\w)")
 # A shade as the shop writes it; "24h", "3u1", "2in1" and "2000 cal" are no shades.
@@ -454,6 +483,8 @@ _UNIT = {"ml": ("ml", 1), "cl": ("ml", 10), "l": ("ml", 1000), "lit": ("ml", 100
     "kg": ("g", 1000),
 }
 AMOUNT_TOLERANCE = 0.03
+# Grams and millilitres of one thing are near each other: a foam weighs least.
+_G_TO_ML = 2.5
 _NET = re.compile(r"(\d+(?:[.,]\d+)?) ?(ml|cl|lt|lit|l|kg|gr|g)")
 # A net content column is used when it agrees with this share of its own file's names.
 NET_AGREES = 0.9
@@ -479,17 +510,20 @@ class Said:
     # The file's own net content, as (unit, least, most), when the name states none.
     net: tuple[str, float, float] | None = None
     pieces: frozenset[int] = frozenset()
+    more_of_it: bool = False  # "1+1 GRATIS": more than one of what the amount says
     washes: frozenset[int] = frozenset()
     spf: frozenset[int] = frozenset()
     percent: frozenset[str] = frozenset()
     scent: frozenset[str] = frozenset()
     numbers: frozenset[int] = frozenset()
     shades: tuple[str, ...] = ()
+    tones: frozenset[str] = frozenset()
 
 
 def tidy(name: str) -> str:
     """The name as the rules read it: a broken letter of a shop's export mended first."""
-    return plain(name.replace("\x00", " ").replace("\u00b4", "z").replace("\u00a6", "s"))
+    mended = name.replace("\x00", " ").replace("\u00b4", "z").replace("\u00a6", "s")
+    return plain(re.sub(r"(?<=\d)_(?=\d)", "-", mended))
 
 
 def kind(name: str) -> Kind | None:
@@ -544,8 +578,10 @@ def _amounts(text: str) -> tuple[dict[str, frozenset[float]], str]:
     """(unit -> total amounts, the first of them as the page writes it)."""
     amounts: dict[str, set[float]] = {}
     shown = ""
-    for times_raw, value_raw, more_raw, unit in _AMOUNT.findall(text):
-        times = int(times_raw or 1)
+    for times_raw, value_raw, more_raw, unit, after_raw in _AMOUNT.findall(text):
+        times = int(times_raw or after_raw or 1)
+        if unit in ("ml", "g", "gr") and _THOUSANDS.fullmatch(value_raw):
+            value_raw = re.sub(r"[.,]", "", value_raw)
         value = _value(value_raw) + sum(int(x) for x in _NUMBER.findall(more_raw))
         if not value or not times:
             continue
@@ -592,8 +628,21 @@ def read(name: str, net: str = "") -> Said:
     file states in a column of its own; it counts only where the name states none."""
     found = kind(name)
     text, spf = _cleared(name)
+    if found and found.name in _PAPER:
+        text = _SHEETS.sub(lambda m: f"{m[1]}/1 " if m[1] else " ", text)
+    if found and found.name == "Hair dye":
+        text = _TONE.sub(r"\1.\2", text)
     amounts, amount_text = _amounts(text)
     rest = _AMOUNT.sub(" ", text)
+    more = _MORE_OF_IT.search(rest)
+    if more and re.search(r"(?<!\d)\d{1,2} ?[x*] ?\d", text):
+        more = None  # "DUOPACK 2X50G" says how many already
+    if more:
+        times = int(more[1] or 0) + int(more[2] or 0) or int(more[3] or 2)
+        # "400ML DUO PACK" can mean each bottle or both: either total may be right.
+        amounts = {u: v | {round(x * times, 2) for x in v} for u, v in amounts.items()}
+        if not (found and found.name in _ON_TOP_KINDS):
+            rest = _MORE_OF_IT.sub(" ", rest)
     percent = {x.replace(",", ".") for x in _PERCENT.findall(rest)}
     rest = _PERCENT.sub(" ", rest)
     washes = {int(x) for x in _WASHES.findall(rest)}
@@ -605,12 +654,14 @@ def read(name: str, net: str = "") -> Said:
         amount_text=amount_text,
         net=_net(net) if not amounts else None,
         pieces=frozenset(pieces),
+        more_of_it=bool(more),
         washes=frozenset(washes),
         spf=frozenset(spf),
         percent=frozenset(percent),
         scent=frozenset(key for key, rule in _SCENT if rule.search(text)),
-        numbers=frozenset(int(n) for n in _NUMBER.findall(rest) if len(n) <= 4),
+        numbers=frozenset(int(n) for n in _NUMBER.findall(rest) if not _CODE.fullmatch(n)),
         shades=tuple(_shade(x) for x in _SHADE.findall(rest)),
+        tones=frozenset(key for key, rule in _LIGHT_OR_DARK if rule.search(text)),
     )
 
 
@@ -648,11 +699,27 @@ def _inside(x: float, net: tuple[str, float, float]) -> bool:
     return net[1] * (1 - AMOUNT_TOLERANCE) <= x <= net[2] * (1 + AMOUNT_TOLERANCE)
 
 
-def _sizes_differ(a: Said, b: Said) -> bool:
-    """Both state an amount in the same unit and it is not the same amount."""
-    for unit in a.amounts.keys() & b.amounts.keys():
+def _numbers_apart(sets: Sequence[frozenset[int]]) -> bool:
+    """Two names share no number, or each has one that the other has not: "24H 10" and
+    "24H 20" share the hours and differ in the shade."""
+    stated = [s for s in sets if s]
+    return any((a - b) and (b - a) for i, a in enumerate(stated) for b in stated[i + 1 :])
+
+
+def _names_differ(a: Said, b: Said) -> bool:
+    """Both names state an amount and it is not the same one."""
+    shared = a.amounts.keys() & b.amounts.keys()
+    for unit in shared:
         if not any(_close(x, y) for x in a.amounts[unit] for y in b.amounts[unit]):
             return True
+    if shared or not a.amounts or not b.amounts:
+        return False
+    one, other = (max(max(v) for v in said.amounts.values()) for said in (a, b))
+    return max(one, other) > _G_TO_ML * min(one, other)
+
+
+def _column_differs(a: Said, b: Said) -> bool:
+    """The size column beside a name without an amount speaks against the other one."""
     for one, other in ((a, b), (b, a)):
         stated = other.amounts.get(one.net[0]) if one.net else None
         if one.net and stated and not any(_inside(x, one.net) for x in stated):
@@ -663,8 +730,26 @@ def _sizes_differ(a: Said, b: Said) -> bool:
     return False
 
 
-def _amounts_apart(said: Sequence[Said]) -> bool:
-    return any(_sizes_differ(a, b) for i, a in enumerate(said) for b in said[i + 1 :])
+def _any_pair(said: Sequence[Said], differ: Callable[[Said, Said], bool]) -> bool:
+    return any(differ(a, b) for i, a in enumerate(said) for b in said[i + 1 :])
+
+
+def _amounts_apart(said: Sequence[Said], found: Kind) -> bool:
+    if _any_pair(said, _names_differ):
+        return True
+    # For make-up one chain's names state the weight with the packaging: there a column takes
+    # the size out of the title, and not the product out of the comparison.
+    return found.name not in _SHADED and _any_pair(said, _column_differs)
+
+
+def _once_and_more(a: Said, b: Said) -> bool:
+    """One name says "1+1 GRATIS" and the other the same amount without a word of it."""
+    one, more = (a, b) if b.more_of_it else (b, a)
+    if not more.more_of_it or one.more_of_it or one.pieces:
+        return False
+    return any(
+        min(more.amounts[u]) in one.amounts[u] for u in more.amounts.keys() & one.amounts.keys()
+    )
 
 
 def one_kind(said: Sequence[Said]) -> tuple[Kind | None, bool]:
@@ -695,11 +780,21 @@ _SHADED = frozenset(
 )  # fmt: skip
 
 
+_ON_THE_FACE = frozenset({"Foundation", "Concealer", "Face powder", "Make-up base", "Blush"})
+
+
 def contradiction(said: Sequence[Said], found: Kind) -> str:
     """Why these names of one barcode are not the same product, or ""."""
-    if _amounts_apart(said):
+    if _amounts_apart(said, found):
         return "size"
-    if _apart([s.pieces for s in said]) or _apart([s.washes for s in said]):
+    # The size of a nappy is a number from 1 to 8.
+    if found.name == "Nappies" and _apart([frozenset(n for n in s.numbers if n < 9) for s in said]):
+        return "size"
+    if (
+        _apart([s.pieces for s in said])
+        or _apart([s.washes for s in said])
+        or _any_pair(said, _once_and_more)
+    ):
         return "pack"
     if (
         _apart([s.spf for s in said])
@@ -707,7 +802,9 @@ def contradiction(said: Sequence[Said], found: Kind) -> str:
         or _apart([s.scent for s in said])
     ):
         return "strength"
-    if found.name in _SHADED and _apart([s.numbers for s in said]):
+    if found.name in _SHADED and (
+        _numbers_apart([s.numbers for s in said]) or _apart([s.tones for s in said])
+    ):
         return "shade"
     return ""
 
@@ -724,9 +821,11 @@ def shown_name(said: Sequence[Said], found: Kind) -> str:
     """The product as the page shows it: its kind, amount, pack and shade, no brand."""
     parts = [found.name]
     if found.name != "Hair dye":
-        parts += [s.amount_text for s in said if s.amount_text and _plausible(s, found)][:1]
+        parts += _common_amount(said, found)
     counts = [s.pieces for s in said if s.pieces]
-    if counts:
+    # "5/1" in one name of a foundation means five in one, not five of them.
+    one_in_all = found.name in _ON_THE_FACE and len(counts) < len(said)
+    if counts and not one_in_all and found.name != "Hair dye":  # "4/1" is a tone
         both = frozenset.intersection(*counts)
         if both and " x " not in "".join(parts):  # "3 x 2 g" says the pieces already
             parts.append(f"{max(both)} pieces")
@@ -735,6 +834,19 @@ def shown_name(said: Sequence[Said], found: Kind) -> str:
         if shade:
             parts.append(f"shade {shade}")
     return ", ".join(parts)
+
+
+def _common_amount(said: Sequence[Said], found: Kind) -> list[str]:
+    """The amount that most names state, or none when a size column speaks against it."""
+    stated = [
+        s
+        for s in said
+        if s.amount_text
+        and _plausible(s, found)
+        and not (found.name in _SHADED and any(_column_differs(s, t) for t in said))
+    ]
+    agree = [sum(not _names_differ(s, t) for t in stated if t.amounts) for s in stated]
+    return [stated[agree.index(max(agree))].amount_text] if stated else []
 
 
 def _plausible(said: Said, found: Kind) -> bool:
