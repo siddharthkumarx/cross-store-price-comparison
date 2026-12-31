@@ -581,19 +581,36 @@ counted. The names as published stay in `comparison.csv`, so that anyone can che
 - **Long lists are told by kind.** The page was 21 phone screens long and said "Hair dye"
   14 times in one list. Now one line holds the price moves of one kind at one chain in one
   direction, and the comparison has one line for each kind: the one with the widest gap. The
-  rest folds behind a checkbox and its label, by style alone. Every row stays in the text, so a
-  search engine and a reader without a script get all of it. A browser that does not know the
+  rest folds behind a checkbox and its label, by style alone. A folded row stays in the text, so
+  a search engine and a reader without a script get it. A browser that does not know the
   selector shows everything.
+- **What the text holds, and what it does not.** Every price move and every new cheapest chain
+  is in the text. Of the compared products the text holds one for each kind; all of them are in
+  `comparison.csv` and in the search. The two lists of "your store" show the six widest lines
+  and say so.
 - **On a phone a table becomes cards** with the name of each column beside its value. No column
   is hidden.
 - **Price moves and new cheapest chains are two numbers.** One price move can make a new
   cheapest chain, so one sum counted it twice.
+- **Silence is no "nothing moved".** A chain that puts an older file back changed no price,
+  neither on that day nor on the day when its newest file returns. Its moves are not counted,
+  and one sentence says why. "No chain changed a price" is said only when every chain's moves can
+  be known. Beside ten rises or more at one chain stands how many sale marks its file lost, if
+  that explains them: when a sale ends, the price goes up again.
 - **Counts are made from cents,** never from a gap that was rounded for the eye.
 - **A set of two products is left out,** such as a razor with a gel. Its name does not say how
   much of the price belongs to which part. More of the same ("250 + 50 ml") is no set.
-- **A price for members, with a coupon or in an app is never the price,** and a sale price
-  above the shelf price leaves the row out: nobody can say which of the two is right.
-- **Every published number is counted again** by `scripts/recount.py`, which imports none of
-  the page's code. The tests run it for ten kinds of day. The first result, with 300 products
-  checked by lot, is in `checks/results/compare-audit-0101/`.
+- **A price for members, with a coupon, in an app, online only, without the tax or in the old
+  currency is never the price,** and a sale price above the shelf price leaves the row out:
+  nobody can say which of the two is right.
+- **The size column of a file sets a product aside, but not for make-up.** There one chain writes
+  the weight with the packaging into its names, so 14 of the 19 pairs that the column threw out were
+  the same product by their names. For make-up the size leaves the title instead.
+- **The published numbers are counted again** by `scripts/recount.py`, which imports none of the
+  page's code. It writes every sentence with a number again from the raw files and reports a
+  number that is left over. The tests run it for 16 kinds of day, and change each number of the
+  page, the README, the dataset card and the pictures, one at a time: each change must be
+  noticed. Eleven numbers can only be held against the run log. No workflow runs it on the real
+  files yet; it is run by hand. The first result, with 300 products checked by lot, is in
+  `checks/results/compare-audit-0101/`.
 - No check, hold, limit or pace was changed.

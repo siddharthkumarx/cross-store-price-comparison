@@ -34,7 +34,7 @@ no,gtin,product_as_published,chains,size_or_count,prices,prices_as_in_the_file_o
 33,03574661491790,"Mouthwash, 500 ml",2,stated alike by two chains or more,2,2,0,0,same product,
 34,05902627603785,"Concealer, shade 10",2,stated by one chain or none,2,2,0,0,"same by name, size not checked",
 35,06291108730515,"Perfume, 100 ml",2,stated alike by two chains or more,2,1,0,0,same product,
-36,04027800178605,Razor or blades,2,stated by one chain or none,2,2,0,0,"same by name, size not checked",
+36,04027800178605,Razor or blades,2,stated by one chain or none,2,2,0,0,"same by name, size not checked",title: number of pieces missing
 37,03850105181046,"Household cleaner, 650 ml",2,stated alike by two chains or more,2,2,0,0,same product,
 38,03600531702229,"Lip balm, shade 5",2,stated by one chain or none,2,2,0,0,"same by name, size not checked",
 39,09000101804898,"Laundry detergent, 2.2 kg",2,stated alike by two chains or more,2,2,1,1,same product,
@@ -105,7 +105,7 @@ no,gtin,product_as_published,chains,size_or_count,prices,prices_as_in_the_file_o
 104,04059729302908,"Lip gloss, 30 ml",3,two chains state different sizes,3,3,0,0,not clear,"a name says 30 ml, a size column 5 ml"
 105,04059729583420,Mascara,2,stated by one chain or none,2,2,0,0,"same by name, size not checked",
 106,04210201385233,"Toothbrush, 4 pieces",2,stated alike by two chains or more,2,2,0,0,same product,title: brush heads shown as toothbrush
-107,03600010013877,Hair dye,2,stated by one chain or none,2,1,0,0,"same by name, size not checked",
+107,03600010013877,Hair dye,2,stated by one chain or none,2,1,0,0,"same by name, size not checked",title: tone of the hair dye missing
 108,03574660234541,"Tampons, 16 pieces",3,stated alike by two chains or more,3,3,0,0,same product,
 109,08056860213946,"Perfume, 40 ml",2,stated alike by two chains or more,2,2,0,0,same product,
 110,08411061041673,"Perfume, 30 ml",2,stated alike by two chains or more,2,2,0,0,same product,
@@ -137,7 +137,7 @@ no,gtin,product_as_published,chains,size_or_count,prices,prices_as_in_the_file_o
 136,05011321336032,"Shampoo, 400 ml",3,stated alike by two chains or more,3,2,0,0,same product,
 137,08720181851384,"Deodorant, 150 ml",2,stated alike by two chains or more,2,1,0,0,same product,
 138,05997321744674,"Stain remover, 500 ml",2,stated alike by two chains or more,2,2,0,0,same product,
-139,09000101836783,"Fabric softener, 540 ml",3,stated alike by two chains or more,3,3,0,0,same product,
+139,09000101836783,"Fabric softener, 540 ml",3,stated alike by two chains or more,3,3,0,0,same product,title: laundry perfume shown as fabric softener
 140,08700216452670,"Shower gel, 1 l",2,stated alike by two chains or more,2,2,1,1,same product,
 141,00719346841573,"Perfume, 30 ml",2,stated alike by two chains or more,2,2,0,0,same product,
 142,04059729583284,"Eyebrow product, shade 2",2,stated by one chain or none,2,2,0,0,"same by name, size not checked",
@@ -217,7 +217,7 @@ no,gtin,product_as_published,chains,size_or_count,prices,prices_as_in_the_file_o
 216,03870128010222,"Nappies, 66 pieces",2,stated by one chain or none,2,1,0,0,"same by name, size not checked",
 217,08809255786569,"Foundation, 15 ml",2,stated alike by two chains or more,2,2,0,0,same product,
 218,03614223912124,"Eyeliner, shade 3",2,stated by one chain or none,2,2,0,0,"same by name, size not checked",
-219,07702018610181,Razor or blades,3,stated by one chain or none,3,3,1,1,"same by name, size not checked",
+219,07702018610181,Razor or blades,3,stated by one chain or none,3,3,1,1,"same by name, size not checked",title: the five blades missing
 220,09000101567281,"Laundry detergent, 4.5 l",3,stated alike by two chains or more,3,3,0,0,same product,
 221,03574661337258,"Mouthwash, 500 ml",2,stated alike by two chains or more,2,2,0,0,same product,
 222,00717489004497,"Lip liner, shade 150",2,stated by one chain or none,2,2,0,0,"same by name, size not checked",
@@ -287,7 +287,7 @@ no,gtin,product_as_published,chains,size_or_count,prices,prices_as_in_the_file_o
 286,03856007913228,"Shower gel, 260 ml",2,stated alike by two chains or more,2,2,0,0,same product,
 287,03616305712066,"Foundation, shade 100",2,stated by one chain or none,2,2,0,0,"same by name, size not checked",
 288,05000204246551,"Laundry detergent, 1 l",2,stated alike by two chains or more,2,2,0,0,same product,
-289,09000101836738,"Fabric softener, 540 ml",4,stated alike by two chains or more,4,4,0,0,same product,
+289,09000101836738,"Fabric softener, 540 ml",4,stated alike by two chains or more,4,4,0,0,same product,title: laundry perfume shown as fabric softener
 290,08436611104141,"Perfume, 50 ml",2,stated alike by two chains or more,2,1,0,0,same product,
 291,04250947516027,"Mascara, 28 g",3,two chains state different sizes,3,3,0,0,not clear,"a name says 28 g, a size column 12 ml"
 292,03614274299205,"Perfume, 25 ml",2,stated alike by two chains or more,2,2,0,0,same product,

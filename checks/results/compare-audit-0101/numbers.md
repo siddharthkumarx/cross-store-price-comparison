@@ -20,12 +20,12 @@ data of each run, first with the code of that run, then with the code of this br
 - Counted again, these numbers differ. All of them are in the run log. The page repeats one of
   them, the number of products whose lowest price is a sale price.
 
-| run | numbers and lists | differ | which: published, counted |
+| run | numbers, lists and texts checked | differ | which: published, counted |
 |---|---:|---:|---|
-| 28 Dec 2026 | 141 | 3 | same price at every chain: 719, 699 · lowest price is a sale: 1,485, 1,486 (run log and page) |
-| 29 Dec 2026 | 148 | 3 | same price at every chain: 703, 683 · lowest price is a sale: 1,473, 1,474 (run log and page) |
-| 30 Dec 2026 | 149 | 3 | same price at every chain: 690, 670 · lowest price is a sale: 1,467, 1,468 (run log and page) |
-| 31 Dec 2026 | 149 | 1 | same price at every chain: 727, 696 (run log only) |
+| 28 Dec 2026 | 161 | 3 | same price at every chain: 719, 699 · lowest price is a sale: 1,485, 1,486 (run log and page) |
+| 29 Dec 2026 | 168 | 3 | same price at every chain: 703, 683 · lowest price is a sale: 1,473, 1,474 (run log and page) |
+| 30 Dec 2026 | 169 | 3 | same price at every chain: 690, 670 · lowest price is a sale: 1,467, 1,468 (run log and page) |
+| 31 Dec 2026 | 168 | 1 | same price at every chain: 727, 696 (run log only) |
 
 Both came from a gap that was rounded to one decimal before it was counted: 0.04 % became
 "the same price". The code counts from cents now (INC-012). The run log is not edited by hand,
@@ -34,6 +34,16 @@ so its old lines keep the old numbers.
 One more number was right but had the wrong name. The page of 31 December said "Price moves
 817". Those were 566 price moves and 251 products with a new cheapest chain. They are two
 numbers now.
+
+## Is every number in it?
+
+The first version of the script was not complete: a fresh reader found 76 numbers on the page that
+it did not look at, such as the days in the headings and the numbers on the buttons. Now it reads
+the whole text. Every sentence with a number is written again from the raw files, and a number that
+is left over is reported ("numbers that nothing counts: none"). `tests/test_recount.py` changes
+each number of the page, the README, the dataset card and the pictures, one at a time, and the
+script must notice every change. Two things are outside it: the width of the bars in the chart, and
+the text inside `social-preview.png`, which is a picture without numbers of a day.
 
 ## What could not be counted
 
@@ -69,8 +79,10 @@ the run log only, and the table says so.
 | page, Drugstore A as your store | more than 5% dearer | 2,197 | 2,197 | comparison.csv | yes |
 | page, Drugstore A as your store | more than 5% cheaper, in the list | 576 | 576 | comparison.csv | yes |
 | page, Drugstore A as your store | price index and products of each kind | 14 rows, 0 differ | 14 rows, 0 differ | comparison.csv | yes |
+| page, Drugstore A as your store | middle of the chart | 1 | 1 | how often | yes |
 | page, Drugstore A as your store | list of prices above the others | 6 rows, 0 differ | 6 rows, 0 differ | comparison.csv | yes |
 | page, Drugstore A as your store | list of prices below the others | 6 rows, 0 differ | 6 rows, 0 differ | comparison.csv | yes |
+| page, Drugstore A as your store | numbers that nothing counts | none | none | its text | yes |
 | page, Drugstore B as your store | price index | 99.4 | 99.4 | comparison.csv | yes |
 | page, Drugstore B as your store | products shared | 3,375 | 3,375 | comparison.csv | yes |
 | page, Drugstore B as your store | the dearest | 724 | 724 | comparison.csv | yes |
@@ -78,8 +90,10 @@ the run log only, and the table says so.
 | page, Drugstore B as your store | more than 5% dearer | 360 | 360 | comparison.csv | yes |
 | page, Drugstore B as your store | more than 5% cheaper, in the list | 718 | 718 | comparison.csv | yes |
 | page, Drugstore B as your store | price index and products of each kind | 14 rows, 0 differ | 14 rows, 0 differ | comparison.csv | yes |
+| page, Drugstore B as your store | middle of the chart | 1 | 1 | how often | yes |
 | page, Drugstore B as your store | list of prices above the others | 6 rows, 0 differ | 6 rows, 0 differ | comparison.csv | yes |
 | page, Drugstore B as your store | list of prices below the others | 6 rows, 0 differ | 6 rows, 0 differ | comparison.csv | yes |
+| page, Drugstore B as your store | numbers that nothing counts | none | none | its text | yes |
 | page, Hypermarket D as your store | price index | 96.9 | 96.9 | comparison.csv | yes |
 | page, Hypermarket D as your store | products shared | 2,646 | 2,646 | comparison.csv | yes |
 | page, Hypermarket D as your store | the dearest | 610 | 610 | comparison.csv | yes |
@@ -87,8 +101,10 @@ the run log only, and the table says so.
 | page, Hypermarket D as your store | more than 5% dearer | 507 | 507 | comparison.csv | yes |
 | page, Hypermarket D as your store | more than 5% cheaper, in the list | 762 | 762 | comparison.csv | yes |
 | page, Hypermarket D as your store | price index and products of each kind | 14 rows, 0 differ | 14 rows, 0 differ | comparison.csv | yes |
+| page, Hypermarket D as your store | middle of the chart | 1 | 1 | how often | yes |
 | page, Hypermarket D as your store | list of prices above the others | 6 rows, 0 differ | 6 rows, 0 differ | comparison.csv | yes |
 | page, Hypermarket D as your store | list of prices below the others | 6 rows, 0 differ | 6 rows, 0 differ | comparison.csv | yes |
+| page, Hypermarket D as your store | numbers that nothing counts | none | none | its text | yes |
 | page, Supermarket C as your store | price index | 100.3 | 100.3 | comparison.csv | yes |
 | page, Supermarket C as your store | products shared | 1,403 | 1,403 | comparison.csv | yes |
 | page, Supermarket C as your store | the dearest | 464 | 464 | comparison.csv | yes |
@@ -96,8 +112,10 @@ the run log only, and the table says so.
 | page, Supermarket C as your store | more than 5% dearer | 457 | 457 | comparison.csv | yes |
 | page, Supermarket C as your store | more than 5% cheaper, in the list | 166 | 166 | comparison.csv | yes |
 | page, Supermarket C as your store | price index and products of each kind | 14 rows, 0 differ | 14 rows, 0 differ | comparison.csv | yes |
+| page, Supermarket C as your store | middle of the chart | 1 | 1 | how often | yes |
 | page, Supermarket C as your store | list of prices above the others | 6 rows, 0 differ | 6 rows, 0 differ | comparison.csv | yes |
 | page, Supermarket C as your store | list of prices below the others | 6 rows, 0 differ | 6 rows, 0 differ | comparison.csv | yes |
+| page, Supermarket C as your store | numbers that nothing counts | none | none | its text | yes |
 | page | prices up | 563 | 563 | changes/ | yes |
 | page | prices down | 3 | 3 | changes/ | yes |
 | page | every price move: product, chain, before, now, percent | 566 rows, 0 differ | 566 rows, 0 differ | changes/ | yes |
@@ -113,6 +131,11 @@ the run log only, and the table says so.
 | structured data | day and time | 2026-12-31 2026-12-31T09:20:05Z | 2026-12-31 2026-12-31T09:20:05Z | runs.jsonl | yes |
 | structured data | products | 5,566 | 5,566 | comparison.csv | yes |
 | sitemap.xml | last change | 2026-12-31 | 2026-12-31 | runs.jsonl | yes |
+| page | name="description" | 5,566 beauty, personal care and household products at four store chains in Croatia, each sold by at least two of them. Shelf prices read on 31 Dec 2026. | 5,566 beauty, personal care and household products at four store chains in Croatia, each sold by at least two of them. Shelf prices read on 31 Dec 2026. | comparison.csv | yes |
+| page | property="og:description" | 5,566 beauty, personal care and household products at four store chains in Croatia, each sold by at least two of them. Shelf prices read on 31 Dec 2026. | 5,566 beauty, personal care and household products at four store chains in Croatia, each sold by at least two of them. Shelf prices read on 31 Dec 2026. | comparison.csv | yes |
+| structured data | licence | https://creativecommons.org/licenses/by-nc/4.0/ | https://creativecommons.org/licenses/by-nc/4.0/ | LICENSE-DATA.md | yes |
+| structured data | numbers that nothing counts | none | none | its text | yes |
+| page | numbers that nothing counts | none | none | its text | yes |
 | products.json | every product with every price | 5,566 rows, 0 differ | 5,566 rows, 0 differ | comparison.csv | yes |
 | README | picture text: products | 5,566 | 5,566 | comparison.csv | yes |
 | README | lead: products and day | 5,566 products in the run of 2026-12-31 | 5,566 products in the run of 2026-12-31 | comparison.csv | yes |
@@ -134,16 +157,20 @@ the run log only, and the table says so.
 | README | check: Prices in euro | EUR | EUR | run log only | yes |
 | README | picture text: files and barcodes | 4 price files with 156,964 | 4 price files with 156,964 | run log only | yes |
 | README | picture text: products compared | 5,566 | 5,566 | comparison.csv | yes |
+| README | numbers that nothing counts | none | none | its text | yes |
+| dataset card | numbers that nothing counts | none | none | its text | yes |
 | dataset card | rows of comparison.csv | 5,566 | 5,566 | comparison.csv | yes |
 | dataset card | rows of held.csv | 323 | 323 | held.csv | yes |
 | dataset card | rows of the day's changes | 817 | 817 | changes/ | yes |
 | dataset card | runs | 4 | 4 | runs.jsonl | yes |
 | dataset card | chains: file day and barcodes read | 4 rows, 0 differ | 4 rows, 0 differ | run log only | yes |
+| hero.svg | numbers that nothing counts | none | none | its text | yes |
 | hero.svg | chains | 4 | 4 | runs.jsonl | yes |
 | hero.svg | products | 5,566 | 5,566 | comparison.csv | yes |
 | hero.svg | at least 10% apart, day | 2,532 | 2,532 | comparison.csv | yes |
 | hero.svg | day | 2026-12-31 | 2026-12-31 | runs.jsonl | yes |
 | hero.svg | the product and its prices | True | True | comparison.csv | yes |
+| hero-still.svg | numbers that nothing counts | none | none | its text | yes |
 | hero-still.svg | chains | 4 | 4 | runs.jsonl | yes |
 | hero-still.svg | products | 5,566 | 5,566 | comparison.csv | yes |
 | hero-still.svg | at least 10% apart, day | 2,532 | 2,532 | comparison.csv | yes |
@@ -152,9 +179,11 @@ the run log only, and the table says so.
 | pipeline.svg | files and barcodes | 4 price files, 156,964 | 4 price files, 156,964 | run log only | yes |
 | pipeline.svg | set aside | 323 | 323 | held.csv | yes |
 | pipeline.svg | products | 5,566 | 5,566 | comparison.csv | yes |
+| pipeline.svg | numbers that nothing counts | none | none | its text | yes |
 | pipeline-still.svg | files and barcodes | 4 price files, 156,964 | 4 price files, 156,964 | run log only | yes |
 | pipeline-still.svg | set aside | 323 | 323 | held.csv | yes |
 | pipeline-still.svg | products | 5,566 | 5,566 | comparison.csv | yes |
+| pipeline-still.svg | numbers that nothing counts | none | none | its text | yes |
 | status.json | first_run | 2026-12-28T07:48:21Z | 2026-12-28T07:48:21Z | runs.jsonl | yes |
 | status.json | days_running | 4 | 4 | runs.jsonl | yes |
 | status.json | runs_total | 4 | 4 | runs.jsonl | yes |
@@ -194,5 +223,3 @@ the run log only, and the table says so.
 | runs.jsonl | by_chain | {'drugstore-a': 5258, 'drugstore-b': 3375, 'hypermarket-d': 2646, 'supermarket-c': 1403} | {'drugstore-a': 5258, 'drugstore-b': 3375, 'hypermarket-d': 2646, 'supermarket-c': 1403} | comparison.csv | yes |
 | runs.jsonl | changes_total of the day | 817 | 817 | changes/ | yes |
 | comparison.csv | rows whose lowest, highest, gap or cheapest chain differs | 0 | 0 | its own prices | yes |
-
-Run of 2026-12-31T09:20:05Z: 149 numbers and lists, 1 differ; 11 could only be held against the run log.

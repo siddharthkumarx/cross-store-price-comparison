@@ -418,6 +418,8 @@ def test_a_size_column_never_throws_make_up_out() -> None:
         (["MARKA BB KREMA HIDR.50ML 5/1", "Marka Krema BB za lice 50ml"], "Foundation, 50 ml"),
         (["MARKA TOALETNI PAPIR 8 ROLA", "TP MARKA 8/1"], "Toilet paper, 8 pieces"),
         (["MARKA BRITVICE 3+1", "B_Marka britvice 3+1"], "Razor or blades, 4 pieces"),
+        (["MARKA BRITVICE SEN.3+1", "Marka britvice sensitive 3+1"], "Razor or blades, 4 pieces"),
+        (["MARKA BOJA ZA KOSU 5.3 G VIRGINIE", "Marka Boja za kosu 5.3"], "Hair dye, shade 5.3"),
         (["MARKA ODSTRANJIVAČ KAMENCA", "ODSTR KAMENCA MARKA 250ml"], "Limescale remover, 250 ml"),
     ],
 )  # fmt: skip

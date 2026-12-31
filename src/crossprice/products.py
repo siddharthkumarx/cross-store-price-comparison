@@ -439,7 +439,7 @@ _PIECES_TIMES = re.compile(
 # protection factor, an age or a nappy size. It is never added to what follows.
 _AT_LEAST = re.compile(r"(?<![\d.,+])(?<!\+ )\d{1,2}\+(?= +\d)")
 # "4+1" with no word after it is a count only where blades, brushes or sponges are sold.
-_ON_TOP = re.compile(r"(?<![\w.,+])(\d{1,2})\+(\d)(?![\d.,/+x])(?! ?(?:ml|cl|l|kg|gr|g)\b)")
+_ON_TOP = re.compile(r"(?<![\w,+])(?<!\d\.)(\d{1,2})\+(\d)(?![\d.,/+x])(?! ?(?:ml|cl|l|kg|gr|g)\b)")
 _ON_TOP_KINDS = frozenset({"Razor or blades", "Toothbrush", "Toothbrush heads", "Sponge or cloth"})
 _DUO = re.compile(r"\bduo ?pack\b")
 # The same thing more than once, told in words: "1+1 GRATIS", "3 ZA 2", "DUO PACK".
@@ -449,6 +449,8 @@ _SHEETS = re.compile(r"(?:(?<!\d)(\d{1,2}) ?[x*] ?)?(?<![\d.,])\d{2,4} ?l(?:ist\
 _PAPER = frozenset({"Kitchen roll", "Toilet paper", "Wet toilet paper", "Tissues"})
 # "4/1" of a hair dye is its tone, "1/1" is one piece.
 _TONE = re.compile(r"(?<![\d.,/-])(?!1/1)(\d{1,2})/(\d{1,2})(?![\d/])")
+# "5.3 G" is golden and "9L" is light: letters of a tone, no grams and no litres.
+_TONE_LETTER = re.compile(r"(?<![\d.,])(\d{1,2}[.,]\d{1,2} ?(?=g\b)|\d{1,2} ?(?=l\b))[gl]\b")
 _LIGHT_OR_DARK = (
     ("light", re.compile(r"\b(?:sv|svj|svij|svi?jetl\w*|svijtl\w*|light|lt)\b")),
     ("medium", re.compile(r"\b(?:sred\w*|sr|medium|med|mid)\b")),
@@ -631,7 +633,7 @@ def read(name: str, net: str = "") -> Said:
     if found and found.name in _PAPER:
         text = _SHEETS.sub(lambda m: f"{m[1]}/1 " if m[1] else " ", text)
     if found and found.name == "Hair dye":
-        text = _TONE.sub(r"\1.\2", text)
+        text = _TONE.sub(r"\1.\2", _TONE_LETTER.sub(r"\1 ", text))
     amounts, amount_text = _amounts(text)
     rest = _AMOUNT.sub(" ", text)
     more = _MORE_OF_IT.search(rest)

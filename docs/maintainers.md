@@ -141,11 +141,13 @@ uv run mypy
 uv run pytest
 uv run python -m crossprice.site --out site             # the page, from the committed data
 scripts/make_media.sh                                   # README visuals and the preview image
-python scripts/recount.py                               # every published number, counted again
+python scripts/recount.py                               # the published numbers, counted again
 ```
 
 `scripts/recount.py` reads `site/index.html`, so build the page first. It must import nothing
-from `crossprice` (D-032). When you add a number to the page, add it there too.
+from `crossprice` (D-032). When you add a sentence with a number to the page, the README, the
+dataset card or a picture, add it there too: the script reports a number that it does not know,
+and the tests fail. No workflow runs it on the real files, so run it by hand after a change.
 
 ### Words about the day
 

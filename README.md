@@ -37,6 +37,8 @@ Bold is the lowest price; "sale" is the mark in the chain's own file.
 
 3 prices went down, 563 prices went up, 251 products have a new cheapest chain.
 
+Drugstore A marked 1,770 products as a sale in its file of 30 Dec 2026 and 183 in that of 31 Dec 2026: when a sale ends, the price goes up again.
+
 | product | chain | products | price |
 |---|---|---:|---|
 | Perfume | Drugstore A | 113 | up 41.5% to 100.0% |
@@ -46,7 +48,7 @@ Bold is the lowest price; "sale" is the mark in the chain's own file.
 | Deodorant | Drugstore A | 39 | up 17.6% to 66.7% |
 | Nail polish | Drugstore A | 34 | up 42.8% to 42.9% |
 
-43 more lines like these are on [the page](https://compare.steadydata.co/). Every row, one per product: [`data/changes/2026/2026-12-31.csv`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/changes/2026/2026-12-31.csv).
+43 more lines like these are on [the page](https://compare.steadydata.co/). Every move of 2026-12-31, one per row: [`data/changes/2026/2026-12-31.csv`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/changes/2026/2026-12-31.csv).
 
 ## How do you know it is the same product?
 
@@ -90,7 +92,7 @@ A chain whose file is older than three days, has lost half of its rows or moved 
 ## What broke, and how was it fixed?
 
 - **Only 51 products were left to compare (2026-12-24 to 2026-12-28)** (INC-011). Most of the US beauty stores stopped answering our reader in December, and the page showed 51 products of 24 December for four days. *Fix:* another source. Four chains whose price files are published for software to read, thousands of shared products, and a run that is held when too little can be read (D-028, D-029).
-- **Some counts were not what their label said (2026-12-28 to 2026-12-31)** (INC-012). On 31 December the page said "Price moves today 817". Those were 566 price moves and 251 products with a new cheapest chain. On the three days before, the number of products whose lowest price is a sale price was one too low. The run log counted 20 to 31 products too many as "the same price at every chain". Of 300 products checked by lot, one was a wrong match (30 ml and 50 ml) and 15 had a wrong word or number in the title. A late run on 29 December was not named as late. No wrong price was found. *Fix:* the counts are made from cents. Price moves and new cheapest chains are two numbers. The rules read sizes, sun factors and packs better, and they read the size column of a chain's file too. The page and the README name the day of every number, and a late run.
+- **Some counts were not what their label said (2026-12-28 to 2026-12-31)** (INC-012). On 31 December the page said "Price moves today 817". Those were 566 price moves and 251 products with a new cheapest chain. On the three days before, the number of products whose lowest price is a sale price was one too low. The run log counted 20 to 31 products too many as "the same price at every chain". Of 300 products checked by lot, one was a wrong match (30 ml and 50 ml) and 20 had a wrong or missing word or number in the title. A second reading found goods of other groups among the 5,566 products: an inflatable mattress as "Lip liner", salty sticks as "Cotton pads or buds", a shower for the teeth as "Eyeliner". A late run on 29 December was not named as late. No wrong price was found. *Fix:* the counts are made from cents. Price moves and new cheapest chains are two numbers. The rules read sizes, sun factors, packs and hair dye tones better, they read the size column of a chain's file, and they leave out the goods named above. The page and the README name the day of every number, and a late run.
 
 Every incident since the start: [`docs/incidents.md`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/docs/incidents.md).
 

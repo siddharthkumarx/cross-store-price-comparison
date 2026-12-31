@@ -17,8 +17,18 @@ So 178 products could be judged in full, 108 in part, and 14 not at all. "Not ju
 mean wrong. It means that the names alone do not settle it: a word of the variant is missing,
 two names of one line differ, or a shade is told in words only.
 
-15 of the 300 had a wrong word or number in the title that we give them, beside right prices:
-a shampoo shown as make-up remover, a sun factor read as a size, "3 in 1" read as shade 1.
+20 of the 300 had a wrong or missing word or number in the title that we give them, beside right
+prices: a shampoo shown as make-up remover, a sun factor read as a size, "3 in 1" read as
+shade 1. The rules behind 17 of them were changed. The other three stay: a razor whose five
+blades are not named, and two laundry perfumes that one chain itself calls fabric softener.
+
+## A second reading, outside the lot
+
+A reader who had not seen this work, and then a list of all brands with few products, showed
+what 300 products by lot could not: among the 5,566 stood 10 goods of other groups. They were
+an inflatable mattress ("Lip liner"), two salty snacks, a pet treat, a child's crown and a wand
+("Cotton pads or buds"), a costume ("Hair mask"), a make-up case ("Foundation"), an epilator
+("Hair removal") and a shower for the teeth ("Eyeliner"). All are left out now.
 
 ## Prices and sale marks
 
@@ -37,9 +47,15 @@ really higher before that day cannot be seen in the files of one day.
 
 ## What changed in the matcher
 
-Measured on the files of 28 December: 5,547 products before, 5,535 after. The products that
-left were doubtful pairs and sets of two products. About 30 pairs that were held back by
-mistake came in, and about 100 titles are now right. No price changed.
+Measured on the files of 28 December: 5,547 products before, 5,540 after. 37 left: 23 are goods
+of other groups or sets of two products, and 14 are set aside because the names differ. 30 pairs
+that were held back by mistake came in. 142 titles changed. No price changed.
 
-The committed files of 31 December were made by the old rules. The one wrong pair and the wrong
-titles leave the page with the first daily run after this change.
+The first version of the new rules went too far in one place. It read the size column of a file
+for make-up too, where one chain writes the weight with the packaging into its names. That threw
+out 14 pairs that are the same product by their names. They are back.
+
+The committed files of 31 December were made by the old rules. Read again by the new ones, 26 of
+their 5,566 products are out of scope, 9 more are set aside, and 129 get another title. The wrong
+pair of the lot leaves too. All of them stay on the page until the first daily run after this
+change. `data/` is never edited by hand.

@@ -299,18 +299,23 @@ are in [its incident log](https://github.com/siddharthkumarx/ecommerce-price-mon
   moves and 251 products with a new cheapest chain. On the three days before, the number of
   products whose lowest price is a sale price was one too low. The run log counted 20 to 31
   products too many as "the same price at every chain". Of 300 products checked by lot, one was
-  a wrong match (30 ml and 50 ml) and 15 had a wrong word or number in the title. A late run on
-  29 December was not named as late. No wrong price was found.
+  a wrong match (30 ml and 50 ml) and 20 had a wrong or missing word or number in the title. A
+  second reading found goods of other groups among the 5,566 products: an inflatable mattress as
+  "Lip liner", salty sticks as "Cotton pads or buds", a shower for the teeth as "Eyeliner". A late
+  run on 29 December was not named as late. No wrong price was found.
 - **Cause:** a gap was rounded to one decimal before it was counted, so 0.04 % became "the same
   price". Two kinds of rows were added up under one label. A number glued to a word was not
-  read ("SERUM30"), and a sun factor or "3 in 1" was read as a size or a shade. The tests used
-  the same code as the page, so they agreed with it.
+  read ("SERUM30"), and a sun factor or "3 in 1" was read as a size or a shade. One word can
+  mean two things: "štapići" are cotton buds and a snack. The tests used the same code as the
+  page, so they agreed with it.
 - **Fix:** the counts are made from cents. Price moves and new cheapest chains are two numbers.
-  The rules read sizes, sun factors and packs better, and they read the size column of a
-  chain's file too. The page and the README name the day of every number, and a late run.
+  The rules read sizes, sun factors, packs and hair dye tones better, they read the size column of
+  a chain's file, and they leave out the goods named above. The page and the README name the day of every number, and a late run.
 - **Data:** nothing in `data/` was edited. The run log keeps the old counts of these four days.
-  The wrong pair and the wrong titles leave the page with the first daily run after the change.
+  The committed comparison of 31 December was made by the old rules. The wrong pair, the goods of
+  other groups and most of the wrong titles leave the page with the first daily run after the
+  change, not before.
 - **Tests:** `test_counts_are_made_from_cents_not_from_rounded_gaps`,
   `test_moves_are_told_by_kind_and_chain`, `tests/test_attacks.py` and `tests/test_recount.py`.
-- **Detection:** `scripts/recount.py` counts every published number again without the page's
-  code (D-032).
+- **Detection:** `scripts/recount.py` counts the published numbers again without the page's code
+  (D-032). It runs in the tests on built days, and by hand on the real files.
