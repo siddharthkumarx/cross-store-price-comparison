@@ -1,0 +1,637 @@
+gtin,product,event,chain,before,now,change_pct
+05902627624490,"Lipstick, shade 1",price_up,drugstore-b,21.20,30.29,42.9
+05902627624513,"Lipstick, shade 2",price_up,drugstore-b,21.20,30.29,42.9
+05902627624537,"Lipstick, shade 3",price_up,drugstore-b,21.20,30.29,42.9
+05902627624551,"Lipstick, shade 4",price_up,drugstore-b,21.20,30.29,42.9
+05902627624575,"Lipstick, shade 5",price_up,drugstore-b,21.20,30.29,42.9
+05902627624599,"Lipstick, shade 6",price_up,drugstore-b,21.20,30.29,42.9
+09000101831559,"Dishwasher tablets, 88 pieces",price_up,supermarket-c,17.99,39.99,122.3
+09000100753340,"Toilet cleaner, 3 x 50 g",price_up,supermarket-c,3.29,6.49,97.3
+09000100753371,"Toilet cleaner, 3 x 50 g",price_up,supermarket-c,3.29,6.49,97.3
+09000100956192,"Toilet cleaner, 3 x 50 g",price_up,supermarket-c,3.29,6.49,97.3
+04005808723256,"Deodorant, 150 ml",price_up,supermarket-c,3.77,5.39,43.0
+05902627624612,"Lip liner, shade 1",price_up,drugstore-b,15.04,21.49,42.9
+05902627624636,"Lip liner, shade 2",price_up,drugstore-b,15.04,21.49,42.9
+05902627624650,"Lip liner, shade 3",price_up,drugstore-b,15.04,21.49,42.9
+05902627624674,"Lip liner, shade 4",price_up,drugstore-b,15.04,21.49,42.9
+05902627624698,"Lip liner, shade 5",price_up,drugstore-b,15.04,21.49,42.9
+05902627624711,"Lip liner, shade 6",price_up,drugstore-b,15.04,21.49,42.9
+04005808734528,"Deodorant, 150 ml",price_up,supermarket-c,3.77,5.39,43.0
+03831070650119,"Body lotion, 250 ml",price_up,drugstore-b,4.79,5.99,25.1
+03831070652519,"Body lotion, 250 ml",price_up,drugstore-b,4.79,5.99,25.1
+09005800390017,"Deodorant, 150 ml",price_up,supermarket-c,3.70,5.29,43.0
+04015000941334,"Hair conditioner, 200 ml",price_up,supermarket-c,4.49,7.09,57.9
+09000100398701,"Hair conditioner, 200 ml",price_up,supermarket-c,4.49,7.09,57.9
+03859888495302,"Hair removal, 125 ml",price_up,drugstore-b,2.45,2.90,18.4
+07702018617234,"Shaving product, 300 ml",price_up,supermarket-c,2.35,3.39,44.3
+09000101749670,"Hair conditioner, 200 ml",price_up,supermarket-c,4.49,6.49,44.5
+03600523192861,"Hair dye, shade 1",price_up,drugstore-b,6.25,6.95,11.2
+03600523387854,"Hair dye, shade 10",price_up,drugstore-b,6.25,6.95,11.2
+03600523337422,"Hair dye, shade 7",price_up,drugstore-b,6.25,6.95,11.2
+03600524216573,"Hair dye, shade 8",price_up,drugstore-b,6.25,6.95,11.2
+03616306406292,"Perfume, 30 ml",price_up,drugstore-b,60.59,86.59,42.9
+08700216552240,"Air freshener, 185 ml",price_up,supermarket-c,3.98,5.69,43.0
+03838824083667,"Hair styling, 200 ml",price_up,supermarket-c,3.99,4.99,25.1
+03838824083704,"Hair styling, 200 ml",price_up,supermarket-c,3.99,4.99,25.1
+09000100477789,"Hair styling, 200 ml",price_up,supermarket-c,3.99,4.99,25.1
+09000100728249,"Hair styling, 200 ml",price_up,supermarket-c,3.99,4.99,25.1
+03838824058245,"Hairspray, 250 ml",price_up,supermarket-c,3.99,4.99,25.1
+04012800702844,"Hairspray, 250 ml",price_up,supermarket-c,3.99,4.99,25.1
+04012800706002,"Hairspray, 250 ml",price_up,supermarket-c,3.99,4.99,25.1
+04015000510790,"Hairspray, 250 ml",price_up,supermarket-c,3.99,4.99,25.1
+09000100477505,"Hairspray, 250 ml",price_up,supermarket-c,3.99,4.99,25.1
+09000100728201,"Hairspray, 250 ml",price_up,supermarket-c,3.99,4.99,25.1
+09000100876520,"Hairspray, 250 ml",price_up,supermarket-c,3.99,4.99,25.1
+09000100909778,"Hairspray, 250 ml",price_up,supermarket-c,3.99,4.99,25.1
+09000100923071,"Hairspray, 250 ml",price_up,supermarket-c,3.99,4.99,25.1
+08001090752864,"Air freshener, 8 ml",price_up,supermarket-c,3.98,5.69,43.0
+03850111105784,"Laundry detergent, 2.7 l",price_up,drugstore-b,7.65,8.45,10.5
+03850111105791,"Laundry detergent, 2.7 l",price_up,drugstore-b,7.65,8.45,10.5
+03859888495500,"Hair removal, 16 pieces",price_up,drugstore-b,3.80,4.50,18.4
+03859888495159,"Hair removal, 16 pieces",price_up,drugstore-b,3.70,4.35,17.6
+03859888495128,"Hair removal, 20 pieces",price_up,drugstore-b,1.79,2.10,17.3
+03014260283254,"Razor or blades, 5 pieces",price_up,supermarket-c,3.59,5.19,44.6
+03850105191366,"Laundry detergent, 4.5 l",price_down,drugstore-b,21.99,21.95,-0.2
+03838824159171,"Hair dye, shade 1",price_up,supermarket-c,3.49,5.49,57.3
+03838824159416,"Hair dye, shade 1",price_up,supermarket-c,3.49,5.49,57.3
+03838824159133,"Hair dye, shade 10",price_up,supermarket-c,3.49,5.49,57.3
+03838824159218,"Hair dye, shade 10",price_up,supermarket-c,3.49,5.49,57.3
+03838824159454,"Hair dye, shade 2",price_up,supermarket-c,3.49,5.49,57.3
+03838824218557,"Hair dye, shade 2",price_up,supermarket-c,3.49,5.49,57.3
+03838824159492,"Hair dye, shade 3",price_up,supermarket-c,3.49,5.49,57.3
+03838824159850,"Hair dye, shade 3",price_up,supermarket-c,3.49,5.49,57.3
+03838824159539,"Hair dye, shade 4",price_up,supermarket-c,3.49,5.49,57.3
+03838824159751,"Hair dye, shade 4",price_up,supermarket-c,3.49,5.49,57.3
+03838824159577,"Hair dye, shade 5",price_up,supermarket-c,3.49,5.49,57.3
+03838824184203,"Hair dye, shade 5",price_up,supermarket-c,3.49,5.49,57.3
+03838824307480,"Hair dye, shade 5",price_up,supermarket-c,3.49,5.49,57.3
+03838824159614,"Hair dye, shade 6",price_up,supermarket-c,3.49,5.49,57.3
+03838824159652,"Hair dye, shade 7",price_up,supermarket-c,3.49,5.49,57.3
+09000101704853,"Hair dye, shade 7.1",price_up,supermarket-c,3.49,5.49,57.3
+09000101704112,"Hair dye, shade 9.1",price_up,supermarket-c,3.49,5.49,57.3
+09000101807936,"Dishwasher tablets, 54 pieces",price_up,supermarket-c,14.49,28.99,100.1
+09000101807936,"Dishwasher tablets, 54 pieces",new_lowest,drugstore-b,supermarket-c,drugstore-b,
+07702018457342,"Razor or blades, 8 pieces",price_up,supermarket-c,7.65,10.98,43.5
+09000100549837,"Shampoo, 400 ml",price_up,supermarket-c,4.49,7.09,57.9
+09000100663410,"Shampoo, 400 ml",price_up,supermarket-c,4.49,7.09,57.9
+03870128016996,"Laundry detergent, 2.7 l",price_down,drugstore-b,7.77,5.95,-23.4
+03870128017085,"Laundry detergent, 2.7 l",price_down,drugstore-b,7.77,5.95,-23.4
+03859888495548,"Razor or blades, 100 ml",price_up,drugstore-b,2.45,2.90,18.4
+07702018466979,"Razor or blades, 14 pieces",price_up,supermarket-c,7.19,10.35,43.9
+09000100781374,"Shower gel, 400 ml",price_up,supermarket-c,2.59,3.99,54.1
+09000101054941,"Shower gel, 400 ml",price_up,supermarket-c,2.59,3.99,54.1
+09000101704457,"Shower gel, 400 ml",price_up,supermarket-c,2.59,3.99,54.1
+03859888495029,"Hair removal, 16 pieces",price_up,drugstore-b,3.49,4.10,17.5
+09000101749298,"Shampoo, 400 ml",price_up,supermarket-c,4.49,6.49,44.5
+09000101581256,"Fabric softener, 2.86 l",price_up,supermarket-c,5.99,8.99,50.1
+03014260265885,Razor or blades,price_up,supermarket-c,0.95,1.35,42.1
+03600524238506,"Serum, 30 ml",price_up,drugstore-b,12.24,15.30,25.0
+03870128018198,"Wet wipes, 168 pieces",price_down,drugstore-b,5.99,4.70,-21.5
+07702018489619,"Razor or blades, 3 pieces",price_up,supermarket-c,3.79,5.49,44.9
+09000101276879,"Shampoo, 440 ml",price_up,supermarket-c,4.49,6.49,44.5
+09000101276916,"Shampoo, 440 ml",price_up,supermarket-c,4.49,6.49,44.5
+09000101277050,"Shampoo, 440 ml",price_up,supermarket-c,4.49,6.49,44.5
+09000101277173,"Shampoo, 440 ml",price_up,supermarket-c,4.49,6.49,44.5
+09000101760019,"Shampoo, 440 ml",price_up,supermarket-c,4.49,6.49,44.5
+03859892288952,"Kitchen roll, 3 pieces",price_up,drugstore-b,2.89,3.65,26.3
+03600522242451,"Shampoo, 400 ml",price_up,drugstore-b,4.90,6.15,25.5
+09000101808087,"Dishwasher tablets, 1.086 kg, 60 pieces",price_up,supermarket-c,14.49,28.99,100.1
+09000101808087,"Dishwasher tablets, 1.086 kg, 60 pieces",new_lowest,drugstore-b,supermarket-c,drugstore-b,
+09000101278057,"Hair conditioner, 440 ml",price_up,supermarket-c,4.49,6.49,44.5
+07702018620180,"After-shave, 100 ml",price_up,supermarket-c,5.45,7.29,33.8
+07702018849031,"Razor or blades, 5 pieces",price_up,supermarket-c,3.25,4.69,44.3
+09005800373331,"Deodorant, 150 ml",price_up,supermarket-c,3.70,5.29,43.0
+03831070664093,"Body lotion, 200 ml",price_up,drugstore-b,5.99,7.90,31.9
+03831070664123,"Body lotion, 200 ml",price_up,drugstore-b,5.90,7.90,33.9
+05900627067309,"Household cleaner, 750 ml",price_up,supermarket-c,3.49,6.69,91.7
+05997321740690,"Limescale remover, 750 ml",price_up,supermarket-c,3.49,6.69,91.7
+03831070656579,"Hair removal, 16 pieces",price_up,drugstore-b,5.19,6.49,25.0
+08719281123392,"Shampoo, 300 ml",price_down,drugstore-b,11.15,8.90,-20.2
+08719281123415,"Shampoo, 300 ml",price_down,drugstore-b,11.15,8.90,-20.2
+00088300107681,"Perfume, 50 ml",price_up,drugstore-b,31.97,53.29,66.7
+03870128006690,"Wet wipes, 56 pieces",price_up,drugstore-b,1.45,1.79,23.4
+00085715324306,"Perfume, 30 ml",price_up,drugstore-b,23.99,29.99,25.0
+08719281123330,"Shampoo, 300 ml",price_down,drugstore-b,11.19,8.95,-20.0
+03614229823790,"Perfume, 75 ml",price_up,drugstore-b,51.99,86.79,66.9
+03859888495289,Razor or blades,price_up,drugstore-b,16.90,19.90,17.8
+03870128012806,"Glass cleaner, 750 ml",price_up,drugstore-b,1.59,1.85,16.4
+03870128042933,"Glass cleaner, 750 ml",price_up,drugstore-b,1.55,1.85,19.4
+08719281123378,"Shampoo, 300 ml",price_down,drugstore-b,11.19,9.15,-18.2
+03870128027671,"Cleaning wipes, 56 pieces",price_up,drugstore-b,1.79,1.95,8.9
+08017331073735,"Toothpaste, 75 ml",price_up,drugstore-b,2.99,3.75,25.4
+07702018018116,"Razor or blades, 3 pieces",price_up,supermarket-c,3.69,5.29,43.4
+03870128038981,"Laundry detergent, 2.7 l",price_down,drugstore-b,7.77,5.95,-23.4
+03850105169631,"Laundry detergent, 2.7 l",price_up,drugstore-b,4.99,9.25,85.4
+03850105169662,"Laundry detergent, 2.7 l",price_up,drugstore-b,4.99,9.25,85.4
+04015400565574,"Sanitary pads, 58 pieces",price_up,supermarket-c,2.89,3.59,24.2
+04015400563747,"Sanitary pads, 60 pieces",price_up,supermarket-c,2.89,3.59,24.2
+03830001290530,"Hair removal, 50 ml",price_up,drugstore-b,4.30,5.39,25.3
+03831070661849,"Nail polish remover, 125 ml",price_up,drugstore-b,3.99,4.99,25.1
+08017331097182,"Toothpaste, 75 ml",price_up,drugstore-b,3.89,4.95,27.2
+03600531720988,"Lip gloss, shade 2",price_up,drugstore-b,5.59,6.99,25.0
+03600531720995,"Lip gloss, shade 3",price_up,drugstore-b,5.59,6.99,25.0
+03600531721008,"Lip gloss, shade 4",price_up,drugstore-b,5.59,6.99,25.0
+03600531721022,"Lip gloss, shade 6",price_up,drugstore-b,5.59,6.99,25.0
+03600531721039,"Lip gloss, shade 7",price_up,drugstore-b,5.59,6.99,25.0
+08420822115065,"Household cleaner, 750 ml",price_up,drugstore-b,3.25,4.75,46.2
+09000101765564,"Shampoo, 350 ml",price_up,supermarket-c,2.99,4.19,40.1
+09000101766783,"Shampoo, 350 ml",price_up,supermarket-c,2.99,4.19,40.1
+03838824086675,"Shampoo, 400 ml",price_up,supermarket-c,2.99,4.19,40.1
+03838824086736,"Shampoo, 400 ml",price_up,supermarket-c,2.99,4.19,40.1
+03838824086750,"Shampoo, 400 ml",price_up,supermarket-c,2.99,4.19,40.1
+03838824138923,"Shampoo, 400 ml",price_up,supermarket-c,2.99,4.19,40.1
+03838824193106,"Shampoo, 400 ml",price_up,supermarket-c,2.99,4.19,40.1
+09000100860246,"Shampoo, 400 ml",price_up,supermarket-c,2.99,4.19,40.1
+09000101750058,"Shampoo, 400 ml",price_up,supermarket-c,2.99,4.19,40.1
+09000101765540,"Shampoo, 400 ml",price_up,supermarket-c,2.99,4.19,40.1
+04210201427124,Toothbrush,price_up,supermarket-c,25.99,39.89,53.5
+03870128040861,"Sanitary pads, 18 pieces",price_up,drugstore-b,2.05,2.49,21.5
+03870128021037,"Wet toilet paper, 60 pieces",price_down,drugstore-b,2.55,2.19,-14.1
+03859888495005,"Hair removal, 100 g",price_up,drugstore-b,3.80,4.50,18.4
+03870128026612,"Toilet cleaner, 50 ml",price_down,drugstore-b,2.65,2.15,-18.9
+08719281123453,"Hair care, 140 ml",price_up,drugstore-b,8.45,10.55,24.9
+09000101841978,"Laundry detergent, 2.25 kg",price_up,supermarket-c,9.99,16.99,70.1
+09000101841978,"Laundry detergent, 2.25 kg",new_lowest,drugstore-b,supermarket-c,drugstore-b,
+09000101563573,"Laundry detergent, 2.25 l",price_up,supermarket-c,9.99,16.99,70.1
+09000101563573,"Laundry detergent, 2.25 l",new_lowest,drugstore-b,supermarket-c,drugstore-b,
+03600523724932,"Hair dye, shade 1",price_up,drugstore-b,8.05,8.95,11.2
+03600523956715,"Hair dye, shade 3",price_up,drugstore-b,8.05,8.95,11.2
+03600523731862,"Hair dye, shade 4",price_up,drugstore-b,8.05,8.95,11.2
+03600523724871,"Hair dye, shade 5.3",price_up,drugstore-b,8.05,8.95,11.2
+03600523724888,"Hair dye, shade 7",price_up,drugstore-b,8.05,8.95,11.2
+03600523724925,"Hair dye, shade 7.31",price_up,drugstore-b,8.05,8.95,11.2
+03600523956708,"Hair dye, shade 7.43",price_up,drugstore-b,8.05,8.95,11.2
+03600523724901,"Hair dye, shade 8",price_up,drugstore-b,8.05,8.95,11.2
+03600523724963,"Hair dye, shade 8.1",price_up,drugstore-b,8.05,8.95,11.2
+03600523724949,"Hair dye, shade 8.12",price_up,drugstore-b,8.05,8.95,11.2
+03600523724895,"Hair dye, shade 9",price_up,drugstore-b,8.05,8.95,11.2
+08700216148092,"Razor or blades, 12 pieces",price_up,supermarket-c,9.69,13.99,44.4
+03859888495319,"Hair bleach, 100 ml",price_up,drugstore-b,4.15,4.90,18.1
+00000090003714,"Dishwasher care, 250 ml",price_up,supermarket-c,2.99,5.99,100.3
+08001090361998,"Sanitary pads, 20 pieces",price_up,supermarket-c,1.89,2.29,21.2
+03600524135041,"Shampoo, 400 ml",price_up,drugstore-b,4.90,6.15,25.5
+03600523765195,"Hair dye, shade 6.1",price_up,drugstore-b,8.05,8.95,11.2
+03870128037298,"Laundry detergent, 42 pieces",price_up,drugstore-b,9.99,14.90,49.1
+03870128037359,"Laundry detergent, 42 pieces",price_up,drugstore-b,9.99,14.90,49.1
+03859892288761,"Toilet paper, 10 pieces",price_down,drugstore-b,2.99,2.49,-16.7
+09000100344098,"Dishwasher rinse aid, 750 ml",price_up,supermarket-c,2.99,5.99,100.3
+03859888495210,Hair removal,price_up,drugstore-b,0.20,0.25,25.0
+03614271994806,"Perfume, 50 ml",price_up,drugstore-b,90.99,129.99,42.9
+03831070661870,"Soap, 200 ml",price_up,drugstore-b,4.79,5.95,24.2
+03870128024342,"Nappies, 44 pieces",price_up,drugstore-b,9.45,11.89,25.8
+03859888495166,"Razor or blades, 100 ml",price_up,drugstore-b,2.45,2.90,18.4
+03831070664116,"Body oil, 150 ml",price_up,drugstore-b,4.40,5.90,34.1
+03850105188243,"Laundry detergent, 4.95 kg",price_down,drugstore-b,21.99,21.95,-0.2
+03831070664185,"Body oil, 150 ml",price_up,drugstore-b,4.40,5.90,34.1
+03831070664208,"Body oil, 150 ml",price_up,drugstore-b,4.40,5.90,34.1
+03600524185398,"Serum, 30 ml",price_up,drugstore-b,8.79,10.99,25.0
+03870128030893,"Shampoo, 400 ml",price_up,drugstore-b,2.99,4.55,52.2
+00688575201901,"Perfume, 30 ml",price_up,drugstore-b,53.19,88.79,66.9
+08006540791394,"Sanitary pads, 52 pieces",price_up,supermarket-c,2.89,3.39,17.3
+03870128043381,"Laundry detergent, 1.8 l",price_down,drugstore-b,7.89,6.40,-18.9
+03600542114127,"Hair conditioner, 200 ml",price_up,drugstore-b,3.35,3.75,11.9
+03600542114448,"Hair conditioner, 200 ml",price_up,drugstore-b,3.35,3.75,11.9
+03600542479837,"Hair conditioner, 200 ml",price_up,drugstore-b,3.35,3.75,11.9
+03600542512268,"Hair conditioner, 200 ml",price_up,drugstore-b,3.35,3.75,11.9
+03600542632058,"Hair conditioner, 200 ml",price_up,drugstore-b,3.35,3.75,11.9
+03600542114486,"Shampoo, 250 ml",price_up,drugstore-b,3.35,3.75,11.9
+03600542479875,"Shampoo, 250 ml",price_up,drugstore-b,3.35,3.75,11.9
+03600542512510,"Shampoo, 250 ml",price_up,drugstore-b,3.35,3.75,11.9
+03600542632089,"Shampoo, 250 ml",price_up,drugstore-b,3.35,3.75,11.9
+08017331076651,"Toothpaste, 75 ml",price_up,drugstore-b,2.99,3.75,25.4
+03600524238667,Eyeliner,price_up,drugstore-b,8.99,9.98,11.0
+00000030147317,Mascara,price_up,drugstore-b,9.51,11.89,25.0
+00000030152830,Mascara,price_up,drugstore-b,9.51,11.89,25.0
+00000030166967,Mascara,price_up,drugstore-b,9.51,11.89,25.0
+03600524078195,"Hair conditioner, 200 ml",price_up,drugstore-b,5.70,7.15,25.4
+08001090444998,"Sanitary pads, 14 pieces",price_up,supermarket-c,2.29,3.45,50.7
+08001841105130,"Nappies, 38 pieces",price_up,supermarket-c,15.99,22.79,42.5
+04015400278870,"Nappies, 44 pieces",price_up,supermarket-c,15.99,22.59,41.3
+04015400274780,"Nappies, 60 pieces",price_up,supermarket-c,15.99,22.59,41.3
+09000100656801,"Toilet cleaner, 2 x 50 g",price_up,supermarket-c,2.99,5.49,83.6
+09000100656832,"Toilet cleaner, 2 x 50 g",price_up,supermarket-c,2.99,5.49,83.6
+09000100956123,"Toilet cleaner, 2 x 50 g",price_up,supermarket-c,2.99,5.49,83.6
+00000030144552,Mascara,price_up,drugstore-b,9.59,11.99,25.0
+00000030167223,Mascara,price_up,drugstore-b,9.59,11.99,25.0
+08017331073759,"Toothpaste, 75 ml",price_up,drugstore-b,2.99,3.75,25.4
+03600531716240,"Foundation, shade 112",price_up,drugstore-b,7.99,9.99,25.0
+03600531716271,"Foundation, shade 117",price_up,drugstore-b,7.99,9.99,25.0
+03600531716318,"Foundation, shade 123",price_up,drugstore-b,7.99,9.99,25.0
+03600531716332,"Foundation, shade 220",price_up,drugstore-b,7.99,9.99,25.0
+03600542479912,"Shampoo, 400 ml",price_up,drugstore-b,4.25,4.75,11.8
+03600542512374,"Shampoo, 400 ml",price_up,drugstore-b,4.25,4.75,11.8
+03600531717193,"Lipstick, shade 3",price_up,drugstore-b,9.59,11.99,25.0
+03600531717216,"Lipstick, shade 5",price_up,drugstore-b,9.59,11.99,25.0
+03600531717230,"Lipstick, shade 7",price_up,drugstore-b,9.59,11.99,25.0
+03600531717254,"Lipstick, shade 9",price_up,drugstore-b,9.59,11.99,25.0
+03600542632065,"Hair care, 340 ml",price_up,drugstore-b,5.70,6.35,11.4
+03600542509442,"Hair mask, 340 ml",price_up,drugstore-b,5.70,6.35,11.4
+05999109546241,"Air freshener, 19 ml",price_up,supermarket-c,6.55,8.39,28.1
+03616304788239,"Lipstick, shade 290",price_up,drugstore-b,6.74,8.99,33.4
+03600531712594,"Concealer, shade 15",price_up,drugstore-b,7.22,8.49,17.6
+03600531712600,"Concealer, shade 20",price_up,drugstore-b,7.22,8.49,17.6
+03600531712655,"Concealer, shade 50",price_up,drugstore-b,7.22,8.49,17.6
+03600524238681,Eyeliner,price_up,drugstore-b,6.69,7.49,12.0
+03600524238698,Eyeliner,price_up,drugstore-b,6.69,7.49,12.0
+04015400563846,"Sanitary pads, 44 pieces",price_up,supermarket-c,2.89,3.39,17.3
+03600531712785,"Foundation, shade 30",price_up,drugstore-b,5.19,6.49,25.0
+03600531712792,"Foundation, shade 40",price_up,drugstore-b,5.19,6.49,25.0
+03600531712808,"Foundation, shade 50",price_up,drugstore-b,5.19,6.49,25.0
+03274872479920,"Perfume, 35 ml",price_up,drugstore-b,67.99,68.00,0.0
+03600542510349,"Hair care, 340 ml",price_up,drugstore-b,5.70,6.35,11.4
+03600542509671,"Hair mask, 340 ml",price_up,drugstore-b,5.70,6.35,11.4
+03600542509954,"Hair mask, 340 ml",price_up,drugstore-b,5.70,6.35,11.4
+08719281076445,"Cream, 200 ml",price_up,drugstore-b,9.19,11.45,24.6
+08719281076476,"Hairspray, 300 ml",price_up,drugstore-b,9.19,11.45,24.6
+03616304788222,"Lipstick, shade 280",price_up,drugstore-b,6.74,8.99,33.4
+05999109546302,"Air freshener, 228 ml",price_up,supermarket-c,12.49,16.39,31.2
+08700216724081,"Fabric softener, 1.239 l",price_up,supermarket-c,3.99,7.39,85.2
+08700216723985,"Fabric softener, 1.491 l",price_up,supermarket-c,3.99,7.39,85.2
+08700216724074,"Fabric softener, 1.491 l",price_up,supermarket-c,3.99,7.39,85.2
+03600531718381,"Eyeliner, shade 14",price_up,drugstore-b,7.19,8.99,25.0
+03600531718398,"Eyeliner, shade 15",price_up,drugstore-b,7.19,8.99,25.0
+03600531718404,"Eyeliner, shade 16",price_up,drugstore-b,7.19,8.99,25.0
+00000030197213,"Lipstick, shade 101",price_up,drugstore-b,8.09,8.99,11.1
+00000030197237,"Lipstick, shade 103",price_up,drugstore-b,7.64,8.99,17.7
+00000030197268,"Lipstick, shade 106",price_up,drugstore-b,8.09,8.99,11.1
+00000030197275,"Lipstick, shade 107",price_up,drugstore-b,8.09,8.99,11.1
+00000030197282,"Lipstick, shade 108",price_up,drugstore-b,8.09,8.99,11.1
+03600521704677,"Shampoo, 250 ml",price_up,drugstore-b,3.70,4.65,25.7
+03600522449393,"Shampoo, 250 ml",price_up,drugstore-b,3.70,4.65,25.7
+03600523327713,"Shampoo, 250 ml",price_up,drugstore-b,3.70,4.65,25.7
+03600523629749,"Shampoo, 250 ml",price_up,drugstore-b,3.70,4.65,25.7
+03600523756155,"Shampoo, 250 ml",price_up,drugstore-b,3.70,4.65,25.7
+03600524029500,"Shampoo, 250 ml",price_up,drugstore-b,3.70,4.65,25.7
+03600524135232,"Shampoo, 250 ml",price_up,drugstore-b,3.70,4.65,25.7
+03600524251161,"Shampoo, 250 ml",price_up,drugstore-b,3.70,4.65,25.7
+08420822116543,"Limescale remover, 750 ml",price_up,drugstore-b,3.45,5.25,52.2
+03870128040779,"Sanitary pads, 20 pieces",price_up,drugstore-b,2.05,2.39,16.6
+03870128040830,"Sanitary pads, 20 pieces",price_up,drugstore-b,2.04,2.35,15.2
+08719281123347,"Hair conditioner, 300 ml",price_up,drugstore-b,9.19,11.49,25.0
+08719281123385,"Hair conditioner, 300 ml",price_up,drugstore-b,9.19,11.49,25.0
+08719281123408,"Hair conditioner, 300 ml",price_up,drugstore-b,9.19,11.49,25.0
+03616301237051,"Lip liner, shade 110",price_up,drugstore-b,5.24,6.99,33.4
+03616301237068,"Lip liner, shade 125",price_up,drugstore-b,5.24,6.99,33.4
+03616301237082,"Lip liner, shade 505",price_up,drugstore-b,5.24,6.99,33.4
+03616301237013,"Lip liner, shade 705",price_up,drugstore-b,5.24,6.99,33.4
+03616301237020,"Lip liner, shade 760",price_up,drugstore-b,5.24,6.99,33.4
+03616301237129,"Lip liner, shade 880",price_up,drugstore-b,5.24,6.99,33.4
+08700216691086,"Laundry detergent, 1.8 l",price_up,supermarket-c,9.99,17.99,80.1
+08700216691604,"Laundry detergent, 1.8 l",price_up,supermarket-c,9.99,17.99,80.1
+08700216733311,"Laundry detergent, 2.2 kg",price_up,supermarket-c,9.99,17.99,80.1
+08700216733458,"Laundry detergent, 2.2 kg",price_up,supermarket-c,9.99,17.99,80.1
+08006530202312,"Laundry detergent, 26 pieces",price_up,supermarket-c,9.99,17.99,80.1
+08700216765305,"Laundry detergent, 26 pieces",price_up,supermarket-c,9.99,17.99,80.1
+08700216765480,"Laundry detergent, 30 pieces",price_up,supermarket-c,9.99,17.99,80.1
+08700216766173,"Laundry detergent, 30 pieces",price_up,supermarket-c,9.99,17.99,80.1
+03600531716974,Mascara,price_up,drugstore-b,10.39,12.99,25.0
+08420822115799,"Stain remover, 750 ml",price_up,drugstore-b,3.95,6.35,60.8
+05999109510594,"Limescale remover, 700 g",price_up,supermarket-c,7.99,10.09,26.3
+05997321700267,"Limescale remover, 750 ml",price_up,supermarket-c,7.99,10.09,26.3
+03831070664543,"Cream, 100 ml",price_up,drugstore-b,9.59,11.99,25.0
+03831070664536,"Hair conditioner, 150 ml",price_up,drugstore-b,9.59,11.99,25.0
+03600531702106,"Bronzer, shade 55",price_up,drugstore-b,7.22,8.49,17.6
+03616305729378,"Lip gloss, shade 0",price_up,drugstore-b,10.49,13.99,33.4
+03600524228125,"Bronzer, shade 100",price_up,drugstore-b,11.04,12.99,17.7
+03600524228156,"Bronzer, shade 130",price_up,drugstore-b,11.04,12.99,17.7
+03600524192556,"Highlighter, shade 610",price_up,drugstore-b,11.04,12.99,17.7
+03600524192570,"Highlighter, shade 620",price_up,drugstore-b,11.04,12.99,17.7
+03870128010291,"Nappies, 52 pieces",price_up,drugstore-b,13.99,15.60,11.5
+00085715331571,"Perfume, 30 ml",price_up,drugstore-b,23.99,29.99,25.0
+00085715350190,"Perfume, 30 ml",price_up,drugstore-b,23.99,29.99,25.0
+03600523614431,Foundation,price_up,drugstore-b,15.49,17.19,11.0
+03600523614479,Foundation,price_up,drugstore-b,15.49,17.19,11.0
+03600523614516,Foundation,price_up,drugstore-b,15.49,17.19,11.0
+03600523614417,"Foundation, shade 130",price_up,drugstore-b,15.49,17.19,11.0
+03600523614493,"Foundation, shade 140",price_up,drugstore-b,15.49,17.19,11.0
+03600523614509,"Foundation, shade 200",price_up,drugstore-b,15.49,17.19,11.0
+03600523614530,"Foundation, shade 235",price_up,drugstore-b,15.49,17.19,11.0
+03600523614523,"Foundation, shade 300",price_up,drugstore-b,15.49,17.19,11.0
+03600541135956,"Hair dye, shade 1",price_up,drugstore-b,4.49,5.25,16.9
+03600542259095,"Hair dye, shade 1",price_up,drugstore-b,4.49,5.25,16.9
+03600542259101,"Hair dye, shade 11",price_up,drugstore-b,4.49,5.25,16.9
+03600541136137,"Hair dye, shade 111",price_up,drugstore-b,4.49,5.25,16.9
+03600541135970,"Hair dye, shade 3",price_up,drugstore-b,4.49,5.25,16.9
+03600541135987,"Hair dye, shade 3.16",price_up,drugstore-b,4.49,5.25,16.9
+03600541136014,"Hair dye, shade 4.60",price_up,drugstore-b,4.49,5.25,16.9
+03600541136021,"Hair dye, shade 5",price_up,drugstore-b,4.49,5.25,16.9
+03600541136045,"Hair dye, shade 6",price_up,drugstore-b,4.49,5.25,16.9
+03600541136052,"Hair dye, shade 6.35",price_up,drugstore-b,4.49,5.25,16.9
+03600541136083,"Hair dye, shade 7",price_up,drugstore-b,4.49,5.25,16.9
+03600541975156,"Hair dye, shade 7.40",price_up,drugstore-b,4.49,5.25,16.9
+03600541136090,"Hair dye, shade 8",price_up,drugstore-b,4.49,5.25,16.9
+03600542161121,"Hair dye, shade 8.12",price_up,drugstore-b,4.49,5.25,16.9
+03600541914070,"Hair dye, shade 9",price_up,drugstore-b,4.49,5.25,16.9
+03600531721527,Make-up base,price_up,drugstore-b,11.04,12.99,17.7
+03600524196585,"Shampoo, 200 ml",price_up,drugstore-b,7.19,8.95,24.5
+03850105186874,"Laundry detergent, 2.7 l",price_up,drugstore-b,4.99,9.25,85.4
+03600531663483,Eyeliner,price_up,drugstore-b,5.52,6.49,17.6
+03870128010314,"Nappies, 48 pieces",price_up,drugstore-b,12.95,14.40,11.2
+03600524026639,Eyeliner,price_up,drugstore-b,8.99,9.98,11.0
+03600524026653,Eyeliner,price_up,drugstore-b,8.99,9.98,11.0
+03600524026707,Eyeliner,price_up,drugstore-b,8.99,9.98,11.0
+03600524198350,"Hair conditioner, 150 ml",price_up,drugstore-b,7.19,8.99,25.0
+03600524246723,"Hair mask, 300 ml",price_up,drugstore-b,5.95,7.45,25.2
+03600524265106,"Hair mask, 300 ml",price_up,drugstore-b,5.95,7.45,25.2
+03600524266936,"Hair mask, 300 ml",price_up,drugstore-b,5.95,7.45,25.2
+03600524266950,"Hair mask, 300 ml",price_up,drugstore-b,5.95,7.45,25.2
+03600524266974,"Hair mask, 300 ml",price_up,drugstore-b,5.95,7.45,25.2
+03600524266998,"Hair mask, 300 ml",price_up,drugstore-b,5.95,7.45,25.2
+03600524267018,"Hair mask, 300 ml",price_up,drugstore-b,5.95,7.45,25.2
+03600531721534,Mascara,price_up,drugstore-b,11.99,14.99,25.0
+03870128019577,"Wet wipes, 20 pieces",price_up,drugstore-b,0.90,1.31,45.6
+03600531720926,Eyebrow product,price_up,drugstore-b,10.39,12.99,25.0
+03600531720940,Eyebrow product,price_up,drugstore-b,10.39,12.99,25.0
+03600531720957,Eyebrow product,price_up,drugstore-b,10.39,12.99,25.0
+03600542114240,"Shampoo, 400 ml",price_up,drugstore-b,4.25,4.75,11.8
+03600542114400,"Shampoo, 400 ml",price_up,drugstore-b,4.25,4.75,11.8
+03600542632072,"Shampoo, 400 ml",price_up,drugstore-b,4.25,4.75,11.8
+03600524253424,Face powder,price_up,drugstore-b,17.99,22.49,25.0
+03600524253431,Face powder,price_up,drugstore-b,17.99,22.49,25.0
+03600524253448,Face powder,price_up,drugstore-b,17.99,22.49,25.0
+03600524253455,Face powder,price_up,drugstore-b,17.99,22.49,25.0
+03830001296266,"Nail polish remover, 125 ml",price_up,drugstore-b,3.19,3.99,25.1
+03830001296716,"Nail polish remover, 125 ml",price_up,drugstore-b,3.19,3.99,25.1
+03831070655169,"Nail polish remover, 125 ml",price_up,drugstore-b,3.19,3.99,25.1
+03831070658122,"Nail polish remover, 125 ml",price_up,drugstore-b,3.19,3.99,25.1
+09000101582574,"Fabric softener, 1.364 l",price_up,supermarket-c,3.29,6.59,100.3
+09000101582642,"Fabric softener, 1.364 l",price_up,supermarket-c,3.29,6.59,100.3
+09000101581539,"Fabric softener, 1.672 l",price_up,supermarket-c,3.29,6.59,100.3
+09000101590272,"Fabric softener, 1.672 l",price_up,supermarket-c,3.29,6.59,100.3
+03830001290837,"Foot care, 100 ml",price_up,drugstore-b,5.09,5.99,17.7
+08001841125985,"Air freshener, 20 ml",price_up,supermarket-c,7.69,10.99,42.9
+03858893660620,Kitchen roll,price_up,drugstore-b,2.79,3.45,23.7
+08700216861199,"Sanitary pads, 32 pieces",price_up,supermarket-c,3.99,5.44,36.3
+03859888495074,"Hair removal, 16 pieces",price_up,drugstore-b,3.49,4.10,17.5
+03600521929421,"Shampoo, 400 ml",price_up,drugstore-b,4.90,6.15,25.5
+03600522069829,"Shampoo, 400 ml",price_up,drugstore-b,4.90,6.15,25.5
+03600523756209,"Shampoo, 400 ml",price_up,drugstore-b,4.90,6.15,25.5
+03600524029883,"Shampoo, 400 ml",price_up,drugstore-b,4.90,6.15,25.5
+03600524251406,"Shampoo, 400 ml",price_up,drugstore-b,4.90,6.15,25.5
+03600531699727,Eyeliner,price_up,drugstore-b,8.49,9.99,17.7
+03607345064505,"Foundation, shade 1",price_up,drugstore-b,6.74,8.99,33.4
+03607345064536,"Foundation, shade 4",price_up,drugstore-b,6.74,8.99,33.4
+03600524149659,"Hair care, 102 ml",price_up,drugstore-b,6.75,8.45,25.2
+03600523629763,"Hair conditioner, 200 ml",price_up,drugstore-b,3.70,4.65,25.7
+03600522087496,"Shampoo, 250 ml",price_up,drugstore-b,3.70,4.65,25.7
+03600523724956,"Hair dye, shade 10.13",price_up,drugstore-b,8.05,9.95,23.6
+03600524143596,"Hair dye, shade 6.41",price_up,drugstore-b,8.05,9.95,23.6
+03600523724864,"Hair dye, shade 7.1",price_up,drugstore-b,8.05,9.95,23.6
+03600523724918,"Hair dye, shade 9.1",price_up,drugstore-b,8.05,9.95,23.6
+03600542114202,"Shampoo, 250 ml",price_up,drugstore-b,3.35,3.75,11.9
+08006540093764,"Sanitary pads, 24 pieces",price_up,supermarket-c,3.99,5.44,36.3
+00000030197411,Mascara,price_up,drugstore-b,10.39,12.99,25.0
+00000030097681,"Nail polish, shade 219",price_up,drugstore-b,8.79,10.99,25.0
+00000030095069,"Nail polish, shade 4",price_up,drugstore-b,8.79,10.99,25.0
+00000030095519,"Nail polish, shade 49",price_up,drugstore-b,8.79,10.99,25.0
+00000030095076,"Nail polish, shade 5",price_up,drugstore-b,8.79,10.99,25.0
+00000030095618,"Nail polish, shade 59",price_up,drugstore-b,8.79,10.99,25.0
+00000030095632,"Nail polish, shade 61",price_up,drugstore-b,8.79,10.99,25.0
+00000030150331,"Nail polish, shade 857",price_up,drugstore-b,8.79,10.99,25.0
+00000030149908,"Nail polish, shade 894",price_up,drugstore-b,8.79,10.99,25.0
+00000030095946,"Nail polish, shade 92",price_up,drugstore-b,8.79,10.99,25.0
+03600531684914,Eyeliner,price_up,drugstore-b,2.54,2.99,17.7
+03600531684938,Eyeliner,price_up,drugstore-b,2.54,2.99,17.7
+00000030147973,"Lip liner, shade 336",price_up,drugstore-b,11.69,12.99,11.1
+00000030153059,"Lip liner, shade 633",price_up,drugstore-b,11.69,12.99,11.1
+00000030147942,"Lip liner, shade 640",price_up,drugstore-b,11.69,12.99,11.1
+08700216686488,"Air freshener, 2 x 20 ml",price_up,supermarket-c,7.69,10.99,42.9
+08700216149204,"Air freshener, 20 ml",price_up,supermarket-c,7.69,10.99,42.9
+08700216154987,"Air freshener, 20 ml",price_up,supermarket-c,7.69,10.99,42.9
+08006530022378,"Air freshener, 40 ml",price_up,supermarket-c,7.69,10.99,42.9
+09000101581508,"Fabric softener, 2.77 l",price_up,supermarket-c,5.99,8.99,50.1
+03600521821152,Mascara,price_up,drugstore-b,10.39,12.99,25.0
+03600523765003,"Hair dye, shade 10.21",price_up,drugstore-b,8.05,9.95,23.6
+04015600570637,"Air freshener, 20 ml",price_up,supermarket-c,5.24,7.49,42.9
+08001841227955,"Air freshener, 20 ml",price_up,supermarket-c,5.24,7.49,42.9
+03870128031944,"Nappies, 48 pieces",price_up,drugstore-b,13.85,17.89,29.2
+03870128031616,"Nappies, 58 pieces",price_up,drugstore-b,13.85,17.89,29.2
+03600522066798,Mascara,price_up,drugstore-b,10.70,12.59,17.7
+03870128012677,"Wet wipes, 56 pieces",price_up,drugstore-b,2.05,2.51,22.4
+00000030173620,Concealer,price_up,drugstore-b,11.69,12.99,11.1
+00000030173590,"Concealer, shade 324",price_up,drugstore-b,10.39,12.99,25.0
+00000030150638,"Concealer, shade 328",price_up,drugstore-b,11.69,12.99,11.1
+00000030173644,"Concealer, shade 329",price_up,drugstore-b,10.39,12.99,25.0
+03831070661511,"Nail care, 15 ml",price_up,drugstore-b,5.59,6.99,25.0
+08002140050114,"Cream, 75 ml",price_up,drugstore-b,3.15,3.97,26.0
+05902627619359,Face powder,price_up,drugstore-b,9.51,13.59,42.9
+05902627619373,"Face powder, shade 20",price_up,drugstore-b,9.51,13.59,42.9
+08411061077146,"Perfume, 30 ml",price_up,drugstore-b,65.29,93.29,42.9
+03600524189648,"Lip liner, shade 1990",price_up,drugstore-b,7.19,7.99,11.1
+03600524189624,"Lip liner, shade 570",price_up,drugstore-b,7.19,7.99,11.1
+03600523827763,"Lip liner, shade 635",price_up,drugstore-b,7.19,7.99,11.1
+00000030152540,Mascara,price_up,drugstore-b,12.59,13.99,11.1
+00000030151888,Nail polish,price_up,drugstore-b,12.59,13.99,11.1
+00000030158887,Nail polish,price_up,drugstore-b,12.59,13.99,11.1
+00000030197367,Nail polish,price_up,drugstore-b,12.59,13.99,11.1
+00000030188686,"Nail polish, shade 180",price_up,drugstore-b,12.59,13.99,11.1
+00000030151840,"Nail polish, shade 506",price_up,drugstore-b,12.59,13.99,11.1
+00000030158863,"Nail polish, shade 514",price_up,drugstore-b,12.59,13.99,11.1
+00000030189683,"Nail polish, shade 566",price_up,drugstore-b,12.59,13.99,11.1
+00000030189690,"Nail polish, shade 567",price_up,drugstore-b,12.59,13.99,11.1
+03600523775644,"Face cream, 50 ml",price_up,drugstore-b,8.49,9.99,17.7
+03600531701918,"Lip gloss, shade 26",price_up,drugstore-b,8.49,9.99,17.7
+03600531701949,"Lip gloss, shade 29",price_up,drugstore-b,8.49,9.99,17.7
+03600531609764,"Lip gloss, shade 2",price_up,drugstore-b,8.48,9.98,17.7
+03600531609771,"Lip gloss, shade 3",price_up,drugstore-b,8.48,9.98,17.7
+03600531609726,"Lip gloss, shade 4",price_up,drugstore-b,8.48,9.98,17.7
+03600531609740,"Lip gloss, shade 6",price_up,drugstore-b,8.48,9.98,17.7
+03600531609719,"Lip gloss, shade 8",price_up,drugstore-b,8.48,9.98,17.7
+03600531609696,"Lip gloss, shade 9",price_up,drugstore-b,8.48,9.98,17.7
+03614273556187,"Perfume, 50 ml",price_up,drugstore-b,66.49,94.99,42.9
+08420822127785,"Stain remover, 750 ml",price_up,drugstore-b,3.95,6.35,60.8
+09000101853209,"Toilet cleaner, 3 x 50 g",price_up,supermarket-c,3.49,7.99,128.9
+09000101853353,"Toilet cleaner, 3 x 50 g",price_up,supermarket-c,3.49,7.99,128.9
+08700216423915,"Nappies, 32 pieces",price_up,supermarket-c,15.99,22.59,41.3
+03870128010253,"Nappies, 60 pieces",price_up,drugstore-b,14.30,15.91,11.3
+05999109546326,"Air freshener, 228 ml",price_up,supermarket-c,8.23,10.29,25.0
+03600524232870,Eyeliner,price_up,drugstore-b,7.19,7.99,11.1
+03600524232894,Eyeliner,price_up,drugstore-b,7.19,7.99,11.1
+00000030189218,Mascara,price_up,drugstore-b,10.79,13.49,25.0
+03600531668501,"Blush, shade 12",price_up,drugstore-b,9.34,10.99,17.7
+03600531668402,"Blush, shade 2",price_up,drugstore-b,9.34,10.99,17.7
+03600531694180,"Blush, shade 30",price_up,drugstore-b,9.34,10.99,17.7
+03600531694227,"Blush, shade 34",price_up,drugstore-b,9.34,10.99,17.7
+03600531710767,"Blush, shade 38",price_up,drugstore-b,9.34,10.99,17.7
+03600531710774,"Blush, shade 39",price_up,drugstore-b,9.34,10.99,17.7
+03600531710781,"Blush, shade 40",price_up,drugstore-b,9.34,10.99,17.7
+03600531697402,"Highlighter, shade 20",price_up,drugstore-b,9.34,10.99,17.7
+03600531697419,"Highlighter, shade 21",price_up,drugstore-b,9.34,10.99,17.7
+00000030149472,"Lipstick, shade 100",price_up,drugstore-b,14.39,15.99,11.1
+00000030144361,"Lipstick, shade 115",price_up,drugstore-b,14.39,15.99,11.1
+00000030146921,"Lipstick, shade 120",price_up,drugstore-b,14.39,15.99,11.1
+00000030149502,"Lipstick, shade 420",price_up,drugstore-b,14.39,15.99,11.1
+00000030188617,"Lipstick, shade 601",price_up,drugstore-b,14.39,15.99,11.1
+00000030188624,"Lipstick, shade 625",price_up,drugstore-b,14.39,15.99,11.1
+03600521627365,"Blush, shade 120",price_up,drugstore-b,9.68,11.39,17.7
+03600542635479,"Hair dye, shade 5.35",price_up,drugstore-b,4.49,5.25,16.9
+03600541136076,"Hair dye, shade 6.60",price_up,drugstore-b,4.49,5.25,16.9
+03859888495388,"Hair removal, 50 ml",price_up,drugstore-b,3.14,3.69,17.5
+03600531701802,Mascara,price_up,drugstore-b,9.59,11.99,25.0
+00737052339207,"Perfume, 50 ml",price_up,drugstore-b,59.39,98.99,66.7
+03600531669454,Eyeliner,price_up,drugstore-b,8.44,9.93,17.7
+03600522851110,"Lipstick, shade 230",price_up,drugstore-b,11.59,12.86,11.0
+03600523550708,"Face cream, 50 ml",price_up,drugstore-b,17.19,21.49,25.0
+03600523550784,"Face cream, 50 ml",price_up,drugstore-b,17.19,21.49,25.0
+03600524164423,"Hair conditioner, 200 ml",price_up,drugstore-b,3.70,4.95,33.8
+03870128030923,"Bath product, 400 ml",price_up,drugstore-b,3.50,5.30,51.4
+03616307513449,"Lip balm, shade 7",price_up,drugstore-b,10.49,13.99,33.4
+03600523985302,"Serum, 100 ml",price_up,drugstore-b,5.15,6.95,35.0
+03616305400956,"Face powder, shade 2",price_up,drugstore-b,11.92,15.89,33.3
+03616305400970,"Face powder, shade 3",price_up,drugstore-b,11.92,15.89,33.3
+03616305401021,"Face powder, shade 4",price_up,drugstore-b,11.92,15.89,33.3
+08006540903766,"Sanitary pads, 20 pieces",price_up,supermarket-c,3.99,4.85,21.6
+03616306831452,"Highlighter, shade 1",price_up,drugstore-b,10.49,13.99,33.4
+03616306831438,"Highlighter, shade 2",price_up,drugstore-b,10.49,13.99,33.4
+03616306831575,"Highlighter, shade 7",price_up,drugstore-b,10.49,13.99,33.4
+03616306820432,"Lipstick, shade 20",price_up,drugstore-b,6.74,8.99,33.4
+09000101832044,"Dishwasher tablets, 70 pieces",price_up,supermarket-c,14.49,28.99,100.1
+03616305519986,Mascara,price_up,drugstore-b,8.99,11.99,33.4
+03600524229009,"Serum, 150 ml",price_up,drugstore-b,5.70,7.95,39.5
+08700216261395,"Air freshener, 185 ml",price_up,supermarket-c,3.98,5.69,43.0
+08700216261623,"Air freshener, 185 ml",price_up,supermarket-c,3.98,5.69,43.0
+05999109544858,"Air freshener, 250 ml",price_up,supermarket-c,6.55,8.19,25.0
+05999109544872,"Air freshener, 250 ml",price_up,supermarket-c,6.55,8.19,25.0
+03600523550746,"Face cream, 50 ml",price_up,drugstore-b,15.99,19.99,25.0
+03616306820777,"Lip liner, shade 130",price_up,drugstore-b,5.24,6.99,33.4
+03616306820760,"Lip liner, shade 135",price_up,drugstore-b,5.24,6.99,33.4
+03616306820685,"Lip liner, shade 150",price_up,drugstore-b,5.24,6.99,33.4
+03600524196776,Lipstick,price_up,drugstore-b,14.39,15.99,11.1
+03600524196851,Lipstick,price_up,drugstore-b,14.39,15.99,11.1
+03600524196813,"Lipstick, shade 220",price_up,drugstore-b,14.39,15.99,11.1
+03600524196837,"Lipstick, shade 410",price_up,drugstore-b,14.39,15.99,11.1
+03600524196783,"Lipstick, shade 601",price_up,drugstore-b,14.39,15.99,11.1
+03600524196790,"Lipstick, shade 635",price_up,drugstore-b,14.39,15.99,11.1
+03600523279111,"Serum, 30 ml",price_up,drugstore-b,12.79,15.99,25.0
+03600524143916,"Hair conditioner, 150 ml",price_up,drugstore-b,7.15,9.95,39.2
+03600524127886,"Shampoo, 200 ml",price_up,drugstore-b,7.15,9.95,39.2
+03600524229115,"Serum, 30 ml",price_up,drugstore-b,18.39,22.99,25.0
+09000101386356,"Dish soap, 750 ml",price_up,supermarket-c,1.79,3.49,95.0
+03600523951543,"Face powder, shade 130",price_up,drugstore-b,17.89,19.89,11.2
+03600523951598,"Face powder, shade 140",price_up,drugstore-b,17.89,19.89,11.2
+03600523951741,"Face powder, shade 180",price_up,drugstore-b,17.89,19.89,11.2
+03600523951895,"Face powder, shade 220",price_up,drugstore-b,17.89,19.89,11.2
+04015400278818,"Nappies, 52 pieces",price_up,supermarket-c,15.99,22.59,41.3
+03600523553082,Mascara,price_up,drugstore-b,8.37,9.85,17.7
+03600531658106,"Foundation, shade 0",price_up,drugstore-b,12.79,15.99,25.0
+03600531638894,"Foundation, shade 2",price_up,drugstore-b,12.79,15.99,25.0
+03870128000957,"Wet wipes, 72 pieces",price_up,drugstore-b,1.90,2.11,11.1
+09000100147293,"Dishwasher salt, 1.5 kg",price_up,supermarket-c,2.29,3.29,43.7
+03600523327676,"Hair conditioner, 200 ml",price_up,drugstore-b,3.70,4.95,33.8
+03600524029753,"Hair conditioner, 200 ml",price_up,drugstore-b,3.70,4.95,33.8
+03600524251284,"Hair conditioner, 200 ml",price_up,drugstore-b,3.70,4.95,33.8
+03600524265083,"Hair conditioner, 200 ml",price_up,drugstore-b,3.70,4.95,33.8
+09000101000436,"Dishwasher care, 17 g",price_up,supermarket-c,2.99,5.99,100.3
+07702018069316,"Razor or blades, 6 pieces",price_up,supermarket-c,3.75,5.39,43.7
+09000100695800,"Dry shampoo, 200 ml",price_up,supermarket-c,4.49,6.49,44.5
+03870128043176,"Kitchen roll, 80 pieces",price_up,drugstore-b,1.69,1.99,17.8
+00000030189010,Mascara,price_up,drugstore-b,11.99,14.99,25.0
+03600524244606,"Sun care, 40 ml",price_up,drugstore-b,17.19,21.49,25.0
+03870128031586,"Nappies, 64 pieces",price_up,drugstore-b,13.99,17.89,27.9
+03831070663980,"Shampoo, 320 ml",price_up,drugstore-b,6.59,8.79,33.4
+04015400612469,"Sanitary pads, 12 pieces",price_up,supermarket-c,2.29,3.00,31.0
+08001090445070,"Sanitary pads, 12 pieces",price_up,supermarket-c,2.29,3.00,31.0
+03600524229290,"Face cream, 50 ml",price_up,drugstore-b,7.99,9.99,25.0
+09000101658088,"Hair conditioner, 250 ml",price_up,supermarket-c,2.99,4.19,40.1
+09000101658163,"Hair conditioner, 250 ml",price_up,supermarket-c,2.99,4.19,40.1
+08700216861052,"Sanitary pads, 14 pieces",price_up,supermarket-c,2.29,3.45,50.7
+08700216861069,"Sanitary pads, 16 pieces",price_up,supermarket-c,2.29,3.45,50.7
+08700216171311,"Sanitary pads, 20 pieces",price_up,supermarket-c,2.29,3.45,50.7
+03831070650126,"Shower gel, 250 ml",price_up,drugstore-b,2.39,2.95,23.4
+03831070651024,"Shower gel, 250 ml",price_up,drugstore-b,2.39,2.95,23.4
+03831070652199,"Shower gel, 250 ml",price_up,drugstore-b,2.39,2.95,23.4
+03600524244415,"Cream, 50 ml",price_up,drugstore-b,15.99,19.99,25.0
+03600524050856,Eyeliner,price_up,drugstore-b,10.29,11.49,11.7
+03600524050863,Eyeliner,price_up,drugstore-b,10.29,11.49,11.7
+00000030189225,Mascara,price_up,drugstore-b,12.39,15.49,25.0
+00000030189362,Mascara,price_up,drugstore-b,12.39,15.49,25.0
+03600524150587,"Foundation, shade 904",price_up,drugstore-b,11.89,13.99,17.7
+00000030197435,"Nail polish, shade 1023",price_up,drugstore-b,8.79,9.99,13.7
+05999109546265,"Air freshener, 19 ml",price_up,supermarket-c,4.89,6.19,26.6
+05999109547101,"Air freshener, 19 ml",price_up,supermarket-c,4.89,6.19,26.6
+03838824085272,"Deodorant, 150 ml",price_up,supermarket-c,2.59,3.99,54.1
+03838824116204,"Deodorant, 150 ml",price_up,supermarket-c,2.59,3.99,54.1
+09000100634113,"Deodorant, 150 ml",price_up,supermarket-c,2.59,3.99,54.1
+09000101053111,"Deodorant, 150 ml",price_up,supermarket-c,2.59,3.99,54.1
+09000100326193,"Deodorant, 50 ml",price_up,supermarket-c,2.59,3.99,54.1
+08002140151408,"Face cream, 100 ml",price_up,drugstore-b,4.75,5.30,11.6
+04015400746812,"Sanitary pads, 80 pieces",price_up,supermarket-c,3.19,3.99,25.1
+03838824142173,"Shower gel, 400 ml",price_up,supermarket-c,2.59,3.99,54.1
+03600523775590,"Eye cream, 15 ml",price_up,drugstore-b,8.49,9.99,17.7
+03600523756193,"Hair conditioner, 200 ml",price_up,drugstore-b,3.70,4.95,33.8
+03600531609689,"Lip gloss, shade 1",price_up,drugstore-b,8.48,9.98,17.7
+03831070665700,"Shower gel, 400 ml",price_up,drugstore-b,4.79,5.99,25.1
+03831070665717,"Shower gel, 400 ml",price_up,drugstore-b,4.79,5.99,25.1
+03831070665731,"Shower gel, 400 ml",price_up,drugstore-b,4.79,5.99,25.1
+03600523827756,"Lip liner, shade 107",price_up,drugstore-b,7.09,7.85,10.7
+03600523827732,"Lip liner, shade 236",price_up,drugstore-b,7.09,7.85,10.7
+03600522860747,"Lip liner, shade 302",price_up,drugstore-b,7.09,7.85,10.7
+03600522860822,"Lip liner, shade 630",price_up,drugstore-b,7.09,7.85,10.7
+00000030149649,Mascara,price_up,drugstore-b,12.29,15.39,25.2
+03600524104702,"Serum, 30 ml",price_up,drugstore-b,18.39,22.99,25.0
+03600523959877,Eyeliner,price_up,drugstore-b,8.89,9.85,10.8
+03870128024373,"Nappies, 64 pieces",price_up,drugstore-b,10.30,13.29,29.0
+09000101375299,"Toilet cleaner, 3 x 50 g",price_up,supermarket-c,3.49,7.99,128.9
+09000101588392,"Toilet cleaner, 3 x 50 g",price_up,supermarket-c,3.49,7.99,128.9
+09000101589054,"Toilet cleaner, 3 x 50 g",price_up,supermarket-c,3.49,7.99,128.9
+03831070663973,"Baby care, 50 ml",price_up,drugstore-b,7.49,9.99,33.4
+03600520160764,"Face cream, 50 ml",price_up,drugstore-b,11.99,14.99,25.0
+03600520160771,"Face cream, 50 ml",price_up,drugstore-b,11.99,14.99,25.0
+03600522416906,"Face cream, 50 ml",price_up,drugstore-b,11.99,14.99,25.0
+03600524128388,"Hair care, 200 ml",price_up,drugstore-b,7.95,10.45,31.4
+00000030149397,Nail polish,price_up,drugstore-b,12.59,13.99,11.1
+00000030149410,"Nail polish, shade 10",price_up,drugstore-b,12.59,13.99,11.1
+00000030151925,"Nail polish, shade 270",price_up,drugstore-b,12.59,13.99,11.1
+00000030151956,"Nail polish, shade 360",price_up,drugstore-b,12.59,13.99,11.1
+00000030151857,"Nail polish, shade 40",price_up,drugstore-b,12.59,13.99,11.1
+08006540093849,"Sanitary pads, 10 pieces",price_up,supermarket-c,2.29,2.50,9.2
+09000101386745,"Dish soap, 750 ml",price_up,supermarket-c,1.79,3.49,95.0
+03600524202385,Eyebrow product,price_up,drugstore-b,11.19,13.99,25.0
+03600524202392,Eyebrow product,price_up,drugstore-b,11.19,13.99,25.0
+03600524202408,Eyebrow product,price_up,drugstore-b,11.19,13.99,25.0
+03600524229092,Mascara,price_up,drugstore-b,13.49,14.99,11.1
+00085715000040,"Perfume, 30 ml",price_up,drugstore-b,23.99,29.99,25.0
+00085715001504,"Perfume, 30 ml",price_up,drugstore-b,23.99,29.99,25.0
+00085715001559,"Perfume, 30 ml",price_up,drugstore-b,23.99,29.99,25.0
+00085715320391,"Perfume, 30 ml",price_up,drugstore-b,23.99,29.99,25.0
+00085715331533,"Perfume, 30 ml",price_up,drugstore-b,23.99,29.99,25.0
+09000101850420,"Dishwasher tablets, 3 x 684 ml",price_up,supermarket-c,17.99,39.99,122.3
+09000101831658,"Dishwasher tablets, 80 pieces",price_up,supermarket-c,17.99,39.99,122.3
+03600524025540,"Eye cream, 20 ml",price_up,drugstore-b,18.39,22.99,25.0
+03600523982745,"Face cream, 50 ml",price_up,drugstore-b,17.19,21.49,25.0
+03600524169688,"Face cream, 50 ml",price_up,drugstore-b,15.99,19.99,25.0
+09000101566697,"Laundry detergent, 1.8 l",price_up,supermarket-c,9.99,16.99,70.1
+09000101804959,"Laundry detergent, 1.98 kg",price_up,supermarket-c,9.99,16.99,70.1
+09000101805017,"Laundry detergent, 1.98 kg",price_up,supermarket-c,9.99,16.99,70.1
+09000101568363,"Laundry detergent, 1.98 l",price_up,supermarket-c,9.99,16.99,70.1
+09000101574241,"Laundry detergent, 1.98 l",price_up,supermarket-c,9.99,16.99,70.1
+09000101804898,"Laundry detergent, 2.2 kg",price_up,supermarket-c,9.99,16.99,70.1
+09000101563603,"Laundry detergent, 2.25 l",price_up,supermarket-c,9.99,16.99,70.1
+09000101802375,"Laundry detergent, 40 pieces",price_up,supermarket-c,9.99,16.99,70.1
+03600524197711,"Serum, 30 ml",price_up,drugstore-b,18.39,22.99,25.0
+09000101587722,"Toilet cleaner, 2 x 50 g",price_up,supermarket-c,3.99,6.49,62.7
+09000101853179,"Toilet cleaner, 2 x 50 g",price_up,supermarket-c,3.99,6.49,62.7
+03600524048907,Eyeliner,price_up,drugstore-b,9.59,12.04,25.5
+03859893626951,"Hair conditioner, 35 pieces",price_up,drugstore-b,34.89,49.89,43.0
+09000101808568,"Laundry detergent, 3 l",price_up,supermarket-c,9.99,16.49,65.1
+09000101809527,"Laundry detergent, 3 l",price_up,supermarket-c,9.99,16.49,65.1
+09000101827163,"Laundry detergent, 3 l",price_up,supermarket-c,9.99,16.49,65.1
+03600524031091,Mascara,price_up,drugstore-b,13.63,16.03,17.6
+00000030189652,Nail polish,price_up,drugstore-b,8.09,10.09,24.7
+00000030189669,Nail polish,price_up,drugstore-b,8.09,10.09,24.7
+00000030189607,"Nail polish, shade 1010",price_up,drugstore-b,8.79,10.09,14.8
+08006540045657,"Nappies, 54 pieces",price_up,supermarket-c,14.99,16.20,8.1
+08001090948731,"Nappies, 62 pieces",price_up,supermarket-c,14.99,18.60,24.1
+08001090948656,"Nappies, 70 pieces",price_up,supermarket-c,14.99,19.99,33.4
+08700216708418,"Washing scent beads, 195 g",price_up,supermarket-c,3.99,7.39,85.2
+08700216708517,"Washing scent beads, 195 g",price_up,supermarket-c,3.99,7.39,85.2
+08700216486200,"Air freshener, 20 ml",price_up,supermarket-c,7.69,10.99,42.9
+09000101850024,"Dishwasher tablets, 2 x 684 ml",price_up,supermarket-c,14.49,28.99,100.1
+09000101213942,"Dry shampoo, 150 ml",price_up,supermarket-c,2.99,4.19,40.1
+03830001296969,"Hair removal, 100 ml",price_up,drugstore-b,5.19,6.49,25.0
+08011003804542,"Perfume, 30 ml",price_up,drugstore-b,53.19,75.99,42.9
+03600523967087,"Shampoo, 200 ml",price_up,drugstore-b,4.75,6.75,42.1
+03831070659273,"Shower gel, 250 ml",price_up,drugstore-b,2.39,2.95,23.4
+03831070659983,"Shower gel, 250 ml",price_up,drugstore-b,2.39,2.95,23.4
+09000101849028,"Toilet cleaner, 2 x 50 g",price_up,supermarket-c,3.99,6.49,62.7
+08700216708661,"Washing scent beads, 195 g",price_up,supermarket-c,3.99,7.39,85.2

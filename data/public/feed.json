@@ -5,15 +5,15 @@
     "name": "Cross-store price comparison",
     "repo": "https://github.com/siddharthkumarx/cross-store-price-comparison",
     "dashboard": "https://compare.steadydata.co/",
-    "generated_at": "2026-12-31T09:21:22Z"
+    "generated_at": "2027-01-01T08:08:27Z"
   },
   "last_run": {
-    "run_id": "20261231T092005Z",
-    "started_at": "2026-12-31T09:20:05Z",
-    "finished_at": "2026-12-31T09:21:22Z",
+    "run_id": "20270101T080706Z",
+    "started_at": "2027-01-01T08:07:06Z",
+    "finished_at": "2027-01-01T08:08:27Z",
     "status": "ok",
-    "duration_s": 76.7,
-    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/52938527547"
+    "duration_s": 81.0,
+    "run_url": "https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/53110884505"
   },
   "checks": [
     {
@@ -26,13 +26,13 @@
       "id": "file_age",
       "label": "Oldest price file used, hours",
       "ok": true,
-      "value": 6.3
+      "value": 29.1
     },
     {
       "id": "barcodes",
       "label": "Rows with a usable barcode",
       "ok": true,
-      "value": 156964
+      "value": 156596
     },
     {
       "id": "barcode_twice",
@@ -44,7 +44,7 @@
       "id": "set_aside",
       "label": "Products set aside because the chains' names or prices disagree",
       "ok": true,
-      "value": 323
+      "value": 306
     },
     {
       "id": "currency",
@@ -54,13 +54,13 @@
     }
   ],
   "totals": {
-    "runs": 4,
-    "runs_good": 4,
-    "days_running": 4,
+    "runs": 5,
+    "runs_good": 5,
+    "days_running": 5,
     "missed_runs": 0,
-    "runs_delivered": 4,
+    "runs_delivered": 5,
     "retailers": 4,
-    "offers": 156964
+    "offers": 156596
   },
   "daily": [
     {
@@ -90,13 +90,20 @@
       "offers": 156964,
       "products_matched": 5566,
       "changes": 817
+    },
+    {
+      "date": "2027-01-01",
+      "status": "ok",
+      "offers": 156596,
+      "products_matched": 5548,
+      "changes": 636
     }
   ],
   "comparison": {
-    "products_matched": 5566,
+    "products_matched": 5548,
     "retailers": 4,
-    "avg_spread_pct": 19.6,
-    "median_spread_pct": 7.8,
-    "held_total": 323
+    "avg_spread_pct": 17.3,
+    "median_spread_pct": 6.3,
+    "held_total": 306
   }
 }
