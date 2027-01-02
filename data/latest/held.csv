@@ -60,10 +60,10 @@ gtin,reason,chain,name,eur,on_sale
 03600531726478,kind,drugstore-a,MAYBELLINE PEEL OFF RUŽ ZA USNE 005 DAWN,11.45,no
 03600531726478,kind,drugstore-b,MAYBELLINE PEEL OFF TUŠ ZA OĆI 05 DAWN,9.99,no
 03600550950694,kind,drugstore-a,MIXA HYALUROGEL NOĆNA KREMA 50ML,10.95,no
-03600550950694,kind,drugstore-b,MIXA HYAUROGEL MICELLAR NOĆNA KREMA 50 ml *INT,9.99,no
+03600550950694,kind,drugstore-b,MIXA HYAUROGEL MICELLAR NOĆNA KREMA 50 ml *INT,7.99,yes
 03600550950694,kind,hypermarket-d,Mixa Krem maska noćna Hyalurogel 50ml,9.99,no
 03600551155173,kind,drugstore-a,MIXA BABY 2IN1 KUPKA ZA BEBE 400ML,6.65,no
-03600551155173,kind,drugstore-b,MIXA BABY GEL ZA TUŠIRNJE 400 ml,6.49,no
+03600551155173,kind,drugstore-b,MIXA BABY GEL ZA TUŠIRNJE 400 ml,5.50,yes
 03600551155173,kind,supermarket-c,GEL ZA KUP MIXA BABY 2U1 400ML,6.99,no
 03600551155173,kind,hypermarket-d,Mixa Baby Gel za kupanje bez sapuna400ml,6.99,no
 03614227901988,kind,drugstore-a,MF COLOUR ELIXIR LIPSTCK SIMPL,13.95,no
@@ -200,10 +200,10 @@ gtin,reason,chain,name,eur,on_sale
 04001638523127,kind,drugstore-b,WELEDA CALENDULA LOSION ZA PRANJE &ŠAMPON 200 ml,7.42,no
 04006000219455,kind,drugstore-a,NIVEA NBC KIDS GEL TUŠ. ZA DJEČAKE 250ML,5.55,no
 04006000219455,kind,drugstore-b,NIVEA KIDS 3U1 GEL Z.TUŠ ŠAMP&REG.ZA KOSU 250 ml,3.35,no
-04006000219455,kind,hypermarket-d,Nivea kids 2u1 gel za t. i šam.boy 250ml,3.11,yes
+04006000219455,kind,hypermarket-d,Nivea kids 2u1 gel za t. i šam.boy 250ml,4.79,no
 04006000219493,kind,drugstore-a,NIVEA NBC KIDS GEL TUŠ.DJEVOJČICE 250ML,5.90,no
 04006000219493,kind,drugstore-b,NIVEA KIDS 3U1 GEL Z.TUŠ ŠAMP&REG.ZA KOSU 250 ml,3.35,no
-04006000219493,kind,hypermarket-d,Nivea kids 2u1 gel za tuš. i šamp. 250ml,3.11,yes
+04006000219493,kind,hypermarket-d,Nivea kids 2u1 gel za tuš. i šamp. 250ml,4.79,no
 04006000232959,kind,drugstore-a,NIVEA AFTER SUN SENSITIV KREMA GEL 150ML,10.25,no
 04006000232959,kind,supermarket-c,GEL NIVEA SUN POS SUNČ SENS 150 ml,10.99,no
 04009175138965,kind,drugstore-a,+FROSCH PROTIV KAMENCA S OCTOM 1000ML,2.70,no
@@ -322,9 +322,9 @@ gtin,reason,chain,name,eur,on_sale
 08005610625041,kind,drugstore-b,MAX FACTOR LIPFINITY RUZ ZA USNE 335,15.92,no
 08006530121798,kind,drugstore-a,JAR TABL.STR.PR. PLAT.PL. 88KOM,44.90,no
 08006530121798,kind,supermarket-c,DET JAR PLATINUM PLUS 88TAB,21.79,no
-08006530121798,kind,hypermarket-d,Jar Kapsule za st.pranj.pos.Pla.plus88/1,21.79,yes
+08006530121798,kind,hypermarket-d,Jar Kapsule za st.pranj.pos.Pla.plus88/1,44.99,no
 08006530139953,kind,drugstore-a,PAMPERS MARAMICE AQUA SOFT TOUCH 3X60KOM,12.95,no
-08006530139953,kind,hypermarket-d,Pampers Maramice vl.aqua soft to.3x60/1,7.89,yes
+08006530139953,kind,hypermarket-d,Pampers Maramice vl.aqua soft to.3x60/1,11.29,no
 08011607191260,kind,drugstore-a,PUPA PRIMER BB CREAM 1,18.95,no
 08011607191260,kind,drugstore-b,PUPA BB KREMA 01,23.99,no
 08011607191277,kind,drugstore-a,PUPA PRIMER BB CREAM 2,18.95,no
@@ -397,9 +397,9 @@ gtin,reason,chain,name,eur,on_sale
 09000100695848,kind,drugstore-a,SYOSS ŠAMPON SUHO DRY VOLUMEN 200ML,6.65,no
 09000100695848,kind,hypermarket-d,Syoss Šampon za kosu suhi Volume 200 ml,6.49,no
 09000101723700,kind,drugstore-a,TAFT STYLING BALM CURL 150ML,6.15,no
-09000101723700,kind,hypermarket-d,Taft Balzam za kosu Curl 150 ml,2.99,yes
+09000101723700,kind,hypermarket-d,Taft Balzam za kosu Curl 150 ml,3.39,no
 09000101768749,kind,drugstore-a,PALLETE ICC 4-60 MID BROW,4.90,no
-09000101768749,kind,hypermarket-d,Palette Boja za kosu Inten.color ICC4-60,3.39,no
+09000101768749,kind,hypermarket-d,Palette Boja za kosu Inten.color ICC4-60,2.99,yes
 09000101861693,kind,drugstore-a,"PERWOLL OMEKŠIVAČ FRESH BREEZE 1,16L",7.45,no
 09000101861693,kind,supermarket-c,OM PERWOLL FRESH BREEZE 1.16 L,7.49,no
 09000101861754,kind,drugstore-a,"PERWOLL OMEKŠIVAČ FLORAL ELIXIER 1,16L",7.45,no
@@ -413,15 +413,15 @@ gtin,reason,chain,name,eur,on_sale
 09000101868203,kind,drugstore-a,PERWOLL OMEKŠIVAČ FRESH BREEZE 780ML,5.95,no
 09000101868203,kind,supermarket-c,OM PERWOLL FRESH BREEZE 780 ml,5.99,no
 09005800321998,kind,drugstore-a,NIVEA NBC KIDS GEL TUŠ.DJEVOJČICE 500ML,7.95,no
-09005800321998,kind,hypermarket-d,Nivea kids 2u1 gel za tuš. i šamp. 500ml,5.64,yes
+09005800321998,kind,hypermarket-d,Nivea kids 2u1 gel za tuš. i šamp. 500ml,8.69,no
 09005800369099,kind,drugstore-a,NIVEA 200ML BABY ŠAMPON I KUPKA,5.45,no
 09005800369099,kind,supermarket-c,GEL TUŠ NIVEA BABY HEAD TOE 200 ml,5.49,no
-09005800369099,kind,hypermarket-d,Nivea Baby Gel za tuš.Head to toe 200ml,3.56,yes
+09005800369099,kind,hypermarket-d,Nivea Baby Gel za tuš.Head to toe 200ml,5.49,no
 09005800391526,kind,drugstore-a,NIVEA VISAGE 125ML DUO MAKE UP,7.80,no
-09005800391526,kind,hypermarket-d,Nivea Odstranjivač vodootp.šminke 125 ml,3.64,yes
+09005800391526,kind,hypermarket-d,Nivea Odstranjivač vodootp.šminke 125 ml,7.29,no
 09005800399164,kind,drugstore-a,OC NIVEA 250ML ENERGY MEN GEL ZA TUŠ.,2.95,no
 09005800399164,kind,supermarket-c,GEL TUŠ NIVEA BC ENERGY M 250ML,2.99,no
-09005800399164,kind,hypermarket-d,Nivea Gel za tuš za muš.energy 250ml_OC,1.49,yes
+09005800399164,kind,hypermarket-d,Nivea Gel za tuš za muš.energy 250ml_OC,2.99,no
 03600524244668,size,drugstore-a,LOREAL PARIS REVI.FILL.DN.FL. SPF30 50ML,22.95,no
 03600524244668,size,drugstore-b,DE REVITALIFT VITAMIN C DNEVNI FLUID ZF30 40 ml,21.49,no
 03600524254278,size,drugstore-a,LOREAL REVITALIFT LASER ANTI AG.SERUM30,22.95,no
@@ -451,13 +451,13 @@ gtin,reason,chain,name,eur,on_sale
 03838824432953,size,hypermarket-d,Fa Gel za tuš.Pink Jasmine 2x400ml XXL,4.19,no
 03838824432977,size,drugstore-a,SCHAUMA ŠAMPON 7 TRAVA DUO 2X400ML,5.50,no
 03838824432977,size,supermarket-c,ŠAMPON SCHAUMA 7 TRAVA 400ml DUO,4.99,no
-03838824432977,size,hypermarket-d,Schauma Šampon za kosu 7Herbs2x400ml XXL,7.99,no
+03838824432977,size,hypermarket-d,Schauma Šampon za kosu 7Herbs2x400ml XXL,7.49,no
 03838824432991,size,drugstore-a,SCHAUMA ŠAMPON REG.&NJEGA DUO 2X400ML,5.50,no
 03838824432991,size,supermarket-c,ŠAMPON SCHAUMA REG NJEG 400 ml DUO,4.99,no
-03838824432991,size,hypermarket-d,Schauma Šampon Repair&Care 2x400ml XXL,7.99,no
+03838824432991,size,hypermarket-d,Schauma Šampon Repair&Care 2x400ml XXL,7.49,no
 03838824433011,size,drugstore-a,SCHAUMA ŠAMPON MEN DUO 2X400ML,5.50,no
 03838824433011,size,supermarket-c,ŠAMPON SCHAUMA ZA MUŠK 400 ml DUO,4.99,no
-03838824433011,size,hypermarket-d,Schauma Šampon For Men 2x400ml XXL,7.99,no
+03838824433011,size,hypermarket-d,Schauma Šampon For Men 2x400ml XXL,7.49,no
 03850111505799,size,drugstore-b,SUPER JON IQ CLEAN STAKLO 450 ml + 2 x 2 g,4.85,no
 03850111505799,size,hypermarket-d,Super Jon Sredstvo za staklo ružm. 425ml,1.79,no
 03859889915410,size,drugstore-a,BIOBAZA MAMA KREMA ZA NJEGU TRUDNIC500ML,10.60,no
@@ -504,7 +504,7 @@ gtin,reason,chain,name,eur,on_sale
 08700216015035,size,supermarket-c,OSVJ AMBI PUR KUPAONICA FLOWER 15 ml,8.59,no
 08700216828154,size,drugstore-a,DASH TEKUĆI DETERDŽENT LAVANDA 23WL 1L,12.95,no
 08700216828154,size,supermarket-c,DET DASH LAVANDA 1.035 L=23PR,13.79,no
-08700216828154,size,hypermarket-d,"Dash Deterdžent za rublje Lavanda 1,035L",12.99,no
+08700216828154,size,hypermarket-d,"Dash Deterdžent za rublje Lavanda 1,035L",6.49,yes
 08720181345913,size,drugstore-a,DOMESTOS LIME GEL 750ML,4.30,no
 08720181345913,size,supermarket-c,DOMESTOS PF LIME 700 ml,4.29,no
 08720181345913,size,hypermarket-d,Domestos WC Gel za ukl.kam.Lim.fr700ml,3.99,no
@@ -521,7 +521,7 @@ gtin,reason,chain,name,eur,on_sale
 09000101756449,size,supermarket-c,ŠAMPON SYOSS ANTI DAND 440 ml DUO,7.79,no
 09000101756449,size,hypermarket-d,Syoss Šamp.Intense anti-dand.XXL 2x440ml,7.79,no
 09000101775600,size,drugstore-a,TAFT X GLISS PJENA ZA KOSU WAVY BABY20ML,5.95,no
-09000101775600,size,hypermarket-d,Taft x Gliss Pjena za kosu Wavy ba.200ml,3.77,yes
+09000101775600,size,hypermarket-d,Taft x Gliss Pjena za kosu Wavy ba.200ml,5.39,no
 09000101786002,size,drugstore-a,FA MEN GEL DUO SPORT 750ML,6.95,no
 09000101786002,size,supermarket-c,GEL TUŠ FA M SPORT 2X750 ml,6.99,no
 09000101787382,size,drugstore-a,SYOSS ŠAMPON DUO KERATIN 2X440ML,7.75,no
@@ -531,9 +531,9 @@ gtin,reason,chain,name,eur,on_sale
 09000101806083,size,drugstore-a,&PERSIL PRAŠAK UNIVERSAL 6.05G/110WL,34.90,no
 09000101806083,size,supermarket-c,DET PERSIL FBS 6.05 kg=110PR,23.99,no
 09005800362892,size,drugstore-a,LABELLO PEARLY SHINE 5G,3.95,no
-09005800362892,size,hypermarket-d,"Labello Balzam za usne Pearly Shine 4,8g",3.75,no
+09005800362892,size,hypermarket-d,"Labello Balzam za usne Pearly Shine 4,8g",2.69,yes
 09005800400167,size,supermarket-c,LIP BALM LABELLO HYDRA CARE 5.5g,4.39,no
-09005800400167,size,hypermarket-d,"Labello Balzam za usne Hydro Care 4,8g",3.75,no
+09005800400167,size,hypermarket-d,"Labello Balzam za usne Hydro Care 4,8g",2.69,yes
 03838985901879,pack,drugstore-a,JASMIN NATURE PAMUČNE MARAMICE 6/1,2.15,no
 03838985901879,pack,drugstore-b,JASMIN BAUMW.TASCH- ENTUECHER 24X6,2.49,no
 03870128036543,pack,drugstore-a,&VIOL. BABY SOFT VL.MARAM.51/1 5PACK M/K,8.50,no
@@ -541,9 +541,9 @@ gtin,reason,chain,name,eur,on_sale
 03870128036543,pack,hypermarket-d,Violeta Maram.vlaž.med i kam5x51kom,3.49,no
 04027800175208,pack,drugstore-a,WILKINSON JED.BRITVICE HYDRO 5 PROT. 4/1,17.95,no
 04027800175208,pack,drugstore-b,WILKINSON BRITVICE HYDRO5 4 KOMADA,11.95,no
-04027800175208,pack,hypermarket-d,Wilkinson Britvice Hydro 5 4+1,18.99,no
+04027800175208,pack,hypermarket-d,Wilkinson Britvice Hydro 5 4+1,13.29,yes
 04027800576159,pack,drugstore-a,WILKINSON EXTRA 2 BEAUTY ZA ŽENE 5/1,4.60,no
-04027800576159,pack,hypermarket-d,Wilkinson Britvice jednokr.Extra 2 5+2,4.85,no
+04027800576159,pack,hypermarket-d,Wilkinson Britvice jednokr.Extra 2 5+2,3.39,yes
 05310001224103,pack,drugstore-a,BECUTAN 4X72 VLAŽNE MARAMICE,6.65,no
 05310001224103,pack,supermarket-c,VL MARAMICE BECUTAN 4PACK 72/1,6.79,no
 07322540973235,pack,drugstore-a,ZEWA SPARBLAT KUHINJSKE ROLE 4/1 2-SL,7.15,no
@@ -552,7 +552,7 @@ gtin,reason,chain,name,eur,on_sale
 03600521394823,shade,hypermarket-d,Loreal Boja za kosu Preference 7.4,13.79,no
 03600523192854,shade,drugstore-a,LOREAL MAGIC RETOUCH 5 SVIJETLO PLAVA 75,8.10,no
 03600523192854,shade,drugstore-b,"MA. RE.5 SP. ZA PR. SI. K. I IZ., PL. DO SR. PL.",6.95,no
-03600523192854,shade,hypermarket-d,Loreal Sprej Magic retouch Blonde 75ml,4.49,yes
+03600523192854,shade,hypermarket-d,Loreal Sprej Magic retouch Blonde 75ml,7.99,no
 03600523731848,shade,drugstore-a,EXCELLENCE BOJA ZA KOSU 1,10.75,no
 03600523731848,shade,drugstore-b,LOREAL EXCELLENCE 1*INT,8.95,no
 03600523731848,shade,hypermarket-d,Excellence 100,10.89,no
@@ -602,31 +602,31 @@ gtin,reason,chain,name,eur,on_sale
 03616307188135,shade,drugstore-b,BOURJOIS RUMENILO MACARON MELT 02,13.89,no
 03838824159898,shade,drugstore-a,PALETTE ICC R15 6-88 COLOR INTENZ.CRVENA,4.90,no
 03838824159898,shade,supermarket-c,BOJA PALETTE ICC RI5 0501,5.49,no
-03838824159898,shade,hypermarket-d,Palette ICC intenzivna crvena RI5,3.39,no
+03838824159898,shade,hypermarket-d,Palette ICC intenzivna crvena RI5,2.99,yes
 03838824171326,shade,drugstore-a,PALETTE PNC 500 TAMNO PLAVA,4.25,no
 03838824171326,shade,hypermarket-d,Palette natural colors 6-0 tamnoplava,4.19,no
 03838824176734,shade,drugstore-a,PALETTE DELUXE 7-0 SREDNJE PLAVA,6.10,no
 03838824176734,shade,supermarket-c,BOJA PALETTE DELUXE 400 2035,4.29,yes
-03838824176734,shade,hypermarket-d,Palette deluxe 400 srednje plava,4.79,yes
+03838824176734,shade,hypermarket-d,Palette deluxe 400 srednje plava,5.99,no
 03838824176796,shade,drugstore-a,PALETTE DELUXE 5-5 KARAMELA ZLAT. SJAJA,6.10,no
 03838824176796,shade,supermarket-c,BOJA PALETTE DELUXE 555,4.29,yes
-03838824176796,shade,hypermarket-d,Palette deluxe 555 karamela zlatn. sjaj,4.79,yes
+03838824176796,shade,hypermarket-d,Palette deluxe 555 karamela zlatn. sjaj,5.99,no
 03838824176819,shade,drugstore-a,PALETTE DELUXE 6-888 PLAMENO CRVENA,6.10,no
-03838824176819,shade,hypermarket-d,Palette deluxe 575 plameno crvena,4.79,yes
+03838824176819,shade,hypermarket-d,Palette deluxe 575 plameno crvena,5.99,no
 03838824176918,shade,drugstore-a,PALETTE DELUXE 5-88 INTENZ.LJUBIČA.CRVEN,6.10,no
-03838824176918,shade,hypermarket-d,Palette deluxe 679 intz. ljubič. crvena,4.79,yes
+03838824176918,shade,hypermarket-d,Palette deluxe 679 intz. ljubič. crvena,5.99,no
 03838824176932,shade,drugstore-a,PALETTE DELUXE 3-65 ČOKOLADNO SMEĐA,6.10,no
 03838824176932,shade,supermarket-c,BOJA PALETTE DELUXE 750 2196,4.29,yes
-03838824176932,shade,hypermarket-d,Palette deluxe 750 čokoladno smeđa,4.79,yes
+03838824176932,shade,hypermarket-d,Palette deluxe 750 čokoladno smeđa,5.99,no
 03838824176994,shade,drugstore-a,PALETTE DELUXE 3-0 TAMNOSMEĐA,6.10,no
 03838824176994,shade,supermarket-c,BOJA PALETTE DELUXE 800 2318,4.29,yes
-03838824176994,shade,hypermarket-d,Palette deluxe 800 tamno smeđa,4.79,yes
+03838824176994,shade,hypermarket-d,Palette deluxe 800 tamno smeđa,5.99,no
 03838824177052,shade,drugstore-a,PALETTE DELUXE 4-99 PATLIDŽAN,6.10,no
 03838824177052,shade,supermarket-c,BOJA PALETTE DELUXE 880 2394,4.29,yes
-03838824177052,shade,hypermarket-d,Palette deluxe 880 patlidžan,4.79,yes
+03838824177052,shade,hypermarket-d,Palette deluxe 880 patlidžan,5.99,no
 03838824256603,shade,drugstore-a,PALETTE DELUXE 4-65 BLISTAVO SMEĐA,6.10,no
 03838824256603,shade,supermarket-c,BOJA PALETTE DELUXE 760,4.29,yes
-03838824256603,shade,hypermarket-d,Palette deluxe 760 blistavo smeđa,4.79,yes
+03838824256603,shade,hypermarket-d,Palette deluxe 760 blistavo smeđa,5.99,no
 04059729030542,shade,drugstore-a,CATRICE STYLIST OLOVKA ZA OBRVE 025,2.90,no
 04059729030542,shade,drugstore-b,CATR. EYE BROW STYLIST OLOVKA ZA OBRVE 010,2.90,no
 04059729222022,shade,drugstore-a,CATR.CALLIGRAPH TUŠ ZA OČI 010,4.20,no
@@ -666,12 +666,12 @@ gtin,reason,chain,name,eur,on_sale
 08011607401017,shade,drugstore-a,PUPA WONDER ME SHAKE BRONZER 008,23.15,no
 08011607401017,shade,drugstore-b,PUPA WONDER ME SHAKE BRONZER 007,22.99,no
 09000100823555,shade,drugstore-a,PALETTE DELUXE 7-77 INTEN.SVJETL.BAKRENA,6.10,no
-09000100823555,shade,hypermarket-d,Palette deluxe 562 inten.svjetl. bakrena,4.79,yes
+09000100823555,shade,hypermarket-d,Palette deluxe 562 inten.svjetl. bakrena,5.99,no
 09000100966665,shade,drugstore-a,PALETTE DELUXE 1-0 INTENZ.PRIRODNA CRNA,6.10,no
-09000100966665,shade,hypermarket-d,Palette deluxe 900 intenz. prirodna crna,4.79,yes
+09000100966665,shade,hypermarket-d,Palette deluxe 900 intenz. prirodna crna,5.99,no
 09000101234206,shade,drugstore-a,PALETTE DELUXE 10-55 ZAGASITO HLAD.PLAVA,6.10,no
 09000101234206,shade,supermarket-c,BOJA PALETTE DELUXE 240 ZAG HLAD PLAVA,4.29,yes
-09000101234206,shade,hypermarket-d,Palette deluxe 240 hladno plava 10-55,4.79,yes
+09000101234206,shade,hypermarket-d,Palette deluxe 240 hladno plava 10-55,5.99,no
 00085805763749,strength,drugstore-a,E.ARDEN GREEN TEA EDP 30ML,14.95,no
 00085805763749,strength,drugstore-b,ARDEN GREEN TEA EDT 30 ml,21.99,no
 03145891262506,strength,drugstore-a,CHANEL CHANCE EAU TENDRE EDT 50ML,210.00,no
@@ -688,9 +688,8 @@ gtin,reason,chain,name,eur,on_sale
 08011889500712,strength,drugstore-b,REPLAY SOURCE OF LIFE EDP FOR WOMAN 30 ml,14.99,no
 03830001296402,price,drugstore-a,*AFRODITA GEL NAKON DEP.3U1 100ML,7.55,no
 03830001296402,price,hypermarket-d,Afrodita gel nakon depil. 3u1 100ml,2.39,no
-03831070661641,price,drugstore-a,AFRODITA ŠAMPON KOPRIVA BIOTIN 950ML,5.90,no
-03831070661641,price,supermarket-c,ŠAMPON AFR KOP BIOTIN 950ml,5.99,no
-03831070661641,price,hypermarket-d,Afrodita Šampon za kosu Kopriva 950ml,1.99,yes
+03856007908552,price,supermarket-c,LIP BALM ROS NATURAL N 0082,0.70,no
+03856007908552,price,hypermarket-d,"Rosal Lip Balsam Stick natural 4,8g",2.65,no
 04001065001656,price,drugstore-a,%PARSA VEL. OVALNA ČET.ZA KOSU OD PLUTA,3.00,yes
 04001065001656,price,drugstore-b,PARSA ČETKA ZA RASČEŠLJ. & ZAŠTITU KOSE /VELIKA,9.54,no
 08719668023161,price,drugstore-b,CREATE IT!PALETA SJENILA FLUFFY 8X *INT,9.49,no

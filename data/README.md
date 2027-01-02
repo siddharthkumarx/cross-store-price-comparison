@@ -16,9 +16,9 @@ size_categories:
 
 # Dataset card: cross-store price comparison
 
-The same beauty, personal care and household products at four store chains in Croatia, each sold by at least two of them, matched by barcode (GTIN), with each chain's price in euro, compared once a day. Rendered from the run of 2027-01-01.
+The same beauty, personal care and household products at four store chains in Croatia, each sold by at least two of them, matched by barcode (GTIN), with each chain's price in euro, compared once a day. Rendered from the run of 2027-01-02.
 
-Not every price file was of that day: Drugstore A's of 31 Dec 2026 and Hypermarket D's of 31 Dec 2026.
+The run of 2 Jan 2027 came late: it was planned for 2 Jan 2027, 07:43 UTC and started 2 Jan 2027, 09:52 UTC.
 
 ## Files
 
@@ -26,8 +26,8 @@ Not every price file was of that day: Drugstore A's of 31 Dec 2026 and Hypermark
 |---|---:|---|
 | `latest/comparison.csv` | 5,548 | one row per product that two chains or more sell |
 | `latest/held.csv` | 306 products | one barcode, but the chains' names or prices disagree: not compared, with the reason |
-| `changes/YYYY/YYYY-MM-DD.csv` | 636 on 2027-01-01 | price moves and new cheapest chains |
-| `runs.jsonl` | 5 | one line per run, with every data check |
+| `changes/YYYY/YYYY-MM-DD.csv` | 937 on 2027-01-02 | price moves and new cheapest chains |
+| `runs.jsonl` | 6 | one line per run, with every data check |
 
 The files carry chain ids and the product names as the chains publish them; the README and the page show chains by kind and letter and products by kind, size and shade.
 
@@ -39,10 +39,10 @@ The files carry chain ids and the product names as the chains publish them; the 
 
 | chain | price file of | barcodes read |
 |---|---|---:|
-| Drugstore A | 2026-12-31 | 38,717 |
-| Drugstore B | 2027-01-01 | 75,792 |
-| Supermarket C | 2027-01-01 | 19,543 |
-| Hypermarket D | 2026-12-31 | 22,544 |
+| Drugstore A | 2027-01-02 | 38,671 |
+| Drugstore B | 2027-01-02 | 75,792 |
+| Supermarket C | 2027-01-02 | 19,543 |
+| Hypermarket D | 2027-01-02 | 22,613 |
 
 ## Limits
 

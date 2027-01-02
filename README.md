@@ -1,80 +1,76 @@
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="assets/hero-still.svg">
-    <img src="assets/hero.svg" width="820" alt="Same product, different price: Shampoo, 950 ml costs €1.99 at one chain and €5.50 at another (176.4% apart) on 2027-01-01. 5,548 products compared across four store chains in that run.">
+    <img src="assets/hero.svg" width="820" alt="Same product, different price: Dishwasher tablets, 67 pieces costs €12.50 at one chain and €26.99 at another (115.9% apart) on 2027-01-02. 5,548 products compared across four store chains in that run.">
   </picture>
 </p>
 
 # Cross-store price comparison: one product, four store chains, once a day
 
-**The same beauty, personal care and household products at four store chains in Croatia, each sold by at least two of them, matched by barcode and compared once a day: who is cheapest and how far the prices are apart. 5,548 products in the run of 2027-01-01; on 2,253 of them the dearest chain asked at least 10% more than the cheapest.**
+**The same beauty, personal care and household products at four store chains in Croatia, each sold by at least two of them, matched by barcode and compared once a day: who is cheapest and how far the prices are apart. 5,548 products in the run of 2027-01-02; on 2,088 of them the dearest chain asked at least 10% more than the cheapest.**
 
-Not every price file was of that day: Drugstore A's of 31 Dec 2026 and Hypermarket D's of 31 Dec 2026.
+The run of 2 Jan 2027 came late: it was planned for 2 Jan 2027, 07:43 UTC and started 2 Jan 2027, 09:52 UTC.
 
 [![last run](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/siddharthkumarx/cross-store-price-comparison/main/data/badges/last-run.json)](https://github.com/siddharthkumarx/cross-store-price-comparison/actions/workflows/daily.yml)
 [![days running](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/siddharthkumarx/cross-store-price-comparison/main/data/badges/days-running.json)](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/status.json)
 [![matched products](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/siddharthkumarx/cross-store-price-comparison/main/data/badges/matched-products.json)](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/latest/comparison.csv)
 [![CI](https://github.com/siddharthkumarx/cross-store-price-comparison/actions/workflows/ci.yml/badge.svg)](https://github.com/siddharthkumarx/cross-store-price-comparison/actions/workflows/ci.yml)
 
-**[Open the live page](https://compare.steadydata.co/)** · **[Download the comparison of 2027-01-01 (CSV)](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/latest/comparison.csv)** · [Change log](https://github.com/siddharthkumarx/cross-store-price-comparison/tree/main/data/changes) · [Run feed (JSON)](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/public/feed.json)
+**[Open the live page](https://compare.steadydata.co/)** · **[Download the comparison of 2027-01-02 (CSV)](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/latest/comparison.csv)** · [Change log](https://github.com/siddharthkumarx/cross-store-price-comparison/tree/main/data/changes) · [Run feed (JSON)](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/public/feed.json)
 
 Your own report would use your products and your competitors, in your country. This repository shows the method in public with four chains in Croatia, because the law there makes traders publish their retail prices as a file and lets software collect them ([Official Gazette of Croatia 132/2026](https://narodne-novine.nn.hr/clanci/sluzbeni/2026_11_132_1584.html)).
 
 ## What does a daily cross-store price comparison give you?
 
-One row per product that two chains or more sell: every chain's price in euro, whether it is a sale price, the cheapest chain and the gap between the highest and the lowest price. Real rows from the run of 2027-01-01 ([run log](https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/53110884505)):
+One row per product that two chains or more sell: every chain's price in euro, whether it is a sale price, the cheapest chain and the gap between the highest and the lowest price. Real rows from the run of 2027-01-02 ([run log](https://github.com/siddharthkumarx/cross-store-price-comparison/actions/runs/53280870622)):
 
 | product | Drugstore A | Drugstore B | Supermarket C | Hypermarket D | gap |
 |---|---:|---:|---:|---:|---:|
-| Shampoo, 950 ml | €5.50 | €4.70 | €5.29 | **€1.99** (sale) | 176.4% |
-| Toothpaste, 75 ml | €3.85 | €3.25 | €4.29 | **€1.59** (sale) | 169.8% |
 | Dishwasher tablets, 67 pieces | €25.90 | **€12.50** (sale) | €23.99 | €26.99 | 115.9% |
-| Household cleaner, 750 ml | €3.20 | €2.95 | €2.89 | **€1.59** (sale) | 101.3% |
-| Sanitary pads, 20 pieces | €3.45 | €2.99 | €3.25 | **€1.89** (sale) | 82.5% |
-| Hair dye, shade 7 | €8.10 | €6.95 | €7.99 | **€4.49** (sale) | 80.4% |
+| Shampoo, 400 ml | €6.90 | **€3.60** (sale) | €6.09 | €6.09 | 91.7% |
+| Sanitary pads, 20 pieces | €3.05 | €2.50 | €2.49 | **€1.67** (sale) | 82.6% |
+| Laundry detergent, 1.89 l | €7.95 | **€4.49** (sale) | €7.49 | €7.49 | 77.1% |
+| Air freshener, 400 ml | €4.50 | €4.19 | €4.25 | **€2.59** (sale) | 73.7% |
+| Cream, 150 ml | €4.75 | **€3.25** | €5.49 | €5.49 | 68.9% |
 
 Bold is the lowest price; "sale" is the mark in the chain's own file.
 
-### What moved between 2026-12-31 and 2027-01-01
+### What moved between 2027-01-01 and 2027-01-02
 
-14 prices went down, 618 prices went up, 4 products have a new cheapest chain.
+242 prices went down, 434 prices went up, 261 products have a new cheapest chain.
 
-Drugstore B marked 2,485 products as a sale in its file of 31 Dec 2026 and 1,501 in that of 1 Jan 2027: when a sale ends, the price goes up again.
-
-Supermarket C marked 2,237 products as a sale in its file of 31 Dec 2026 and 1,075 in that of 1 Jan 2027: when a sale ends, the price goes up again.
-
-Drugstore A and Hypermarket D had published no new price files since then, so no move can show.
+Hypermarket D marked 2,035 products as a sale in its file of 31 Dec 2026 and 675 in that of 2 Jan 2027: when a sale ends, the price goes up again.
 
 | product | chain | products | price |
 |---|---|---:|---|
-| Hair dye | Drugstore B | 38 | up 11.2% to 23.6% |
-| Lipstick | Drugstore B | 31 | up 11.0% to 42.9% |
-| Shampoo | Drugstore B | 31 | up 11.8% to 52.2% |
-| Nail polish | Drugstore B | 26 | up 11.1% to 25.0% |
-| Lip liner | Drugstore B | 25 | up 10.7% to 42.9% |
-| Laundry detergent | Supermarket C | 21 | up 65.1% to 80.1% |
+| Deodorant | Hypermarket D | 82 | up 7.6% to 135.1% |
+| Shower gel | Hypermarket D | 50 | up 43.1% to 101.7% |
+| Shampoo | Hypermarket D | 32 | up 42.9% to 201.0% |
+| Toothpaste | Hypermarket D | 32 | up 25.2% to 98.7% |
+| Hair dye | Hypermarket D | 29 | down 11.8% |
+| Razor or blades | Hypermarket D | 27 | up 42.9% to 43.3% |
 
-76 more lines like these are on [the page](https://compare.steadydata.co/). Every move of 2027-01-01, one per row: [`data/changes/2027/2027-01-01.csv`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/changes/2027/2027-01-01.csv).
+74 more lines like these are on [the page](https://compare.steadydata.co/). Every move of 2027-01-02, one per row: [`data/changes/2027/2027-01-02.csv`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/changes/2027/2027-01-02.csv).
 
 ## How do you know it is the same product?
 
 A wrong match is worse than a missing one: it sends you after a competitor who sells something else. So a shared barcode is only the first step.
 
-1. **Same barcode.** 13,390 barcodes stood at two chains or more on 2027-01-01, of every kind of goods.
+1. **Same barcode.** 13,366 barcodes stood at two chains or more on 2027-01-02, of every kind of goods.
 2. **Our three groups.** Beauty, personal care and household are kept; food, alcohol, tobacco, medicines, toys and sets are left out, and so is a name whose kind of product no rule knows.
-3. **The names are read against each other.** Each chain writes its own name for a product. If two of them state another kind, size, pack, shade or strength, the product is set aside: 306 on 2027-01-01 (188: the names state another kind of product; 55: the names state another shade; 45: the names, or a file's own size column, state another size; 7: the names state another strength; 6: the names state another number of pieces; 5: the prices are more than three times apart). They are listed in [`held.csv`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/latest/held.csv), never compared.
+3. **The names are read against each other.** Each chain writes its own name for a product. If two of them state another kind, size, pack, shade or strength, the product is set aside: 306 on 2027-01-02 (188: the names state another kind of product; 55: the names state another shade; 45: the names, or a file's own size column, state another size; 7: the names state another strength; 6: the names state another number of pieces; 5: the prices are more than three times apart). They are listed in [`held.csv`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/data/latest/held.csv), never compared.
 
 The rules and what they cannot see: [`docs/matching.md`](https://github.com/siddharthkumarx/cross-store-price-comparison/blob/main/docs/matching.md).
 
 ## Why can you trust these numbers?
 
-Every run checks its own data and publishes the result. The run of 2027-01-01:
+Every run checks its own data and publishes the result. The run of 2027-01-02:
 
 | check | result |
 |---|---|
 | Chains read completely | 4/4 |
-| Oldest price file used, hours | 29.1 |
-| Rows with a usable barcode | 156,596 |
+| Oldest price file used, hours | 6.9 |
+| Rows with a usable barcode | 156,619 |
 | Barcodes that one file lists twice | 27 |
 | Products set aside because the chains' names or prices disagree | 306 |
 | Prices in euro | EUR |
@@ -86,7 +82,7 @@ A chain whose file is older than three days, has lost half of its rows or moved 
 <p align="center">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="assets/pipeline-still.svg">
-    <img src="assets/pipeline.svg" width="760" alt="How it works: 1 Read 4 price files with 156,596 barcodes. 2 Match by barcode, then read the names against each other. 3 Compare 5,548 products: lowest price and gap. 4 Publish CSV, page and change log once a day.">
+    <img src="assets/pipeline.svg" width="760" alt="How it works: 1 Read 4 price files with 156,619 barcodes. 2 Match by barcode, then read the names against each other. 3 Compare 5,548 products: lowest price and gap. 4 Publish CSV, page and change log once a day.">
   </picture>
 </p>
 
